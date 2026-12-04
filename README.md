@@ -15,7 +15,7 @@ nach deinen eigenen Auktionshauspreisen, mit Einkauf, Lehrern, Twinks und Herste
 
 ---
 
-**Stand:** 1.5.0 · WoW Forever 1.60.x (Interface 16001) · Deutsch und Englisch
+**Stand:** 1.6.0 · WoW Forever 1.60.x (Interface 16001) · Deutsch und Englisch
 
 > **Fragen, Ideen und Fehler:** im Spiel über „Fehler melden“, im [Discord](https://discord.gg/DpsBkHtQS) oder als [GitHub-Issue](https://github.com/Necrite82/CraftPilot/issues).
 
@@ -42,6 +42,7 @@ Daraus entsteht eine klare Empfehlung: **was du jetzt herstellen, kaufen oder le
 - **Wege vergleichen**: wenig Gold, wenig Herstellungen oder wenig Wege nebeneinander
 - **Produktionsprojekte**: Skillziele und Gegenstände in einem Ablauf, Zwischenprodukte mitgeplant, gemeinsame Reservierung mit den anderen Plänen
 - Einkaufsplan für jeden Skillbereich, Preisgrenze je Material („lohnt sich bis 12s“)
+- **Übergabe aus GearPilot und HunterPilot** speichert Ausrüstung und Munition als Produktionsprojekt. Für die Raid-Munition lassen sich Materialzukauf und AH-Kauf vergleichen.
 - **Einkaufsrunde am Auktionshaus** mit Auctionator: Posten für Posten, Gekauftes wird abgezählt
 - **Händler-Helfer** kauft genau die fehlende Menge, Bank-Helfer zeigt, was du mitnehmen musst
 - Sammelgebiete für Erze, Steine und Kräuter, Verkaufserlös
@@ -82,7 +83,7 @@ Daraus entsteht eine klare Empfehlung: **was du jetzt herstellen, kaufen oder le
 **Über die CurseForge-App (empfohlen):** CraftPilot suchen und installieren. **QuestieDB** wird als empfohlenes Addon angeboten.
 
 **Von Hand:**
-1. [CraftPilot-1.5.0.zip](https://github.com/Necrite82/CraftPilot/raw/main/dist/CraftPilot-1.5.0.zip) herunterladen (nicht das GitHub-Quellcode-Archiv).
+1. [CraftPilot-1.6.0.zip](https://github.com/Necrite82/CraftPilot/raw/main/dist/CraftPilot-1.6.0.zip) herunterladen (nicht das GitHub-Quellcode-Archiv).
 2. Nach `World of Warcraft\_forever_\Interface\AddOns` entpacken. `CraftPilotPro\CraftPilotPro.toc` muss direkt im Ordner `CraftPilotPro` liegen.
 3. Empfohlen: **QuestieDB** (Forever-Fassung) zusätzlich installieren.
 
