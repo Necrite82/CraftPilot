@@ -35,6 +35,20 @@ assert(st.done and CP:ProjectNextText():find("abgeschlossen",1,true))
 assert(#CP:ProjectCards("engineering")>3)
 CP:DeleteProject(p.id)
 assert(#CP:Projects()==0 and CP.db.activeProject==nil)
+local openTab,planPage=CP.OpenTab,CP.db.ui.planPage
+CP.OpenTab=function(_,tab) assert(tab=="plan") end
+assert(not CP:PlanExternalProduct("HunterPilot",274387,0,"engineering",1293849))
+assert(not CP:PlanExternalProduct("HunterPilot",274388,1200,"engineering",1293849))
+assert(CP:PlanExternalProduct("HunterPilot",274387,1200,"engineering",1293849))
+assert(CP:PlanExternalProduct("HunterPilot",274387,480,"engineering",1293849))
+local incoming=CP:ActiveProject()
+assert(#CP:Projects()==1 and #incoming.steps==1 and incoming.steps[1].count==480 and CP.db.ui.planPage=="projects")
+assert(CP:ProjectStatus(incoming).required[251291]==24,"Rounds are rounded into complete batches")
+incoming.steps[1].method="buy"
+assert(CP:ProjectStatus(incoming).required[274387]==480 and not CP:ProjectStatus(incoming).required[251291])
+assert(CP:PlanExternalProduct("GearPilot",tubeItem,1,"engineering",tubeID))
+assert(#CP:Projects()==2 and CP:ActiveProject().externalSource=="GearPilot")
+CP.OpenTab,CP.db.ui.planPage=openTab,planPage
 CP.db.projects,CP.db.activeProject,CP.db.projectSeq=saved.projects,saved.active,saved.seq
 CP.db.professions.engineering,CP.db.professions.mining,CP.db.recipes.engineering,CP.db.recipes.mining,CP.ItemAvailability,CP.CheapestPath,CP.db.plans.engineering=
   saved.eng,saved.min,saved.rec,saved.mrec,saved.avail,saved.path,saved.plans

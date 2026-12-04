@@ -58,6 +58,39 @@ function CP:RemoveProjectStep(project,index)
   self:InvalidateReservations()
 end
 
+local externalSources={GearPilot=true,HunterPilot=true,CraftPilot=true}
+local raidAmmo={[274387]=1293849,[274388]=1293850}
+local raidUnlock=1796857200
+
+function CP:CanPlanProduct(item,key,id)
+  local catalog=type(key)=="string" and self:RecipeVendorCatalog(key)
+  local recipe=catalog and catalog.recipes[id]
+  return type(recipe)=="table" and recipe.makes==item and (not recipe.unavailable or raidAmmo[item]==id)
+end
+
+function CP:PlanExternalProduct(source,item,count,key,id)
+  if not (self.db and externalSources[source] and type(item)=="number" and type(count)=="number"
+      and count>=1 and count<=9999 and count==math.floor(count)) then return false end
+  if not self:CanPlanProduct(item,key,id) then return false end
+  local project
+  for _,p in ipairs(self:Projects()) do
+    if p.externalSource==source and p.externalItem==item then project=p;break end
+  end
+  if not project then
+    project=self:CreateProject(source.." · "..self:ItemName(item))
+    project.externalSource,project.externalItem=source,item
+  end
+  self.db.activeProject=project.id
+  local step
+  for _,s in ipairs(project.steps) do if s.type=="item" and s.item==item then step=s;break end end
+  if step then step.count,step.key,step.id=count,key,id
+  else self:AddProjectItem(project,item,count,key,id) end
+  self:InvalidateReservations()
+  self.db.ui.planPage="projects"
+  if self.OpenTab then self:OpenTab("plan") end
+  return true
+end
+
 local function recipeMats(self,key,id)
   local native=(self.db.recipes[key] or {})[id]
   local catalog=self:RecipeVendorCatalog(key)
@@ -68,6 +101,31 @@ local function recipeMats(self,key,id)
     return m,yield
   end
   return recipe and recipe.mats or {},yield
+end
+
+function CP:RaidAmmoOptions(item,count)
+  local id=raidAmmo[item]
+  if not id then return end
+  local mats,yield=recipeMats(self,"engineering",id)
+  local amount=math.max(0,count)
+  local batches=math.ceil(amount/yield)
+  local needed={}
+  for material,n in pairs(mats) do needed[material]=n*batches end
+  local costs=self:CalculateMaterialCosts(needed,0,false,"project")
+  local native=(self.db.recipes.engineering or {})[id]
+  local selfKnown=native and native.learned and not native.disabled
+  local altNames={}
+  for character,entry in pairs(self.account and self.account.characters or {}) do
+    if character~=self.characterKey and entry.learned and entry.learned.engineering and entry.learned.engineering[id] then
+      altNames[#altNames+1]=entry.name or character
+    end
+  end
+  table.sort(altNames)
+  local price,age=self:AuctionPrice(item)
+  local now=GetServerTime and GetServerTime() or time and time() or 0
+  return {soon=now<raidUnlock and not selfKnown and #altNames==0, selfKnown=selfKnown,alters=altNames,
+    learnUnknown=not selfKnown and #altNames==0,materials=next(mats) and costs.cashComplete and costs.cash or nil,
+    auction=price and math.ceil(price*amount),age=age,batches=batches}
 end
 -- An own learned recipe that makes this item (for intermediates), or nil.
 local function ownMaker(self,item)
@@ -114,11 +172,14 @@ local function projectStatus(self,project,pool)
     else
       st.have=takeStock(self,pool,s.item,s.count)
       st.done=st.have>=s.count
-      st.text=string.format(L("%d× %s herstellen (%d/%d)"),s.count,self:ItemName(s.item),st.have,s.count)
+      st.text=string.format(L(s.method=="buy" and "%d× %s kaufen (%d/%d)" or "%d× %s herstellen (%d/%d)"),
+        s.count,self:ItemName(s.item),st.have,s.count)
       -- The finished items you already own stay reserved, so they are not sold.
       need(s.item,st.have)
       local left=s.count-st.have
-      if left>0 and s.key and s.id then
+      if left>0 and s.method=="buy" then
+        need(s.item,left)
+      elseif left>0 and s.key and s.id then
         local mats,yield=recipeMats(self,s.key,s.id)
         local crafts=math.ceil(left/yield)
         for mat,n in pairs(mats) do
@@ -200,6 +261,19 @@ function CP:ProjectCards(key)
     cards[#cards+1]={title=L("Einkaufsliste der Projekte"),detail=L("Alles, was deine Projekte noch kaufen müssen, als Auctionator-Liste. Vorrat und andere Pläne sind schon verrechnet."),
       color="blue",grid=true,footer=L("Klick: an Auctionator"),action=function() CP:ExportToAuctionator("project");CP:Render() end}
   end
+  if key=="engineering" then
+    for _,item in ipairs({274387,274388}) do
+      local seen=false
+      for _,proj in ipairs(list) do if proj.externalItem==item then seen=true;break end end
+      if not seen then
+        local offer=self:RaidAmmoOptions(item,1200)
+        cards[#cards+1]={title=self:ItemName(item),detail=L(offer.soon and "Vorschau bis zur Raidöffnung"
+          or "Materialzukauf und Auktionshaus im Projekt vergleichen"),color="blue",grid=true,
+          footer=L("1.200 Schuss einplanen"),tooltipItem=item,
+          action=function() CP:PlanExternalProduct("CraftPilot",item,1200,"engineering",raidAmmo[item]) end}
+      end
+    end
+  end
   for _,proj in ipairs(list) do
     local id=proj.id
     local status=self:ProjectStatus(proj)
@@ -213,11 +287,29 @@ function CP:ProjectCards(key)
     for i,st in ipairs(status.steps) do
       local index=i
       local buttons={{label=L("Entfernen"),action=function() CP:RemoveProjectStep(proj,index);CP:Render() end}}
+      local detail
       if st.step.type=="item" then
         buttons[#buttons+1]={label="+5",action=function() st.step.count=st.step.count+5;CP:InvalidateReservations();CP:Render() end}
         buttons[#buttons+1]={label="-5",action=function() st.step.count=math.max(1,st.step.count-5);CP:InvalidateReservations();CP:Render() end}
+        local offer=not st.done and self:RaidAmmoOptions(st.step.item,st.step.count-st.have)
+        if offer then
+          local craft=offer.selfKnown and L("Selbst herstellen") or (#offer.alters>0 and table.concat(offer.alters,", ")
+            or L("Rezeptquelle noch nicht bestätigt"))
+          if offer.selfKnown and #offer.alters>0 then craft=craft.." / "..table.concat(offer.alters,", ") end
+          local unknown=L("Preis offen")
+          detail=string.format(L("%s · Materialzukauf %s · AH %s"),craft,
+            offer.materials and self:FormatCostMoney(offer.materials) or unknown,
+            offer.auction and self:FormatCostMoney(offer.auction) or unknown)
+          if offer.soon then detail=detail.."\n"..L("Vorschau bis zur Raidöffnung") end
+          buttons[#buttons+1]={label=L(st.step.method=="buy" and "Herstellen einplanen" or "AH-Kauf einplanen"),
+            action=function()
+              if st.step.method=="buy" then st.step.method=nil else st.step.method="buy" end
+              CP:InvalidateReservations();CP:Render()
+            end}
+          detail=detail.."\n"..L(st.step.method=="buy" and "Geplant: AH-Kauf" or "Geplant: Herstellung")
+        end
       end
-      cards[#cards+1]={title=(st.done and "|cff8fd6a6[x]|r " or (i..". "))..st.text,color=st.done and "green" or "blue",buttons=buttons,
+      cards[#cards+1]={title=(st.done and "|cff8fd6a6[x]|r " or (i..". "))..st.text,detail=detail,color=st.done and "green" or "blue",buttons=buttons,
         tooltipItem=st.step.type=="item" and st.step.item or nil}
     end
     for _,im in ipairs(status.intermediates) do
