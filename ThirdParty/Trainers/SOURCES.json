@@ -1,8 +1,8 @@
 {
   "questiedb": {
     "source": "https://github.com/Questie/QuestieDB",
-    "tag": "v1.1.3",
-    "commit": "8b8df2dc12a34e2eb82bc7105b40405dce1c01f7",
+    "tag": "v1.1.10",
+    "commit": "e1850586952b2968cfe17bc2382eb7ece3cdb5af",
     "files": {
       "data/Forever/foreverNpcDB.lua": {
         "sha256": "a8c4169690726323dac3c6441f74f7a4d9cafcc08ec42231d72ff28c9471f0ee"
@@ -14,7 +14,7 @@
   },
   "classicdb": {
     "source": "https://github.com/cmangos/classic-db",
-    "commit": "e4825cf48176edff313d78de66b0beb14371c8eb",
+    "commit": "04bc47631b680b99cdfeee88488dafb5e871c207",
     "path": "Full_DB/ClassicDB_1_12_1_z2815.sql.gz",
     "sha256": "4f92db520868ab4e566726f68b5b2e380ae781209beaf22237b4f7f04600d0c0"
   }
