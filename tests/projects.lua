@@ -46,6 +46,38 @@ assert(#CP:Projects()==1 and #incoming.steps==1 and incoming.steps[1].count==480
 assert(CP:ProjectStatus(incoming).required[251291]==24,"Rounds are rounded into complete batches")
 incoming.steps[1].method="buy"
 assert(CP:ProjectStatus(incoming).required[274387]==480 and not CP:ProjectStatus(incoming).required[251291])
+local function projectAction(label)
+  for _,card in ipairs(CP:ProjectCards("engineering")) do
+    for _,button in ipairs(card.buttons or {}) do if button.label==label then return button.action end end
+  end
+end
+local render=CP.Render
+CP.Render=function() end
+assert(projectAction("Menge: 480"))()
+local dialog=CP.projectDialog
+dialog.box.GetText=function(box) return box.displayText end
+assert(dialog:IsShown() and dialog.box:IsShown() and dialog.box:GetText()=="480")
+dialog.box:SetText("10000")
+dialog.box:GetScript("OnEnterPressed")(dialog.box)
+assert(incoming.steps[1].count==480 and dialog.error:IsShown())
+dialog.box:SetText("800")
+dialog.box:GetScript("OnEnterPressed")(dialog.box)
+assert(not dialog:IsShown() and CP:ProjectStatus(incoming).required[274387]==800)
+local api=Auctionator.API.v1
+local toSearch,makeList=api.ConvertToSearchString,api.CreateShoppingList
+api.ConvertToSearchString=function(_,term) return tostring(term.quantity) end
+api.CreateShoppingList=function(_,_,terms) assert(#terms==1 and terms[1]=="800") end
+assert(CP:ExportToAuctionator("project"))
+api.ConvertToSearchString,api.CreateShoppingList=toSearch,makeList
+assert(projectAction("Projekt löschen"))()
+assert(dialog:IsShown() and not dialog.box:IsShown() and dialog.detail.displayText:find(incoming.name,1,true))
+dialog.cancel:GetScript("OnClick")(dialog.cancel)
+assert(#CP:Projects()==1 and not dialog:IsShown())
+assert(projectAction("Projekt löschen"))()
+dialog.button:GetScript("OnClick")(dialog.button)
+assert(#CP:Projects()==0 and not dialog:IsShown())
+assert(CP:PlanExternalProduct("HunterPilot",274387,800,"engineering",1293849))
+CP.Render=render
 assert(CP:PlanExternalProduct("GearPilot",tubeItem,1,"engineering",tubeID))
 assert(#CP:Projects()==2 and CP:ActiveProject().externalSource=="GearPilot")
 CP.OpenTab,CP.db.ui.planPage=openTab,planPage
