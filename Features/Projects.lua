@@ -58,6 +58,67 @@ function CP:RemoveProjectStep(project,index)
   self:InvalidateReservations()
 end
 
+function CP:SetProjectItemQuantity(project,step,count)
+  count=tonumber(count)
+  if not count or count<1 or count>9999 or count~=math.floor(count) then return false end
+  for _,p in ipairs(self:Projects()) do
+    if p==project then
+      for _,entry in ipairs(p.steps) do
+        if entry==step and entry.type=="item" then
+          step.count=count
+          self:InvalidateReservations()
+          return true
+        end
+      end
+      break
+    end
+  end
+  return false
+end
+
+local function showProjectDialog(self,title,detail,quantity,apply)
+  local f=self.projectDialog
+  if not f then
+    f=CreateFrame("Frame","CraftPilotProProjectDialog",self.frame or UIParent,"BackdropTemplate")
+    self:Round(f)
+    f:SetBackdropColor(.078,.090,.110,1)
+    f:SetSize(380,146);f:SetPoint("CENTER");f:SetFrameStrata("DIALOG")
+    f:SetClampedToScreen(true);f:EnableMouse(true)
+    f.title=self:DisplayLabel(f,"GameFontNormal",14,12,352,"")
+    f.detail=self:DisplayLabel(f,"GameFontHighlightSmall",14,36,352,"")
+    f.detail:SetWordWrap(true)
+    f.box=CreateFrame("EditBox",nil,f,"InputBoxTemplate")
+    f.box:SetSize(84,26);f.box:SetPoint("TOPLEFT",f,"TOPLEFT",18,-75)
+    f.box:SetAutoFocus(false);f.box:SetNumeric(true)
+    f.error=self:DisplayLabel(f,"GameFontHighlightSmall",116,82,250,L("Menge 1–9999 eingeben."))
+    f.error:SetTextColor(1,.57,.45)
+    local function confirm()
+      if not f.apply(f.box:GetText()) then f.error:Show();return end
+      f:Hide()
+      self:Render()
+    end
+    f.box:SetScript("OnEnterPressed",confirm)
+    f.box:SetScript("OnEscapePressed",function() f:Hide() end)
+    f.button=self:CreateFlatAction(f,118,26,confirm)
+    self:StyleActionButton(f.button);self:StylePrimaryButton(f.button)
+    f.button:SetPoint("BOTTOMLEFT",f,"BOTTOMLEFT",14,12)
+    f.cancel=self:CreateFlatAction(f,102,26,function() f:Hide() end)
+    self:StyleActionButton(f.cancel)
+    f.cancel:SetText(L("Abbrechen"))
+    f.cancel:SetPoint("LEFT",f.button,"RIGHT",8,0)
+    f:SetScript("OnHide",function() f.box:ClearFocus();f.apply=nil end)
+    if type(UISpecialFrames)=="table" then table.insert(UISpecialFrames,"CraftPilotProProjectDialog") end
+    self.projectDialog=f
+  end
+  f.apply=apply
+  f.title:SetText(title);f.detail:SetText(detail);f.error:Hide()
+  f.box:SetShown(quantity~=nil)
+  f.box:SetText(quantity and tostring(quantity) or "")
+  f.button:SetText(quantity and L("Übernehmen") or L("Projekt löschen"))
+  f:Show()
+  if quantity then f.box:SetFocus();f.box:HighlightText() end
+end
+
 local externalSources={GearPilot=true,HunterPilot=true,CraftPilot=true}
 local raidAmmo={[274387]=1293849,[274388]=1293850}
 local raidUnlock=1796857200
@@ -283,14 +344,22 @@ function CP:ProjectCards(key)
       detail=isActive and L("Aktives Projekt · der nächste Schritt steht auch auf „Jetzt“") or L("Klick: als aktives Projekt wählen"),
       color=status.done and "green" or (isActive and "gold" or "blue"),
       action=not isActive and function() CP.db.activeProject=id;CP:Render() end or nil,
-      buttons={{label=L("Projekt löschen"),action=function() CP:DeleteProject(id);CP:Render() end}}}
+      buttons={{label=L("Projekt löschen"),action=function()
+        showProjectDialog(CP,L("Projekt löschen"),string.format(L("Projekt „%s“ mit allen Schritten löschen?"),proj.name),nil,function()
+          CP:DeleteProject(id)
+          return true
+        end)
+      end}}}
     for i,st in ipairs(status.steps) do
       local index=i
       local buttons={{label=L("Entfernen"),action=function() CP:RemoveProjectStep(proj,index);CP:Render() end}}
       local detail
       if st.step.type=="item" then
-        buttons[#buttons+1]={label="+5",action=function() st.step.count=st.step.count+5;CP:InvalidateReservations();CP:Render() end}
-        buttons[#buttons+1]={label="-5",action=function() st.step.count=math.max(1,st.step.count-5);CP:InvalidateReservations();CP:Render() end}
+        buttons[#buttons+1]={label=L("Menge")..": "..st.step.count,action=function()
+          showProjectDialog(CP,L("Projektmenge ändern"),CP:ItemName(st.step.item),st.step.count,function(count)
+            return CP:SetProjectItemQuantity(proj,st.step,count)
+          end)
+        end}
         local offer=not st.done and self:RaidAmmoOptions(st.step.item,st.step.count-st.have)
         if offer then
           local craft=offer.selfKnown and L("Selbst herstellen") or (#offer.alters>0 and table.concat(offer.alters,", ")
