@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.7.0
+
+- **Rezepte** hat eine eigene Seite je Beruf. Gelernte Rezepte sind anfangs eingeklappt. Fehlende lassen sich durchsuchen und nach Bezugsquelle oder Gebiet filtern.
+- Bekannte Händler, Drops und Instanzeingänge erscheinen auf der Rezeptkarte. Ein Klick setzt den Wegpunkt. Rezepte mit offener Bezugsquelle sind in der Liste erkennbar.
+- **Fertig** liegt im Kopf der Einstellungen und führt wieder zur vorherigen Seite zurück.
+
 ## 1.6.2
 
 - Der Skillplan vergleicht auch ungelernte Rezepte mit Werkzeuganforderung, etwa den Thoriumapparat. Rezeptpreis und Lernkosten fließen einmalig in die Route ein.

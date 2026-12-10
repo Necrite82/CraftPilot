@@ -17,8 +17,11 @@ Until CraftPilot 0.2.3 the catalog was a snapshot of the GPL-3.0 project [Craft 
 
 - Dawn Armor pattern (252892) from Gordok Ogre-Mage (11443). [Observed loot](https://wowgoldscout.com/item/252892)
 - Frozen Heart of the Mountain formula (249519) from Mor Grayhoof (16080). [Observed loot](https://www.wowhead.com/forever/item=249519/formula-frozen-heart-of-the-mountain)
+- Mor Grayhoof's map destination is the Blackrock Spire portal in Searing Gorge. [Portal coordinates](https://azeroth.wiki/forever/dungeons/blackrock-spire)
 - EZ-Thro Dark Bomb schematic (264227) from Abomination (8545). [Observed loot](https://www.wowhead.com/forever/item=264227/schematic-ez-thro-dark-bomb)
 - Sacred Cloth (6032) teaches Mooncloth Boots. Meilosh (11557) is the recovery contact for tailors above 240 who already finished the quest and are missing the recipe. Xizzer Fizzbolt, Leonard Porter and Werg Thickblade are already represented in the generated catalog for the two restored vendor patterns. [Blizzard's 8 December hotfix notes](https://worldofwarcraft.blizzard.com/en-us/news/24315281/wow-forever-hotfixes-december-8-2026)
+
+Recipe maps can also read dungeon approaches from the installed Forever edition of QuestieDB. These locations are read at runtime from the documented [support module](https://github.com/Questie/QuestieDB/blob/main/docs/api.md).
 
 ## AllTheThings license notice
 

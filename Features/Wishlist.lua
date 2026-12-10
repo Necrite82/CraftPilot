@@ -37,13 +37,24 @@ function CP:RecipeDrops(recipe)
   local drops,seen={},{}
   for _,source in ipairs(recipe and recipe.get or {}) do
     if source.kind=="drop" and source.npc and source.npcName and not seen[source.npc] then
-      drops[#drops+1]={id=source.npc,name=source.npcName,zone=source.zone,
+      drops[#drops+1]={id=source.npc,name=source.npcName,zone=source.zone,entrance=source.entrance,
         location=source.map and {name=source.npcName,zone=source.zone,map=source.map,x=source.x,y=source.y} or nil}
       seen[source.npc]=true
     end
   end
   for _,d in ipairs(self:QuestieItemDrops(recipe and recipe.item)) do
     if not seen[d.id] then drops[#drops+1]=d;seen[d.id]=true end
+  end
+  local provider=self:QuestieProvider()
+  if provider then
+    for _,source in ipairs(recipe and recipe.get or {}) do
+      for _,id in ipairs(source.kind=="drop" and source.npcIDs or {}) do
+        if not seen[id] then
+          drops[#drops+1]={id=id,name=safe(provider.Npc.Get,id,"name") or ("NPC #"..id),zone=self:QuestieNpcZone(id)}
+          seen[id]=true
+        end
+      end
+    end
   end
   return drops
 end
@@ -92,22 +103,9 @@ function CP:RecipeGoTo(key,id)
     if v.location and (not best or (best.restricted and not v.restricted)) then best=v end
   end
   if best then return {location=best.location,label=best.name,kind="vendor"} end
-  local catalog=self:RecipeVendorCatalog(key)
-  local recipe=catalog and catalog.recipes[id]
-  for _,d in ipairs(self:RecipeDrops(recipe)) do
-    local record=self.QuestieNpcRecord and self:QuestieNpcRecord(d.id)
-    if record and record.point then
-      local p=record.point
-      return {location={name=d.name,zone=p.zone or d.zone or "",map=p.map,x=p.x,y=p.y,indoor=true},label=d.name,kind="drop"}
-    end
-    if d.location then return {location=d.location,label=d.name,kind="drop"} end
-  end
-  for _,source in ipairs(recipe and recipe.get or {}) do
-    local npc=source.kind=="quest" and source.npc and (catalog.npcs or {})[source.npc]
-    if npc and npc.map and npc.x and npc.y then
-      local location={name=npc.name,zone=npc.zone,map=npc.map,x=npc.x/100,y=npc.y/100}
-      return {location=location,label=location.name,kind="quest"}
-    end
+  local first=self:RecipeSourceMapPoints(key,id)[1]
+  if first then
+    return {location=first.location,label=first.title,kind=first.kind}
   end
   return nil
 end

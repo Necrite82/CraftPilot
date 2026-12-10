@@ -56,7 +56,7 @@ Daraus entsteht eine klare Empfehlung: **was du jetzt herstellen, kaufen oder le
 - **Karte**: Lehrer, Rezepthändler, Lerntour und fehlende Rezepte auf einer zoombaren Karte, Klick setzt den Wegpunkt
 - **Kochen, Erste Hilfe, Angeln**: Experte (Buch beim Händler) und Fachmann (Lehrer in der Welt oder Quest) mit Ort
 - **Händler-Besuchsstatus**: ausverkaufte Rezepte werden gemerkt, Lernziel und Tour bevorzugen Händler, die es haben
-- **Rezept-Sammlung** mit Fortschritt, Filter nach Quelle und Gebiet und Sammeltour im aktuellen Gebiet
+- **Rezepte** pro Beruf mit eingeklappten gelernten Rezepten, fehlenden Rezepten, Suche, Quellenfiltern und Sammeltour. Die Rezeptkarte setzt Wegpunkte zu bekannten Händlern, Drops oder Instanzeingängen.
 
 **Endgame**
 - Gewinn je Herstellung für deine erlernten Rezepte: mit gekauften und mit eigenen Materialien (eigene und gefarmte Materialien zählen mit ihrem Verkaufswert)

@@ -15,7 +15,9 @@ local function factionFits(value)
 end
 local function profName(self,key) return (self.Data.professions[key] or {}).name or key end
 local function point(location,kind,title,sub,label)
-  if type(location)~="table" or type(location.map)~="number" then return nil end
+  if type(location)~="table" or type(location.map)~="number" or location.map<=0
+    or type(location.x)~="number" or type(location.y)~="number"
+    or location.x<=0 or location.x>1 or location.y<=0 or location.y>1 then return nil end
   return {map=location.map,x=location.x,y=location.y,kind=kind,title=title or location.name,sub=sub,label=label,location=location}
 end
 local function list(names,limit)
@@ -98,7 +100,7 @@ function CP:CollectionMapPoints(key)
   for _,row in ipairs(self:RecipeCollection(key).missing) do
     local go=self.RecipeGoTo and self:RecipeGoTo(key,row.id)
     if go and go.location and go.location.map then
-      local place=(go.label or "")..":"..tostring(go.location.map)..":"..tostring(go.location.x)
+      local place=(go.label or "")..":"..go.location.map..":"..go.location.x..":"..go.location.y
       local stop=byPlace[place]
       if not stop then
         stop={kind=go.kind,name=go.label,location=go.location,recipes={}}
@@ -132,4 +134,130 @@ function CP:ShowRecipeLearnMap(key,id,target)
   local p=target and point(target.location,target.kind,target.name,self:LearnLocationText(target))
   if not p then return false end
   return self:ShowMap(self:RecipeName(key,id),{p})
+end
+
+local function safe(fn,...)
+  if type(fn)~="function" then return nil end
+  local ok,a,b=pcall(fn,...)
+  if ok then return a,b end
+end
+local function mapInfo(map)
+  return map and C_Map and safe(C_Map.GetMapInfo,map)
+end
+local function mapName(map,fallback)
+  local info=mapInfo(map)
+  return info and info.name or fallback or (L("Karte ")..map)
+end
+
+-- Use journal-linked portal locations. The shared Blackrock Spire portal is also bundled
+-- for clients without the journal API and for QuestieDB records without a dungeon map.
+local entranceIndex,entranceScanTime={},nil
+local function journalEntrance(map)
+  local getEntrances=C_EncounterJournal and C_EncounterJournal.GetDungeonEntrancesForMap
+  if not (C_Map and type(C_Map.GetMapChildrenInfo)=="function" and type(getEntrances)=="function") then return nil end
+  local journal=safe(EJ_GetInstanceForMap,map)
+  if not journal or journal==0 then return nil end
+  local now=GetTime and GetTime() or 0
+  if not entranceIndex[journal] and (not entranceScanTime or now-entranceScanTime>=30) then
+    entranceScanTime=now
+    local zoneType=Enum and Enum.UIMapType and Enum.UIMapType.Zone or 3
+    for _,continent in ipairs({1414,1415}) do
+      for _,zone in ipairs(safe(C_Map.GetMapChildrenInfo,continent,zoneType,true) or {}) do
+        for _,entry in ipairs(safe(getEntrances,zone.mapID) or {}) do
+          local position=entry.position
+          local x,y
+          if position then
+            x,y=safe(position.GetXY,position)
+            if not x then x,y=position.x,position.y end
+          end
+          if entry.journalInstanceID and type(x)=="number" and type(y)=="number" and x>0 and x<=1 and y>0 and y<=1 then
+            entranceIndex[entry.journalInstanceID]=entranceIndex[entry.journalInstanceID]
+              or {map=zone.mapID,x=x,y=y,name=entry.name,zone=zone.name}
+          end
+        end
+      end
+    end
+  end
+  return entranceIndex[journal]
+end
+
+-- Outside the dungeon use its portal. An interior location without a portal is usable
+-- only while the player is already on that map.
+local function dropPoint(spawn,name,zone,entrance)
+  local info=spawn and mapInfo(spawn.map)
+  local dungeonType=Enum and Enum.UIMapType and Enum.UIMapType.Dungeon or 4
+  local journal=spawn and safe(EJ_GetInstanceForMap,spawn.map)
+  local dungeon=entrance or (info and info.mapType==dungeonType) or (journal and journal>0)
+  if dungeon then
+    local portal=(entrance and not entrance.approach and entrance) or (spawn and journalEntrance(spawn.map)) or entrance
+    if portal then
+      local portalName=(portal.name or name).." · "..(portal.approach and L("Instanzzugang") or L("Instanzeingang"))
+      return point({map=portal.map,x=portal.x,y=portal.y,name=portalName,zone=mapName(portal.map,portal.zone),indoor=true,approach=portal.approach},
+        "drop",portalName,name..(zone and (" · "..zone) or ""))
+    end
+    if spawn.map~=(C_Map and safe(C_Map.GetBestMapForUnit,"player")) then return nil end
+  end
+  if not spawn then return nil end
+  return point({map=spawn.map,x=spawn.x,y=spawn.y,name=name,zone=mapName(spawn.map,zone)},
+    "drop",name,mapName(spawn.map,zone))
+end
+
+function CP:RecipeSourceMapPoints(key,id)
+  local catalog=self:RecipeVendorCatalog(key)
+  local recipe=catalog and catalog.recipes[id]
+  local points,seen={},{}
+  if not recipe then return points end
+  local function add(p)
+    if not p then return end
+    local position=p.kind..":"..p.map..":"..p.x..":"..p.y
+    local previous=seen[position]
+    if previous then
+      if p.sub and previous.sub and not previous.sub:find(p.sub,1,true) then previous.sub=previous.sub.."\n"..p.sub end
+    else
+      seen[position]=p;points[#points+1]=p
+    end
+  end
+  for _,drop in ipairs(self:RecipeDrops(recipe)) do
+    if drop.entrance then
+      add(dropPoint(nil,drop.name,drop.zone,drop.entrance))
+    else
+      local spawns=self:QuestieNpcPoints(drop.id)
+      local current=C_Map and safe(C_Map.GetBestMapForUnit,"player")
+      local selected=drop.location or spawns[1]
+      for _,spawn in ipairs(spawns) do if spawn.map==current then selected=spawn;break end end
+      local map=not selected and self:QuestieNpcMap(drop.id)
+      add(dropPoint(selected or (map and {map=map}),drop.name,drop.zone,self:QuestieNpcEntrance(drop.id)))
+    end
+  end
+  for _,object in ipairs(self:QuestieItemObjects(recipe.item)) do
+    local spawns,name=self:QuestieObjectPoints(object)
+    if spawns[1] then add(dropPoint(spawns[1],name or L("Beutekiste"))) end
+  end
+  for _,source in ipairs(recipe.get or {}) do
+    local npc=source.kind=="quest" and source.npc and (catalog.npcs or {})[source.npc]
+    if npc and npc.map and npc.x and npc.y then
+      local location={name=npc.name,zone=npc.zone,map=npc.map,x=npc.x/100,y=npc.y/100}
+      add(point(location,"quest",npc.name,source.questName))
+    end
+  end
+  return points
+end
+
+function CP:RecipeMapPoints(key,id)
+  local points={}
+  for _,vendor in ipairs(self:RecipeVendors(key,id,true)) do
+    if factionFits(vendor.faction) then
+      local note=self:VendorOfferPrice(vendor)
+      if vendor.restricted then note=note.." · "..L("nicht für dich (Fraktion, Stufe oder Ruf)") end
+      local p=point(vendor.location,"vendor",vendor.name,note)
+      if p then points[#points+1]=p end
+    end
+  end
+  for _,p in ipairs(self:RecipeSourceMapPoints(key,id)) do points[#points+1]=p end
+  local teacher=self:RecipeTeachers(key,id)[1]
+  if teacher then
+    local p=point(teacher.location,"trainer",teacher.name,teacher.approximate and L("Möglicher Lehrer") or nil)
+    if p then points[#points+1]=p end
+  end
+  return points
 end

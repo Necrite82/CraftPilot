@@ -1,5 +1,5 @@
 -- 1.4.0: map window points, rank books/quests of the secondary professions, trainer page and tour on the map.
-local CP=...
+local CP,createdFrames=...
 local saved=CP.db.professions.cooking
 local savedFaction=UnitFactionGroup
 UnitFactionGroup=function() return "Alliance" end
@@ -44,7 +44,20 @@ local realShow=CP.ShowMap;CP.ShowMap=function(_,title,points) shownTitle,shownPo
 CP:ActivateRecipeRow("cooking",many)
 assert(shownTitle and shownTitle:find(many.name,1,true) and #shownPoints>=1,"click on a merchant card shows its vendors on the map")
 assert(CP.db.ui.selectedVendorRecipe==many.id)
+assert(CP:RecipeMapPoints("cooking",many.id)[1].kind=="vendor","A recipe has a separate merchant map destination")
 CP.ShowMap=realShow;CP.db.ui.selectedVendorRecipe=nil;CP.db.ui.selectedVendorKey=nil
+-- No map textures in this client fixture: the map still offers a waypoint to the portal.
+assert(CP:ShowMap("Boss",CP:RecipeSourceMapPoints("enchanting",1249107)))
+local reached,oldWaypoint
+oldWaypoint=CP.SetWaypoint
+CP.SetWaypoint=function(_,location) reached=location end
+for _,f in ipairs(createdFrames) do
+  if type(f.displayText)=="string" and f.displayText:find("Wegpunkt · Blackrock Spire",1,true) and f:IsShown() then
+    f:GetScript("OnClick")(f)
+  end
+end
+CP.SetWaypoint=oldWaypoint
+assert(reached and reached.map==1427 and reached.indoor,"The map can set the portal waypoint without map art")
 CP.db.professions.cooking=saved
 UnitFactionGroup=savedFaction
 print("PASS: 1.4.0 map: trainers, rank books and quests, vendors, tour stops; secondary professions Expert/Artisan")
