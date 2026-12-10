@@ -70,6 +70,56 @@ local oldRender,oldRefresh=CP.Render,CP.RefreshCostWindow
 CP.Render=function() end;CP.RefreshCostWindow=function() end
 CP:CostQuantityControls(f,CP.costContext);f.quantityPlus:GetScript("OnClick")();assert(CP.costContext.quantity==3 and CP:RecipeQuantityOverride("engineering",96201)==3)
 CP.Render,CP.RefreshCostWindow=oldRender,oldRefresh
+
+-- Engineering 265: the real vendor schematic requires tools, and a trainer recipe unlocks later in the plan.
+local real=catalog(CP,"engineering")
+local originalFaction,originalMap=UnitFactionGroup,CP.ShowMap
+UnitFactionGroup=function() return "Alliance" end
+data.npcs=real.npcs
+data.recipes={
+  [19791]=assert(real.recipes[19791]),
+  [96101]={name="Costly known",learn=260,colors={260,295,298,300},mats={[96001]=1}},
+  [96105]={name="Later trainer",learn=280,colors={280,295,298,300},tools={162},mats={[96003]=1},
+    trainers={5175},get={{kind="trainer",skill=282,cost=20}}},
+}
+prices[96001],prices[96003],prices[12359],prices[14047]=6000,1,100,50
+CP.db.professions.engineering={skill=265,cap=300}
+CP.db.recipes.engineering={[96101]={name="Costly known",learned=true,snapshotSkill=265,difficulty=0,mats={{96001,1}}}}
+CP.db.lastCapture={key="engineering",skill=265}
+CP.db.plans={};CP.pathCache=nil;CP.routeAdvice=nil
+plan=CP:PlanFor("engineering");plan.start=265;plan.target=287
+assert(CP:BuildRouteForCurrentPlan("engineering"))
+local planned=plan.autoRoute
+assert(planned.steps[1].id==19791 and planned.steps[1].source=="vendor" and planned.steps[1].last==282)
+assert(planned.steps[2].id==96105 and planned.steps[2].first==282 and planned.reached==287)
+assert(planned.learning==12020,"Both learning fees count once")
+local vendor=CP:PlanLearning("engineering",19791,265)
+local futureTeacher=CP:PlanLearning("engineering",96105,282)
+assert(vendor.target.npc==5175 and vendor.target.location.map==1455 and futureTeacher.target.kind=="trainer")
+assert(futureTeacher.target.learnAt==282 and futureTeacher.target.location.map==1455)
+local production
+for _,card in ipairs(CP:PlanPageCards("engineering","crafts")) do if card.productionRows then production=card.productionRows end end
+local tableFrame=CreateFrame("Frame")
+CP:DrawProductionTable(tableFrame,assert(production),"engineering",700)
+local mapped
+CP.ShowMap=function(_,_,points) mapped=points;return true end
+local widget=tableFrame.productionRows[1]
+assert(widget.learning.displayText:find("Gearcutter Cogspinner",1,true) and widget.learning.displayText:find("Werkzeug erforderlich",1,true))
+widget.learnAction:GetScript("OnClick")()
+assert(mapped and mapped[1].kind=="vendor" and mapped[1].map==1455)
+local rec=CP:Recommendation("engineering")
+assert(rec.id==19791 and rec.source=="plan" and rec.learn and rec.learningTarget.npc==5175)
+CP:RenderRecommendation("engineering",700)
+assert(CP.recBanner.map:IsShown())
+mapped=nil;CP.recBanner.map:GetScript("OnClick")()
+assert(mapped and mapped[1].kind=="vendor" and mapped[1].map==1455)
+UnitFactionGroup=function() return "Horde" end
+assert(CP:PlanLearning("engineering",19791,265).target.npc==3413)
+CP.db.ui.knownRecipesOnly=true;CP.pathCache=nil
+local known=assert(CP:GenerateAutomaticRoute("engineering",265,287))
+assert(#known.steps==1 and known.steps[1].id==96101)
+UnitFactionGroup,CP.ShowMap=originalFaction,originalMap
+CP.pathCache=nil;CP.routeAdvice=nil
 CP.db,CP.Catalog,CP.RecipeVendorCatalog,CP.ItemAvailability,CP.PriceDetails,CP.RecipesMaking=db,catalog,provider,stock,price,making
 CP.unlockCache=nil;CP.marketUseCache=nil;CP.costContext=oldContext;CP.routeChooser=oldChooser;CP:InvalidateReservations()
 CP:OpenTab("plan");assert(CP:PlanPageCards(CP.db.view,"shopping"))
@@ -91,4 +141,4 @@ for _,width in ipairs({750,1000}) do
 end
 CP.frame:SetWidth(originalWidth)
 CP:Render()
-print("PASS: editable route constraints, intermediate buy preference, learning-fee lookahead, batch quantities/follow-up stock and pinned actions")
+print("PASS: editable routes, learning fees, future trainers, engineering vendor and map, batch quantities and follow-up stock")

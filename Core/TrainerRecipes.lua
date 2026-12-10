@@ -9,20 +9,21 @@ function CP:TrainerRecipeFee(key,id,atSkill)
   local level=type(UnitLevel)=="function" and UnitLevel("player") or 0
   if (recipe.charLevel or recipe.reqLevel or 0)>level then return nil end
   local faction=type(UnitFactionGroup)=="function" and UnitFactionGroup("player")
-  local best,uncertain,eligible
+  local best,uncertain,eligible,learnAt
   for _,source in ipairs(recipe.get or {}) do
     local at=math.max(recipe.learn or 1,source.skill or source.classicSkill or recipe.learn or 1)
     if source.kind=="trainer" and at<=(atSkill or prof.skill) and not source.event and not source.otherCost and not source.rep
       and (not source.faction or source.faction=="AH" or source.faction=="B" or source.faction==(faction=="Horde" and "H" or "A"))
       and (not source.reqLevel or source.reqLevel<=(type(UnitLevel)=="function" and UnitLevel("player") or 0)) then
       eligible=true
+      learnAt=math.min(learnAt or at,at)
       local cost=source.cost
       if type(cost)=="number" and cost>=0 and (not best or cost<best) then
         best=cost;uncertain=source.costGuess==true or recipe.guess==true
       end
     end
   end
-  return best,uncertain,eligible
+  return best,uncertain,eligible,learnAt
 end
 function CP:AllRecipeOptions(key,learned,offers)
   local out,seen={},{}
@@ -69,18 +70,18 @@ function CP:TrainerProposalCards(key)
   end
   return cards
 end
-function CP:RecipeTeachers(key,id)
+function CP:RecipeTeachers(key,id,atSkill)
   local catalog=self:RecipeVendorCatalog(key)
   local recipe=catalog and catalog.recipes[id]
-  local fee,uncertain,eligible=self:TrainerRecipeFee(key,id)
+  local fee,uncertain,eligible,learnAt=self:TrainerRecipeFee(key,id,atSkill)
   if not eligible then return {} end
   local out={}
-  local function add(npc,identity)
+  local function add(npc,identity,approximate)
     local location=npc
     if identity then
       location=self:QuestieNpcLocation(identity,npc) or npc
     end
-    out[#out+1]={name=location.name,location=location,cost=not uncertain and fee or nil}
+    out[#out+1]={name=location.name,location=location,cost=not uncertain and fee or nil,approximate=approximate}
   end
   if recipe.trainers then
     for _,npcID in ipairs(recipe.trainers) do
@@ -95,7 +96,7 @@ function CP:RecipeTeachers(key,id)
   else
     local side=type(UnitFactionGroup)=="function" and UnitFactionGroup("player")
     for _,npc in ipairs(self.Data.trainers) do
-      if npc.profession==key and npc.cap>=(recipe.learn or 1) and (npc.faction==side or npc.faction=="B") then add(npc) end
+      if npc.profession==key and npc.cap>=(learnAt or recipe.learn or 1) and (npc.faction==side or npc.faction=="B") then add(npc,nil,true) end
     end
   end
   local map=C_Map and type(C_Map.GetBestMapForUnit)=="function" and C_Map.GetBestMapForUnit("player")

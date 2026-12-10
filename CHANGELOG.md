@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.6.2
+
+- Der Skillplan vergleicht auch ungelernte Rezepte mit Werkzeuganforderung, etwa den Thoriumapparat. Rezeptpreis und Lernkosten fließen einmalig in die Route ein.
+- Unter **Herstellen** stehen Lernquelle, benötigter Skill und die Karte direkt am geplanten Schritt. Auch **Jetzt skillen** öffnet die Karte für den empfohlenen Händler oder Lehrer.
+- Die Rezeptsammlung zeigt bestätigte Drops für Dawn Armor, Frozen Heart of the Mountain und die EZ-Thro-Dunkelbombe. Bei Mooncloth Boots ist der Nachlernweg bei Meilosh vermerkt.
+
 ## 1.6.0
 
 - Ausrüstungsziele aus GearPilot und Munitionsziele aus HunterPilot lassen sich als Produktionsprojekt übernehmen. Das Projekt reserviert Material und ist in der Auctionator-Einkaufsliste enthalten. Erneutes Übergeben aktualisiert die Zielmenge.

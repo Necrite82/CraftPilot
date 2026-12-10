@@ -185,7 +185,7 @@ end
 function CP:ForwardRouteStep(key)
   local p=self.db.plans[key];local route=p and p.autoMode and p.autoRoute
   local skill=(self.db.professions[key] or {}).skill or 0
-  if not route or route.plannerVersion~=3 or route.policyToken~=self:SkillPolicyToken() or self:RouteBuildPending(key) then return nil end
+  if not route or route.plannerVersion~=self.RoutePlannerVersion or route.policyToken~=self:SkillPolicyToken() or self:RouteBuildPending(key) then return nil end
   local cache=self.routeAdvice
   if not cache or cache.db~=self.db or cache.route~=route or cache.skill~=skill then
     cache={db=self.db,route=route,skill=skill};self.routeAdvice=cache

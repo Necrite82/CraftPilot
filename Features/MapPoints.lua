@@ -80,7 +80,7 @@ function CP:StopMapPoints(stops)
   for i,stop in ipairs(stops or {}) do
     local names={}
     for _,r in ipairs(stop.recipes or {}) do names[#names+1]=r.name end
-    local kind=stop.kind=="trainer" and "trainer" or stop.kind=="drop" and "drop" or "vendor"
+    local kind=stop.kind=="trainer" and "trainer" or stop.kind=="drop" and "drop" or stop.kind=="quest" and "quest" or "vendor"
     local location=stop.location
     if stop.kind=="trainer" and not location then location=select(3,self:TrainerChoices(self.db.view)) end
     local p=point(location,kind,stop.name,list(names,5),tostring(i))
@@ -101,7 +101,7 @@ function CP:CollectionMapPoints(key)
       local place=(go.label or "")..":"..tostring(go.location.map)..":"..tostring(go.location.x)
       local stop=byPlace[place]
       if not stop then
-        stop={kind=go.kind=="vendor" and "vendor" or "drop",name=go.label,location=go.location,recipes={}}
+        stop={kind=go.kind,name=go.label,location=go.location,recipes={}}
         byPlace[place]=stop;stops[#stops+1]=stop
       end
       stop.recipes[#stop.recipes+1]={name=self:RecipeName(key,row.id,row.recipe.name)}
@@ -125,4 +125,11 @@ function CP:ShowRecipeVendorMap(key,entry)
     if p then points[#points+1]=p end
   end
   return self:ShowMap(string.format(L("%s · Händler"),entry and entry.name or profName(self,key)),points)
+end
+
+function CP:ShowRecipeLearnMap(key,id,target)
+  target=target or self:LearnTarget(key,id)
+  local p=target and point(target.location,target.kind,target.name,self:LearnLocationText(target))
+  if not p then return false end
+  return self:ShowMap(self:RecipeName(key,id),{p})
 end

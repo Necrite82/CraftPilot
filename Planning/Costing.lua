@@ -67,22 +67,26 @@ function CP:RecipeAcquisitionCost(key,id,owner,atSkill)
   if native and native.learned then return 0,false end
   if not reference then return 0,true end
   local bookStock=reference.item and (owner and self:AvailableForPlan(reference.item,owner) or self:ItemAvailability(reference.item)) or 0
-  if reference.item and bookStock>0 then return 0,false,nil,false,reference.item end
+  if reference.item and bookStock>0 then return 0,false,nil,false,reference.item,"book" end
   local trainerFee,guessed,eligible=self:TrainerRecipeFee(key,id,atSkill)
   local cheapest=eligible and not guessed and trainerFee or nil
+  local source=eligible and "trainer" or nil
+  local seller
   for _,vendor in ipairs(self:RecipeVendors(key,id)) do
-    if vendor.cost and (not cheapest or vendor.cost<cheapest) then cheapest=vendor.cost end
+    if not vendor.restricted and vendor.cost and (not cheapest or vendor.cost<cheapest) then
+      cheapest,source,seller=vendor.cost,"vendor",vendor
+    end
   end
   if reference.item then
     local market=self:PriceDetails(reference.item)
     if market.auction and (not cheapest or market.auction<cheapest) then
-      return market.auction,false,market.ageDays,true
+      return market.auction,false,market.ageDays,true,nil,"ah"
     end
   end
-  for _,source in ipairs(reference.get or {}) do
-    if source.kind=="start" then cheapest=0 end
+  for _,entry in ipairs(reference.get or {}) do
+    if entry.kind=="start" then cheapest,source,seller=0,"start",nil end
   end
-  return cheapest or 0,cheapest==nil
+  return cheapest or 0,cheapest==nil,nil,false,nil,source,seller
 end
 function CP:CostCalculation(kind,key,id,quantity,routeOverride)
   local owner=kind=="camping" and "camping" or key

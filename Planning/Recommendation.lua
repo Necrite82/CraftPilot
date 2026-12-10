@@ -19,9 +19,15 @@ function CP:Recommendation(key)
   -- 1.3.0: your active plan (a saved route that covers the current skill) comes first; the cheapest path is
   -- offered next to it. Either way it is a suggestion: the player switches with one click (ui.recSource[key]).
   local planStep=self.ForwardRouteStep and self:ForwardRouteStep(key)
+  local planLearn
   if planStep then
     local native=(self.db.recipes[key] or {})[planStep.id]
-    if not (native and native.learned) then planStep=nil end
+    if not (native and native.learned) then
+      if self:CatalogSource(key,planStep.id,record.skill) then
+        planLearn=self:PlanLearning(key,planStep.id,record.skill)
+      end
+      if not planLearn then planStep=nil end
+    end
   end
   self.db.ui.recSource=type(self.db.ui.recSource)=="table" and self.db.ui.recSource or {}
   local choice=self.db.ui.recSource[key]
@@ -37,13 +43,19 @@ function CP:Recommendation(key)
     local now=path.perPointNow or {}
     local a,b=now[planStep.id],now[first.id]
     if a and b then alternative.perPointGap=a-b end   -- > 0: the cheapest path saves this per point
-  elseif planStep and not first then
+  elseif planStep and (not first or planLearn and choice~="cheapest") then
     source="plan"
   end
   if source=="plan" then
     best={id=planStep.id,name=planStep.name or self:RecipeName(key,planStep.id)}
-    local advice=self:CraftSuggestion(key,best.id)
-    count,target=math.max(1,advice.count or 1),advice.target or planStep.last
+    if planLearn then
+      local _,recipe=self:CatalogSource(key,best.id,record.skill)
+      count,target=self:ExpectedCrafts(key,best.id,recipe,record.skill,planStep.last)
+      learn=planLearn
+    else
+      local advice=self:CraftSuggestion(key,best.id)
+      count,target=math.max(1,advice.count or 1),advice.target or planStep.last
+    end
   elseif first then
     best={id=first.id,name=first.name}
     count,target=first.crafts,first.last
@@ -71,13 +83,15 @@ function CP:Recommendation(key)
     and string.format(L("Empfehlung: %d× %s · etwa bis Skill %d"),count,best.name,target)
     or (L("Empfehlung: ")..best.name)
   if learn then
-    title=(learn.source=="ah" and L("Erst im AH kaufen: ") or L("Erst lernen: "))..best.name..(learn.fee>0 and (" ("..self:FormatCostMoney(learn.fee)..")") or "")
+    title=(learn.source=="ah" and L("Erst im AH kaufen: ") or L("Erst lernen: "))..best.name..((learn.fee or 0)>0 and (" ("..self:FormatCostMoney(learn.fee)..")") or "")
       .." · "..string.format(L("dann ca. %d× bis Skill %d"),count,target)
   end
   local detail
   local inBags=true
   for _,mat in ipairs(cost.materials) do if (mat.bag or 0)<(mat.quantity or 0) then inBags=false end end
-  if #missing==0 and not inBags then
+  if #missing==0 and learn then
+    detail=L("Materialien vorhanden · zuerst das Rezept lernen")
+  elseif #missing==0 and not inBags then
     detail=L("Vorrätig · erst aus Bank/von Twinks holen")
   elseif #missing==0 then
     detail=L("Alles in der Tasche · direkt herstellen")
@@ -85,6 +99,8 @@ function CP:Recommendation(key)
     detail=L("Fehlt: ")..table.concat(parts,", ").." · "
       ..(cost.cashComplete and (L("Zukauf ca. ")..self:FormatCostMoney(cost.buy)) or L("Preis unvollständig"))
   end
+  local learningTarget=learn and (learn.target or self:LearnTarget(key,best.id,record.skill,learn))
+  if learningTarget then detail=self:LearnLocationText(learningTarget).."\n"..detail end
   local pickups,fromAlts={},{}
   for _,mat in ipairs(cost.materials) do if (mat.alts or 0)>0 then fromAlts[#fromAlts+1]={id=mat.id,count=mat.alts} end end
   for _,mat in ipairs(cost.materials) do
@@ -150,7 +166,7 @@ function CP:Recommendation(key)
   local allExtra=#order>0 and table.concat(order,"  ·  ") or nil
   local extra=#order>0 and table.concat({order[1],order[2]},"  ·  ") or nil
   return {key=key,id=best.id,name=best.name,count=count,target=target,title=title,detail=detail,extra=extra,allExtra=allExtra,extraParts=order,tip=tip,source=source,alternative=alternative,buy=cost.buy,buyComplete=cost.cashComplete,fromAlts=fromAlts,
-    missing=#missing,materials=missing,inBags=inBags,path=path,learn=learn,prices=path and self:PriceSummary(path.priceItems or {})}
+    missing=#missing,materials=missing,inBags=inBags,path=path,learn=learn,learningTarget=learningTarget,prices=path and self:PriceSummary(path.priceItems or {})}
 end
 
 -- Trainer offers compare costs per recipe; compute them once per render.

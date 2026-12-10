@@ -518,6 +518,10 @@ U.rec.kicker=text(U.rec,"GameFontDisableSmall",54,-9,400,L("Nächster Schritt"))
 U.rec.title=text(U.rec,"GameFontHighlight",54,-26,400,"");U.rec.title:SetWordWrap(true)
 U.rec.detail=text(U.rec,"GameFontHighlightSmall",54,-44,400,"");U.rec.detail:SetWordWrap(true)
 U.rec.search=primaryButton(U.rec,184,30,L("Rezept öffnen"),function() end)
+U.rec.map=button(U.rec,76,28,0,0,L("Karte"),function()
+  local r=CP.currentRecommendation
+  if r and r.learningTarget then CP:ShowRecipeLearnMap(r.key,r.id,r.learningTarget) end
+end)
 U.rec.auction=button(U.rec,92,24,0,0,L("AH-Suche"),function() CP:SearchRecommendation() end)
 U.rec.pick=button(U.rec,110,28,0,0,L("Auswählen"),function()
   local r=CP.currentRecommendation;if not r then return end
@@ -1203,12 +1207,18 @@ local function listRow(i)
   r.go:SetSize(20,20)
   r.go:SetNormalTexture("Interface\\Icons\\INV_Misc_Map_01")
   r.go:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square")
-  r.go:SetScript("OnClick",function() if r.craftRecipe and CP.db then CP:GoLearn(CP.db.view,r.craftRecipe.id) end end)
+  r.go:SetScript("OnClick",function()
+    if not (r.craftRecipe and CP.db) then return end
+    local key,id=CP.db.view,r.craftRecipe.id
+    local target=CP:LearnTarget(key,id)
+    if target and target.location then CP:ShowRecipeLearnMap(key,id,target)
+    else CP:GoLearn(key,id,target) end
+  end)
   r.go:SetScript("OnEnter",function()
     if not (r.craftRecipe and CP.db and GameTooltip) then return end
     local target=CP:LearnTarget(CP.db.view,r.craftRecipe.id)
     GameTooltip:SetOwner(r.go,"ANCHOR_RIGHT")
-    GameTooltip:SetText(CP:LearnTargetLabel(target) or L("Kein Lernort hinterlegt"))
+    GameTooltip:SetText(target and target.location and L("Karte") or CP:LearnTargetLabel(target) or L("Kein Lernort hinterlegt"))
     if target then
       local where=target.location and target.location.zone and (target.name..", "..target.location.zone) or target.name
       GameTooltip:AddLine(where,1,1,1)
@@ -1385,6 +1395,11 @@ local function renderDetail(key,entry)
       go:SetScript("OnClick",function() CP:GoLearn(key,recipeID) end)
       setPrimaryEnabled(go,target~=nil)
       go:SetWidth(inner);put(go,12,36)
+      if target and target.location then
+        local map=detailButton("learnMap",inner,26,L("Karte"),function() end)
+        map:SetScript("OnClick",function() CP:ShowRecipeLearnMap(key,recipeID,target) end)
+        map:SetWidth(inner);put(map,12,32)
+      end
     end
     if entry.vendorRecipe and not entry.referenceOnly and entry.active then
       local comparison=CP:VendorSkillComparison(key,entry)
@@ -2299,13 +2314,13 @@ function CP:RenderRecommendation(key,inner)
   U.rec.detail:SetText(detail)
   local height=math.max(64,40+titleHeight+textHeight(U.rec.detail,13))
   U.rec.search:ClearAllPoints();U.rec.search:SetPoint("TOPRIGHT",U.rec,"TOPRIGHT",-12,-(height-30)/2)
+  local learningTarget=rec.learningTarget
+  U.rec.map:SetShown(learningTarget and learningTarget.location~=nil or false)
   if rec.learn then
-    U.rec.search:SetText(rec.learn.source=="ah" and L("Rezept im AH suchen") or (rec.learn.source=="vendor" and L("Zum Händler") or L("Zum Lehrer")))
+    U.rec.search:SetText(self:LearnTargetLabel(learningTarget) or L("Kein Lernort hinterlegt"))
     U.rec.search:SetScript("OnClick",function()
-      local r=CP.currentRecommendation;if not r or not r.learn then return end
-      if r.learn.source=="vendor" and r.learn.vendor and r.learn.vendor.location then CP:SetWaypoint(r.learn.vendor.location)
-      elseif r.learn.source=="ah" or r.learn.source=="vendor" then CP:GoLearn(r.key,r.id)
-      else CP:TrainerWaypoint() end
+      local r=CP.currentRecommendation
+      if r and r.learningTarget then CP:GoLearn(r.key,r.id,r.learningTarget) end
     end)
   elseif rec.missing>0 then
     local missing=0
@@ -2329,6 +2344,7 @@ function CP:RenderRecommendation(key,inner)
     end)
   end
   primary(U.rec.search)
+  setPrimaryEnabled(U.rec.search,not rec.learn or (learningTarget and (learningTarget.location~=nil or learningTarget.kind=="ah")) or false)
   local chosen=self:SelectedOption(key)
   U.rec.pick:SetShown(not rec.learn and not (chosen and chosen.id==rec.id and not self.db.ui.selectedVendorRecipe))
   -- Old or missing prices on the way: offer a targeted Auctionator scan of exactly those materials.
@@ -2342,7 +2358,7 @@ function CP:RenderRecommendation(key,inner)
   end
   U.rec.auction:SetShown(not rec.learn and rec.missing>0)
   local x=54
-  for _,b in ipairs({U.rec.pick,U.rec.auction,U.rec.prices,U.rec.switch}) do
+  for _,b in ipairs({U.rec.map,U.rec.pick,U.rec.auction,U.rec.prices,U.rec.switch}) do
     if b:IsShown() then
       b:ClearAllPoints();b:SetPoint("TOPLEFT",U.rec,"TOPLEFT",x,-height)
       x=x+b:GetWidth()+6
