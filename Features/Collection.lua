@@ -19,12 +19,13 @@ function CP:RecipeSourceKinds(recipe)
   return kinds
 end
 
--- Collection state of a profession: total available, learned, missing rows (wished first, then by skill).
+-- Collection state of a profession: learned and missing rows (wished first, then by skill). Recipes
+-- without a confirmed way into the game yet are listed apart and do not count towards the total.
 function CP:RecipeCollection(key)
   local catalog=self:RecipeVendorCatalog(key)
   local native=(self.db.recipes[key] or {})
   local owned=self:OwnsProfession(key)
-  local learned,missing={},{}
+  local learned,missing,pending={},{},{}
   local function add(id,recipe)
     local live=native[id]
     local known=live and live.learned
@@ -33,7 +34,7 @@ function CP:RecipeCollection(key)
         if source.kind=="start" then known=owned;break end
       end
     end
-    local rows=known and learned or missing
+    local rows=known and learned or (recipe.unavailable and pending) or missing
     rows[#rows+1]={id=id,recipe=recipe,kinds=self:RecipeSourceKinds(recipe),
       learn=recipe.learn or 0,wished=not known and self:IsWished(key,id) or false}
   end
@@ -48,8 +49,8 @@ function CP:RecipeCollection(key)
     if a.learn~=b.learn then return a.learn<b.learn end
     return a.id<b.id
   end
-  table.sort(missing,order);table.sort(learned,order)
-  return {total=#learned+#missing,learned=#learned,known=learned,missing=missing}
+  table.sort(missing,order);table.sort(learned,order);table.sort(pending,order)
+  return {total=#learned+#missing,learned=#learned,known=learned,missing=missing,pending=pending}
 end
 
 -- Where a missing recipe is, if known: vendor or boss location (RecipeGoTo).
@@ -60,6 +61,23 @@ end
 
 local function playerMap()
   return C_Map and type(C_Map.GetBestMapForUnit)=="function" and C_Map.GetBestMapForUnit("player")
+end
+
+-- Map points per recipe for the recipe page. "Only this zone" needs them for every recipe of the
+-- profession, so they are kept until the player changes map or profession, at most a minute.
+local pointCache={}
+function CP:CachedRecipeMapPoints(key,id)
+  local map=playerMap() or 0
+  local now=GetTime and GetTime() or 0
+  if pointCache.key~=key or pointCache.map~=map or now-(pointCache.time or 0)>60 or now<(pointCache.time or 0) then
+    pointCache={key=key,map=map,time=now,rows={}}
+  end
+  local points=pointCache.rows[id]
+  if not points then
+    points=self:RecipeMapPoints(key,id)
+    pointCache.rows[id]=points
+  end
+  return points
 end
 
 function CP:CurrentZoneName()
@@ -100,7 +118,7 @@ end
 
 function CP:CollectionView(key)
   self.collectionViews=self.collectionViews or {}
-  self.collectionViews[key]=self.collectionViews[key] or {query="",knownPage=1,missingPage=1}
+  self.collectionViews[key]=self.collectionViews[key] or {query="",knownPage=1,missingPage=1,pendingPage=1}
   return self.collectionViews[key]
 end
 
@@ -125,7 +143,7 @@ function CP:CollectionCards(key)
         or tostring(row.id)==query or tostring(row.recipe.item)==query) then
         local points
         if view.onlyZone then
-          points=self:RecipeMapPoints(key,row.id)
+          points=self:CachedRecipeMapPoints(key,row.id)
           for _,p in ipairs(points) do
             if p.map==map or p.location.zone==zone then matched[#matched+1]={row=row,name=name,points=points};break end
           end
@@ -153,7 +171,7 @@ function CP:CollectionCards(key)
     for i=(page-1)*PAGE_SIZE+1,math.min(page*PAGE_SIZE,#matched) do
       local entry=matched[i]
       local row,id=entry.row,entry.row.id
-      local points=entry.points or self:RecipeMapPoints(key,id)
+      local points=entry.points or self:CachedRecipeMapPoints(key,id)
       local aim=#points>0 and function() CP:ShowMap(entry.name,points) end or nil
       local buttons={}
       if aim then buttons[#buttons+1]={label=L("Karte"),action=aim} end
@@ -180,5 +198,10 @@ function CP:CollectionCards(key)
     view.knownOpen=not view.knownOpen;CP:Render()
   end)
   append(c.missing,L("Fehlend"),"missingPage",true)
+  if #c.pending>0 then
+    append(c.pending,L("Noch nicht verfügbar"),"pendingPage",view.pendingOpen,function()
+      view.pendingOpen=not view.pendingOpen;CP:Render()
+    end)
+  end
   return cards
 end

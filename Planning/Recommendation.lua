@@ -101,6 +101,9 @@ function CP:Recommendation(key)
   end
   local learningTarget=learn and (learn.target or self:LearnTarget(key,best.id,record.skill,learn))
   if learningTarget then detail=self:LearnLocationText(learningTarget).."\n"..detail end
+  local toolCatalog=self:RecipeVendorCatalog(key)
+  local missingTools=self:MissingTools(toolCatalog and toolCatalog.recipes[best.id])
+  if #missingTools>0 then detail=L("Werkzeug fehlt: ")..table.concat(missingTools,", ").."\n"..detail end
   local pickups,fromAlts={},{}
   for _,mat in ipairs(cost.materials) do if (mat.alts or 0)>0 then fromAlts[#fromAlts+1]={id=mat.id,count=mat.alts} end end
   for _,mat in ipairs(cost.materials) do
@@ -166,7 +169,7 @@ function CP:Recommendation(key)
   local allExtra=#order>0 and table.concat(order,"  ·  ") or nil
   local extra=#order>0 and table.concat({order[1],order[2]},"  ·  ") or nil
   return {key=key,id=best.id,name=best.name,count=count,target=target,title=title,detail=detail,extra=extra,allExtra=allExtra,extraParts=order,tip=tip,source=source,alternative=alternative,buy=cost.buy,buyComplete=cost.cashComplete,fromAlts=fromAlts,
-    missing=#missing,materials=missing,inBags=inBags,path=path,learn=learn,learningTarget=learningTarget,prices=path and self:PriceSummary(path.priceItems or {})}
+    missing=#missing,materials=missing,inBags=inBags,path=path,learn=learn,learningTarget=learningTarget,missingTools=missingTools,prices=path and self:PriceSummary(path.priceItems or {})}
 end
 
 -- Trainer offers compare costs per recipe; compute them once per render.

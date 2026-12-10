@@ -104,6 +104,8 @@ function CP:GoLearn(key,id,target)
   if target.kind=="ah" then
     return self:SearchItems({{id=target.item,quantity=1}},L("Rezepte"),L("Auctionator sucht das Rezept."))
   end
+  -- Without a known teacher for this recipe the recommended trainer of the profession is the next best place.
+  if not target.location and target.kind=="trainer" then return self:TrainerWaypoint() end
   if not target.location then self:Say(L("Kein Lernort für dieses Rezept hinterlegt."));return false end
   return self:SetWaypoint(target.location)
 end

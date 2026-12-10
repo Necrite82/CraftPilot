@@ -1,7 +1,10 @@
 -- Exchanges version numbers only; no external network access or remote code.
-local _,CP=...
+local addonName,CP=...
 local L=CP.L
-CP.version="1.6.1"
+-- The TOC is the only place to bump the version. The fallback is for the offline tests and must match it.
+local metadata=(C_AddOns and C_AddOns.GetAddOnMetadata) or GetAddOnMetadata
+local ok,tocVersion=pcall(function() return metadata and metadata(addonName,"Version") end)
+CP.version=ok and type(tocVersion)=="string" and tocVersion~="" and tocVersion or "1.7.1"
 CP.releaseURL="https://github.com/Necrite82/CraftPilot/releases"
 CP.discordURL="https://discord.gg/DpsBkHtQS"
 local PREFIX="CraftPilotVer"

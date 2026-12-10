@@ -104,7 +104,28 @@ CP:DrawProductionTable(tableFrame,assert(production),"engineering",700)
 local mapped
 CP.ShowMap=function(_,_,points) mapped=points;return true end
 local widget=tableFrame.productionRows[1]
-assert(widget.learning.displayText:find("Gearcutter Cogspinner",1,true) and widget.learning.displayText:find("Werkzeug erforderlich",1,true))
+assert(widget.learning.displayText:find("Gearcutter Cogspinner",1,true) and widget.learning.displayText:find("Werkzeug fehlt: ",1,true))
+local countItems=CP.RawItemCount
+-- A Gnomish Army Knife serves as spanner and hammer.
+CP.RawItemCount=function(self,id,bank) if id==260811 then return 1 end return countItems(self,id,bank) end
+CP:DrawProductionTable(tableFrame,production,"engineering",700)
+assert(not tableFrame.productionRows[1].learning.displayText:find("Werkzeug fehlt",1,true),"A carried tool clears the warning")
+local carried
+CP.RawItemCount=function(_,id) return id==carried and 1 or 0 end
+carried=16207
+assert(#CP:MissingTools({tools={375}})==0,"A higher rod serves for a lower one")
+carried=6218
+local rods=CP:MissingTools({tools={375}})
+assert(#rods==1 and rods[1]=="Runenverzierte Goldrute","A lower rod does not")
+carried=6219
+local kit=CP:MissingTools({tools={14,15}})
+assert(#kit==1 and kit[1]=="Gyromatischer Mikroregler" and #CP:MissingTools({tools={999}})==0)
+CP.RawItemCount=countItems
+local trainerWay,usedTrainer=CP.TrainerWaypoint,false
+CP.TrainerWaypoint=function() usedTrainer=true;return true end
+assert(CP:GoLearn("engineering",19791,{kind="trainer",name="Lehrer"}) and usedTrainer,"A trainer recipe without a known teacher leads to the profession trainer")
+CP.TrainerWaypoint=trainerWay
+CP:DrawProductionTable(tableFrame,production,"engineering",700)
 widget.learnAction:GetScript("OnClick")()
 assert(mapped and mapped[1].kind=="vendor" and mapped[1].map==1455)
 local rec=CP:Recommendation("engineering")

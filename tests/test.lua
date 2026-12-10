@@ -133,6 +133,10 @@ for line in io.lines("CraftPilotPro.toc") do
   if line:match("%.lua$") then assert(loadfile((line:gsub("\\","/"))))("CraftPilot",CP) end
 end
 assert(type(CP.Render)=="function" and type(CP.OpenTab)=="function" and type(CP.ToggleWindow)=="function","TOC must load every window entry point before initialization")
+for line in io.lines("CraftPilotPro.toc") do
+  local version=line:match("^## Version:%s*(%S+)")
+  if version then assert(CP.version==version,"The fallback version in Core/Updates.lua must match the TOC") end
+end
 CP:Initialize()
 assert(registeredSkinName=="CraftPilot" and CP.ellesmereSkin)
 assert(CP:CatalogCount("tailoring")>300)

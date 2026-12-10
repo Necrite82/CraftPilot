@@ -138,7 +138,8 @@ function CP:DrawProductionTable(parent,rows,key,width)
         elseif acquisition.fee>0 then text=text.." · "..self:FormatCostMoney(acquisition.fee) end
         explainedFees[marker]=true
       end
-      if acquisition.tools then text=text.." · "..L("Werkzeug erforderlich") end
+      local missingTools=self:MissingTools(acquisition)
+      if #missingTools>0 then text=text.." · "..L("Werkzeug fehlt: ")..table.concat(missingTools,", ") end
       r.learning:ClearAllPoints();r.learning:SetPoint("TOPLEFT",r,"TOPLEFT",8,-h)
       r.learning:SetWidth(width-((canMap or canSearch) and 104 or 16))
       r.learning:SetText(text)
