@@ -101,7 +101,7 @@ function CP:CatalogSource(key,recipeID,skill)
   if (recipe.learn or 1)>skill then return nil end
   if self.db and self.db.ui.knownRecipesOnly then return nil end
   if key=="mining" and not self:OwnsProfession("mining") then return nil end
-  if recipe.spec or recipe.cooldown or recipe.rep or recipe.tools or recipe.unavailable or recipe.twin then return nil end
+  if recipe.spec or recipe.cooldown or recipe.rep or recipe.unavailable or recipe.twin then return nil end
   local level=type(UnitLevel)=="function" and UnitLevel("player") or 0
   if (recipe.charLevel or recipe.reqLevel or 0)>level then return nil end
   local side=type(UnitFactionGroup)=="function" and UnitFactionGroup("player")=="Horde" and "H" or "A"

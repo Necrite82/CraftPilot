@@ -121,14 +121,11 @@ end
 local function acquisition(self,key,id,recipe,target)
   local native=(self.db.recipes[key] or {})[id]
   if native and native.learned and not native.disabled then return {learned=true,fee=0,at=0} end
+  if native and native.disabled then return nil end
   if not recipe or recipe.unavailable or recipe.twin or recipe.spec or recipe.rep or recipe.cooldown then return nil end
-  local fee,_,eligible=self:TrainerRecipeFee(key,id,target)
+  local fee,_,eligible,at=self:TrainerRecipeFee(key,id,target)
   if eligible then
-    local at=recipe.learn or 1
-    for _,source in ipairs(recipe.get or {}) do
-      if source.kind=="trainer" then at=math.max(at,source.skill or source.classicSkill or at) end
-    end
-    return {learned=false,fee=fee,feeUnknown=fee==nil,at=at,source="trainer"}
+    return {learned=false,fee=fee,feeUnknown=fee==nil,at=at or recipe.learn or 1,source="trainer"}
   end
   local cheapest
   for _,vendor in ipairs(self:RecipeVendors(key,id)) do

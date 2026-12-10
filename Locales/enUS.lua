@@ -1761,4 +1761,12 @@ CP.English = {
   ["Geplant: Herstellung"]="Planned as crafting",
   ["Materialzukauf und Auktionshaus im Projekt vergleichen"]="Compare materials and the auction house in the project",
   ["1.200 Schuss einplanen"]="Plan 1,200 rounds",
+  ["Materialien vorhanden · zuerst das Rezept lernen"]="Materials available · learn the recipe first",
+  ["Rezept im Bestand: "]="Recipe in stock: ",
+  ["Mit dem Beruf erlernt"]="Learned with the profession",
+  ["Möglicher Lehrer: "]="Possible trainer: ",
+  ["Lehrer: "]="Trainer: ",
+  ["Beim Berufslehrer lernen · Standort prüfen"]="Learn from a profession trainer · check location",
+  ["Lernkosten unbekannt"]="Learning fee unknown",
+  ["Werkzeug erforderlich"]="Tool required",
 }

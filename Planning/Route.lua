@@ -2,6 +2,7 @@
 -- Original implementation; recipe records are GPL-3.0 data with separate credits.
 local _,CP=...
 local L=CP.L
+CP.RoutePlannerVersion=4
 local function shallow(t)
   local out={}
   for k,v in pairs(t or {}) do out[k]=v end
@@ -195,7 +196,7 @@ function CP:GenerateLocalRoute(key,first,last,preferences,materialPrefs,hints,co
   end
   table.sort(intermediates,function(a,b) return a.name<b.name end)
   return {
-    first=from,target=finish,reached=skill,steps=steps,materials=materials,plannerVersion=3,greenPoints=greenPoints,policyToken=self:SkillPolicyToken(),
+    first=from,target=finish,reached=skill,steps=steps,materials=materials,plannerVersion=self.RoutePlannerVersion,greenPoints=greenPoints,policyToken=self:SkillPolicyToken(),
     intermediates=intermediates,
     price=state.spent,learning=state.training,unpriced=countSet(state.missing)+countSet(state.learningUnknown),
     stale=countSet(state.stale),unknownAge=countSet(state.notes),

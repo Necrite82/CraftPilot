@@ -96,7 +96,7 @@ function CP:ExportToAuctionator(owner)
       local current=(self.db.professions[owner] or {}).skill or p.start
       if p.autoMode and current>=p.target then self:Say(L("Zielskill bereits erreicht · Einkaufsplan neu wählen."));return false,"complete" end
       if p.autoMode and current>p.start then p.start=current end
-      if not p.autoRoute or p.autoRoute.plannerVersion~=3 or self:PlanNeedsReview(owner) then
+      if not p.autoRoute or p.autoRoute.plannerVersion~=self.RoutePlannerVersion or self:PlanNeedsReview(owner) then
         self:RequestRouteBuild(owner,function() CP:ExportToAuctionator(owner) end)
         self:Render();return false,"pending"
       end

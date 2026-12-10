@@ -126,3 +126,10 @@ function CP:ShowRecipeVendorMap(key,entry)
   end
   return self:ShowMap(string.format(L("%s · Händler"),entry and entry.name or profName(self,key)),points)
 end
+
+function CP:ShowRecipeLearnMap(key,id,target)
+  target=target or self:LearnTarget(key,id)
+  local p=target and point(target.location,target.kind,target.name,self:LearnLocationText(target))
+  if not p then return false end
+  return self:ShowMap(self:RecipeName(key,id),{p})
+end

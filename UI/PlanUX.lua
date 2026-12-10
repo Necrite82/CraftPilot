@@ -43,7 +43,7 @@ function CP:PlanPageCards(key,page)
   local gate=self.RankGateWarning and self:RankGateWarning(key,plan.target)
   if gate then cards[#cards+1]={title=L("Achtung: nächster Rang noch nicht lernbar"),detail=gate.text.."\n"..string.format(L("Der Plan geht bis %d, deine Ausbildung endet bei %d."),plan.target,(self.db.professions[key] or {}).cap or 0),color="red"} end
   if self:PlanNeedsReview(key) then cards[#cards+1]=self:PlanReviewCard(key) end
-  if route and route.plannerVersion~=3 then cards[#cards+1]={title=L("Gespeicherte Route aktualisieren"),detail=L("Oben Plan erstellen wählen, um Lernkosten und neue Routenvorgaben vollständig neu zu berechnen."),color="gold"} end
+  if route and route.plannerVersion~=self.RoutePlannerVersion then cards[#cards+1]={title=L("Gespeicherte Route aktualisieren"),detail=L("Oben Plan erstellen wählen, um Lernkosten und neue Routenvorgaben vollständig neu zu berechnen."),color="gold"} end
   if route and route.blocked then cards[#cards+1]={title=L("Route unvollständig"),detail=string.format(L("Berechnet bis %d statt %d · Rezeptdaten oder Bereich prüfen."),route.reached,route.target).."\n"..L("Auch die erlaubten Skillfarben und Punktgrenzen in den Einstellungen prüfen."),color="gold"} end
   if page=="crafts" then
     if route and route.forwardPlan and route.forwardPlan.enabled then
@@ -103,18 +103,56 @@ function CP:DrawProductionTable(parent,rows,key,width)
   local x=8
   for i,c in ipairs(cols) do local t=parent.productionHeaders[i] or self:DisplayLabel(parent,"GameFontNormalSmall",0,0,50,"");parent.productionHeaders[i]=t;t:ClearAllPoints();t:SetPoint("TOPLEFT",parent,"TOPLEFT",x,-4);t:SetWidth(width*c[2]-8);t:SetText(c[1]);t:Show();x=x+width*c[2] end
   for _,r in ipairs(parent.productionRows) do r:Hide() end
-  local y=28
+  local y,explainedFees=28,{}
   for i,row in ipairs(rows) do
     local r=parent.productionRows[i]
-    if not r then r=self:CreateFlatAction(parent,width,52,function() end);r.cells={};r.edit=CreateFrame("Button",nil,r,"BackdropTemplate");self:StyleActionButton(r.edit);r.edit:SetSize(68,24);r.edit:SetPoint("RIGHT",r,"RIGHT",-6,0);parent.productionRows[i]=r end
+    if not r then
+      r=self:CreateFlatAction(parent,width,52,function() end);r.cells={}
+      r.edit=CreateFrame("Button",nil,r,"BackdropTemplate");self:StyleActionButton(r.edit);r.edit:SetSize(68,24);r.edit:SetPoint("TOPRIGHT",r,"TOPRIGHT",-6,-6)
+      r.learning=self:DisplayLabel(r,"GameFontDisableSmall",8,0,width-16,"")
+      r.learnAction=CreateFrame("Button",nil,r,"BackdropTemplate");self:StyleActionButton(r.learnAction);r.learnAction:SetSize(86,24)
+      parent.productionRows[i]=r
+    end
     local recipeKey=row.key or key
     local native=(self.db.recipes[recipeKey] or {})[row.id]
-    local values={row.name,row.intermediate and L("Zwischenprodukt") or (row.first and (row.first.."–"..row.last) or "—"),tostring(row.quantity),row.preferred and L("Deine Wahl") or (row.forward and L("Folgebedarf") or (native and native.learned and L("Erlernt") or L("Noch lernen")))}
+    local skill=row.first or (self.db.professions[recipeKey] or {}).skill
+    local acquisition=self:PlanLearning(recipeKey,row.id,skill)
+    local target=acquisition and acquisition.target
+    local values={row.name,row.intermediate and L("Zwischenprodukt") or (row.first and (row.first.."–"..row.last) or "—"),tostring(row.quantity),
+      acquisition and L("Noch lernen") or (row.preferred and L("Deine Wahl") or (row.forward and L("Folgebedarf") or (native and native.learned and L("Erlernt") or L("Noch lernen"))))}
     x=8
     for j=1,4 do local t=r.cells[j] or self:DisplayLabel(r,"GameFontHighlightSmall",0,0,50,"");r.cells[j]=t;t:ClearAllPoints();t:SetPoint("TOPLEFT",r,"TOPLEFT",x,-12);t:SetWidth(width*cols[j][2]-8);t:SetText(values[j]);x=x+width*cols[j][2] end
-    local measured=r.cells[1]:GetStringHeight();local h=math.max(52,(type(measured)=="number" and measured or 16)+24)
-    r:ClearAllPoints();r:SetPoint("TOPLEFT",parent,"TOPLEFT",0,-y);r:SetSize(width,h);r:Show()
+    local h=42
+    for _,cell in ipairs(r.cells) do h=math.max(h,(cell:GetStringHeight() or 16)+22) end
     local record=row
+    r.learning:SetShown(acquisition~=nil)
+    local canMap=target and target.location and target.location.map
+    local canSearch=target and target.kind=="ah"
+    r.learnAction:SetShown(not not (canMap or canSearch))
+    if acquisition then
+      local text=self:LearnLocationText(target) or L("Kein Lernort hinterlegt")
+      if target and target.learnAt then text=text.." · "..string.format(L("Lernbar ab Skill %d"),target.learnAt) end
+      local marker=recipeKey..":"..row.id
+      if not explainedFees[marker] then
+        if acquisition.unknown then text=text.." · "..L("Lernkosten unbekannt")
+        elseif acquisition.fee>0 then text=text.." · "..self:FormatCostMoney(acquisition.fee) end
+        explainedFees[marker]=true
+      end
+      if acquisition.tools then text=text.." · "..L("Werkzeug erforderlich") end
+      r.learning:ClearAllPoints();r.learning:SetPoint("TOPLEFT",r,"TOPLEFT",8,-h)
+      r.learning:SetWidth(width-((canMap or canSearch) and 104 or 16))
+      r.learning:SetText(text)
+      if canMap or canSearch then
+        r.learnAction:ClearAllPoints();r.learnAction:SetPoint("TOPRIGHT",r,"TOPRIGHT",-6,-h)
+        r.learnAction:SetText(canMap and L("Karte") or L("AH-Suche"))
+        r.learnAction:SetScript("OnClick",function()
+          if canMap then CP:ShowRecipeLearnMap(recipeKey,record.id,target)
+          else CP:GoLearn(recipeKey,record.id,target) end
+        end)
+      end
+      h=h+math.max(28,(r.learning:GetStringHeight() or 16)+8)
+    end
+    r:ClearAllPoints();r:SetPoint("TOPLEFT",parent,"TOPLEFT",0,-y);r:SetSize(width,h);r:Show()
     r:SetScript("OnClick",function() if native and native.learned then CP:OpenLearnedRecipe(recipeKey,record.id) else CP:OpenCostCalculation("recipe",recipeKey,record.id,record.quantity) end end)
     r:SetScript("OnEnter",function() CP:ShowCraftTooltip(r,recipeKey,record.id) end);r:SetScript("OnLeave",function() if GameTooltip then GameTooltip:Hide() end end)
     r.edit:SetText(row.automatic and L("Ändern") or L("Entfernen"))

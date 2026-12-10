@@ -18,30 +18,38 @@ local function fits(faction)
 end
 
 -- How an unlearned recipe is obtained right now: {kind, name, location, cost, item}.
-function CP:LearnTarget(key,id)
+function CP:LearnTarget(key,id,atSkill,selection)
   local native=(self.db.recipes[key] or {})[id]
   if native and native.learned then return nil end
   local catalog=self:RecipeVendorCatalog(key)
   local recipe=catalog and catalog.recipes[id]
   if not recipe then return nil end
-  local fee,_,eligible=self:TrainerRecipeFee(key,id,300)
-  if eligible then
-    local teacher=self:RecipeTeachers(key,id)[1]
-    local location=teacher and teacher.location
-    if not location then
-      local _,_,recommended=self:TrainerChoices(key)
-      location=recommended
-    end
-    return {kind="trainer",name=location and location.name or L("Lehrer"),location=location,cost=fee,learnAt=recipe.learn}
+  local source=selection and selection.source
+  if source=="book" then
+    return {kind="book",name=self:ItemName(recipe.item),learnAt=recipe.learn}
+  elseif source=="start" then
+    return {kind="start",name=L("Mit dem Beruf erlernt"),learnAt=recipe.learn}
+  elseif source=="ah" then
+    return {kind="ah",name=L("Auktionshaus"),item=recipe.item,cost=selection.fee,learnAt=recipe.learn}
   end
+  local fee,_,eligible,learnAt=self:TrainerRecipeFee(key,id,atSkill or 300)
+  if eligible and (not source or source=="trainer") then
+    local teacher=self:RecipeTeachers(key,id,atSkill)[1]
+    return {kind="trainer",name=teacher and teacher.name or L("Lehrer"),location=teacher and teacher.location,
+      approximate=teacher and teacher.approximate,cost=fee,learnAt=learnAt or recipe.learn}
+  end
+  local function vendorTarget(vendor)
+    local status=recipe.item and self.VendorRecipeStatus and self:VendorRecipeStatus(vendor.id,recipe.item)
+    return {kind="vendor",name=vendor.name,location=vendor.location,cost=vendor.cost,learnAt=recipe.learn,
+      limited=vendor.source and vendor.source.limited,npc=vendor.id,status=status}
+  end
+  if source=="vendor" and selection.vendor then return vendorTarget(selection.vendor) end
   -- 1.3.0: a vendor last seen sold out (or without the recipe) comes after the others and after the AH.
   local fallback
   for _,vendor in ipairs(self:RecipeVendors(key,id)) do
     if not vendor.restricted and vendor.location then
-      local status=recipe.item and self.VendorRecipeStatus and self:VendorRecipeStatus(vendor.id,recipe.item)
-      local target={kind="vendor",name=vendor.name,location=vendor.location,cost=vendor.cost,learnAt=recipe.learn,
-        limited=vendor.source and vendor.source.limited,npc=vendor.id,status=status}
-      if not status or status.state=="offered" then return target end
+      local target=vendorTarget(vendor)
+      if not target.status or target.status.state=="offered" then return target end
       fallback=fallback or target
     end
   end
@@ -56,17 +64,47 @@ function CP:LearnTargetLabel(target)
   if not target then return nil end
   if target.kind=="trainer" then return L("Weg zum Lehrer") end
   if target.kind=="vendor" then return L("Weg zum Händler") end
+  if target.kind=="book" or target.kind=="start" then return target.name end
   return L("Rezept im AH suchen")
 end
 
+function CP:LearnLocationText(target)
+  if not target then return nil end
+  local place=target.name
+  local zone=target.location and target.location.zone
+  if zone then place=place.." · "..zone end
+  if target.kind=="book" then return L("Rezept im Bestand: ")..place end
+  if target.kind=="start" then return place end
+  if target.kind=="vendor" then
+    local status=target.status and self:VendorStatusText(target.status)
+    return L("Händler: ")..place..(status and (" · "..status) or "")
+  end
+  if target.kind=="trainer" then
+    if target.approximate then return L("Möglicher Lehrer: ")..place end
+    return target.location and (L("Lehrer: ")..place) or L("Beim Berufslehrer lernen · Standort prüfen")
+  end
+  return L("Rezept im AH suchen")
+end
+
+function CP:PlanLearning(key,id,skill)
+  local catalog=self:RecipeVendorCatalog(key)
+  local recipe=catalog and catalog.recipes[id]
+  local native=(self.db.recipes[key] or {})[id]
+  if not recipe or (native and native.learned) then return nil end
+  local fee,unknown,_,_,_,source,vendor=self:RecipeAcquisitionCost(key,id,key,skill)
+  local acquisition={source=source,fee=fee,unknown=unknown,vendor=vendor,at=skill,tools=recipe.tools}
+  acquisition.target=self:LearnTarget(key,id,skill,acquisition)
+  return acquisition
+end
+
 -- One click: a waypoint to the trainer or vendor, or an auction house search for a drop recipe.
-function CP:GoLearn(key,id)
-  local target=self:LearnTarget(key,id)
+function CP:GoLearn(key,id,target)
+  target=target or self:LearnTarget(key,id)
   if not target then self:Say(L("Kein Lernort für dieses Rezept hinterlegt."));return false end
   if target.kind=="ah" then
     return self:SearchItems({{id=target.item,quantity=1}},L("Rezepte"),L("Auctionator sucht das Rezept."))
   end
-  if not target.location then return self:TrainerWaypoint() end
+  if not target.location then self:Say(L("Kein Lernort für dieses Rezept hinterlegt."));return false end
   return self:SetWaypoint(target.location)
 end
 
@@ -78,7 +116,7 @@ function CP:LearnTourStops(key)
   local map=C_Map and safe(C_Map.GetBestMapForUnit,"player")
   for _,s in ipairs(path and path.segments or {}) do
     if not s.learned then
-      local target=self:LearnTarget(key,s.id)
+      local target=self:LearnTarget(key,s.id,s.first)
       if target then
         local place=target.kind=="trainer" and "trainer" or (target.kind=="ah" and "ah" or (target.location and (target.location.name..":"..tostring(target.location.map))))
         local stop=byPlace[place]
