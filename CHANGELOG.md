@@ -4,6 +4,7 @@
 
 - Der Skillplan vergleicht auch ungelernte Rezepte mit Werkzeuganforderung, etwa den Thoriumapparat. Rezeptpreis und Lernkosten fließen einmalig in die Route ein.
 - Unter **Herstellen** stehen Lernquelle, benötigter Skill und die Karte direkt am geplanten Schritt. Auch **Jetzt skillen** öffnet die Karte für den empfohlenen Händler oder Lehrer.
+- Die Rezeptsammlung zeigt bestätigte Drops für Dawn Armor, Frozen Heart of the Mountain und die EZ-Thro-Dunkelbombe. Bei Mooncloth Boots ist der Nachlernweg bei Meilosh vermerkt.
 
 ## 1.6.0
 

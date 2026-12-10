@@ -29,6 +29,7 @@ Data\Catalog\Herbalism.lua
 Data\Catalog\Skinning.lua
 Data\Catalog\Fishing.lua
 Data\Catalog\Observed.lua
+Data\Catalog\ConfirmedSources.lua
 Core\SkillInfo.lua
 Core\SkillPolicy.lua
 Core\Core.lua

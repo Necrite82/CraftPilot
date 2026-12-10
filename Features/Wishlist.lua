@@ -32,13 +32,29 @@ function CP:ToggleWish(key,id)
   return list[id]==true
 end
 
--- Where a recipe comes from, as short text parts: {kind, text}. Bosses come from QuestieDB at runtime.
+-- Prefer the verified name and location, then add additional NPCs from the optional provider.
+function CP:RecipeDrops(recipe)
+  local drops,seen={},{}
+  for _,source in ipairs(recipe and recipe.get or {}) do
+    if source.kind=="drop" and source.npc and source.npcName and not seen[source.npc] then
+      drops[#drops+1]={id=source.npc,name=source.npcName,zone=source.zone,
+        location=source.map and {name=source.npcName,zone=source.zone,map=source.map,x=source.x,y=source.y} or nil}
+      seen[source.npc]=true
+    end
+  end
+  for _,d in ipairs(self:QuestieItemDrops(recipe and recipe.item)) do
+    if not seen[d.id] then drops[#drops+1]=d;seen[d.id]=true end
+  end
+  return drops
+end
+
+-- Display each source as a short {kind, text} entry.
 function CP:RecipeSources(key,id)
   local catalog=self:RecipeVendorCatalog(key)
   local recipe=catalog and catalog.recipes[id]
   local out={}
   if not recipe then return out end
-  local vendorsDone=false
+  local vendorsDone,dropsDone=false,false
   for _,source in ipairs(recipe.get or {}) do
     if source.kind=="trainer" then out[#out+1]={kind="trainer",text=L("Lehrer")}
     elseif source.kind=="vendor" and not vendorsDone then
@@ -46,10 +62,16 @@ function CP:RecipeSources(key,id)
       for i,v in ipairs(self:RecipeVendors(key,id,true)) do
         if i<=2 then out[#out+1]={kind="vendor",text=v.name.." ("..self:VendorOfferPrice(v)..")"} end
       end
-    elseif source.kind=="quest" then out[#out+1]={kind="quest",text=L("Quest: ")..(source.questName or ("#"..tostring(source.quest)))}
+    elseif source.kind=="quest" then
+      local text=L("Quest: ")..(source.questName or ("#"..tostring(source.quest)))
+      if source.relearnAbove and source.npcName then
+        text=text.." · "..string.format(L("Bereits abgeschlossen? Bei %s mit Schneiderei über %d nachlernen."),source.npcName,source.relearnAbove)
+      end
+      out[#out+1]={kind="quest",text=text}
     elseif source.kind=="start" then out[#out+1]={kind="start",text=L("Von Anfang an bekannt")}
-    elseif source.kind=="drop" then
-      local drops=self:QuestieItemDrops(recipe.item)
+    elseif source.kind=="drop" and not dropsDone then
+      dropsDone=true
+      local drops=self:RecipeDrops(recipe)
       if #drops>0 then
         for i,d in ipairs(drops) do
           if i<=3 then out[#out+1]={kind="drop",npc=d.id,text=d.name..(d.zone and (" · "..d.zone) or "")} end
@@ -72,11 +94,19 @@ function CP:RecipeGoTo(key,id)
   if best then return {location=best.location,label=best.name,kind="vendor"} end
   local catalog=self:RecipeVendorCatalog(key)
   local recipe=catalog and catalog.recipes[id]
-  for _,d in ipairs(recipe and recipe.item and self:QuestieItemDrops(recipe.item) or {}) do
+  for _,d in ipairs(self:RecipeDrops(recipe)) do
     local record=self.QuestieNpcRecord and self:QuestieNpcRecord(d.id)
     if record and record.point then
       local p=record.point
       return {location={name=d.name,zone=p.zone or d.zone or "",map=p.map,x=p.x,y=p.y,indoor=true},label=d.name,kind="drop"}
+    end
+    if d.location then return {location=d.location,label=d.name,kind="drop"} end
+  end
+  for _,source in ipairs(recipe and recipe.get or {}) do
+    local npc=source.kind=="quest" and source.npc and (catalog.npcs or {})[source.npc]
+    if npc and npc.map and npc.x and npc.y then
+      local location={name=npc.name,zone=npc.zone,map=npc.map,x=npc.x/100,y=npc.y/100}
+      return {location=location,label=location.name,kind="quest"}
     end
   end
   return nil
@@ -187,8 +217,9 @@ end
 function CP:WishDropIndex()
   if self.wishIndex then return self.wishIndex end
   local index={}
-  for item,w in pairs(self:WishedRecipeItems()) do
-    for _,d in ipairs(self:QuestieItemDrops(item)) do
+  for _,w in pairs(self:WishedRecipeItems()) do
+    local catalog=self:RecipeVendorCatalog(w.key)
+    for _,d in ipairs(self:RecipeDrops(catalog and catalog.recipes[w.id])) do
       index[d.id]=index[d.id] or {}
       index[d.id][#index[d.id]+1]=w
     end

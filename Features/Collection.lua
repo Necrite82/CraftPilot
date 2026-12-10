@@ -65,7 +65,7 @@ function CP:CollectionZoneStops(key)
       local place=go.label..":"..tostring(go.location.x)
       local stop=byPlace[place]
       if not stop then
-        stop={kind=go.kind=="vendor" and "vendor" or "drop",name=go.label,location=go.location,recipes={},seen={},cost=0}
+        stop={kind=go.kind,name=go.label,location=go.location,recipes={},seen={},cost=0}
         byPlace[place]=stop;stops[#stops+1]=stop
       end
       stop.recipes[#stop.recipes+1]={id=row.id,name=self:RecipeName(key,row.id,row.recipe.name),at=row.learn}

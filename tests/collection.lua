@@ -23,4 +23,28 @@ local stops=CP:CollectionZoneStops("engineering")
 assert(#stops==1 and #stops[1].recipes>0,"One place in Tanaris")
 assert(CP:StartCollectionTour("engineering") and CP.tour.collection and waypoint and waypoint.zone=="Tanaris")
 CP.db.recipes.engineering,CP.CurrentZoneName,CP.RecipeGoTo,CP.SetWaypoint,CP.db.ui.collectFilter,CP.db.ui.collectZone,CP.tour=saved.rec,saved.zone,saved.goto_,saved.way,saved.f,saved.z,saved.tour
+
+local oldDrops,oldRecord=CP.QuestieItemDrops,CP.QuestieNpcRecord
+CP.QuestieItemDrops=function() return {} end
+CP.QuestieNpcRecord=function() return nil end
+for _,row in ipairs({
+  {"engineering",1266930,8545,"Abomination",1423},
+  {"enchanting",1249107,16080,"Mor Grayhoof"},
+  {"leatherworking",1255015,11443,"Gordok Ogre-Mage",1444},
+}) do
+  local key,id,npc,name,map=row[1],row[2],row[3],row[4],row[5]
+  local recipe=CP:Catalog(key).recipes[id]
+  assert(not recipe.unavailable and CP:RecipeSourceKinds(recipe).drop)
+  local sources=CP:RecipeSources(key,id)
+  assert(#sources==1 and sources[1].npc==npc and sources[1].text:find(name,1,true))
+  if map then assert(CP:RecipeGoTo(key,id).location.map==map) end
+end
+CP.QuestieItemDrops=function() return {{id=11443,name="Duplicate Gordok Ogre-Mage"}} end
+assert(#CP:RecipeDrops(CP:Catalog("leatherworking").recipes[1255015])==1)
+CP.QuestieItemDrops,CP.QuestieNpcRecord=oldDrops,oldRecord
+local mooncloth=CP:RecipeSources("tailoring",19435)
+assert(#mooncloth==1 and mooncloth[1].kind=="quest" and mooncloth[1].text:find("Meilosh",1,true) and mooncloth[1].text:find("240",1,true))
+local questTarget=assert(CP:RecipeGoTo("tailoring",19435))
+assert(questTarget.kind=="quest" and questTarget.location.map==1448)
+assert(CP:StopMapPoints({{kind=questTarget.kind,name=questTarget.label,location=questTarget.location}})[1].kind=="quest")
 print("PASS: 1.3.0 recipe collection: progress, sources, filters, zone tour; wishlist part of it")

@@ -18,6 +18,23 @@ CP.CatalogData=CP.CatalogData or {}
 -- catalogs built before the builder fix, because nothing teaches them. The client gives them on learning.
 -- Holiday vendors (Winter Veil) only appear during the event: their recipes are listed but not planned.
 local EVENT_VENDORS={[13420]="winterveil",[13429]="winterveil",[13432]="winterveil",[13433]="winterveil",[13435]="winterveil"}
+for key,entries in pairs(CP.ConfirmedRecipeSources or {}) do
+  local catalog=CP.CatalogData[key]
+  for spell,verified in pairs(entries) do
+    local recipe=catalog and catalog.recipes[spell]
+    if recipe then
+      recipe.get=recipe.get or {}
+      local existing
+      for _,source in ipairs(recipe.get) do
+        if source.kind==verified.kind and (source.quest and source.quest==verified.quest or source.npc==verified.npc
+          or (source.npcIDs and #source.npcIDs==1 and source.npcIDs[1]==verified.npc)) then existing=source;break end
+      end
+      if not existing then existing={};recipe.get[#recipe.get+1]=existing end
+      for field,value in pairs(verified) do existing[field]=value end
+      recipe.unavailable=nil
+    end
+  end
+end
 for _,data in pairs(CP.CatalogData) do
   for _,recipe in pairs(type(data)=="table" and type(data.recipes)=="table" and data.recipes or {}) do
     if recipe.unavailable then

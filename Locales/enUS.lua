@@ -1769,4 +1769,5 @@ CP.English = {
   ["Beim Berufslehrer lernen · Standort prüfen"]="Learn from a profession trainer · check location",
   ["Lernkosten unbekannt"]="Learning fee unknown",
   ["Werkzeug erforderlich"]="Tool required",
+  ["Bereits abgeschlossen? Bei %s mit Schneiderei über %d nachlernen."]="Already completed? Speak to %s to relearn the recipe with Tailoring above %d.",
 }
