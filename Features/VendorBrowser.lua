@@ -44,7 +44,8 @@ function CP:VendorRecipeBrowseOptions(key,query,sort)
       if recipe.unavailable or recipe.twin then notes[#notes+1]=L("Verfügbarkeit ungeklärt");blocked=true end
       local unrestricted=false;for _,v in ipairs(vendors) do if not v.restricted then unrestricted=true end end
       if not unrestricted then notes[#notes+1]=L("Händlerbedingungen beachten");blocked=true end
-      if recipe.tools then notes[#notes+1]=L("Werkzeugvoraussetzung prüfen") end
+      local missingTools=self:MissingTools(recipe)
+      if #missingTools>0 then notes[#notes+1]=L("Werkzeug fehlt: ")..table.concat(missingTools,", ") end
       if recipe.cooldown then notes[#notes+1]=L("Herstellung mit Abklingzeit") end
       local chance=self:RecipeChanceAt(key,id,recipe,skill)
       local status=learned and L("Bereits erlernt") or (blocked and L("Noch nicht nutzbar") or L("Noch nicht gelernt"))

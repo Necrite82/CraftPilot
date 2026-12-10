@@ -468,10 +468,12 @@ U.collectionSearch:SetScript("OnTextChanged",function(field,user)
   U.collectionPlaceholder:SetShown(query=="")
   if not user then return end
   local view=CP:CollectionView(CP.db.view)
-  view.query=query;view.knownPage=1;view.missingPage=1
-  CP:Render()
+  view.query=query;view.knownPage=1;view.missingPage=1;view.pendingPage=1
+  -- Same pause as the item search: one redraw after typing, not one per letter.
+  if CP.collectionSearchTimer and CP.collectionSearchTimer.Cancel then CP.collectionSearchTimer:Cancel() end
+  if C_Timer and type(C_Timer.NewTimer)=="function" then CP.collectionSearchTimer=C_Timer.NewTimer(.25,function() CP:Render() end) else CP:Render() end
 end)
-U.collectionSearch:SetScript("OnEnterPressed",function(field) field:ClearFocus() end)
+U.collectionSearch:SetScript("OnEnterPressed",function(field) field:ClearFocus();CP:Render() end)
 U.collectionSearch:SetScript("OnEscapePressed",function(field) field:ClearFocus() end)
 U.collectionMap=button(U.recipeToolbar,138,26,0,0,L("Karte · Fehlende"),function() CP:ShowCollectionMap(CP.db.view) end)
 U.collectionMap:ClearAllPoints()
@@ -484,7 +486,7 @@ for i,filter in ipairs(CP.CollectionKinds) do
   local b=segment(U.recipeToolbar,74,26,L(filter.label),function()
     CP.db.ui.collectFilter=filter.key
     local view=CP:CollectionView(CP.db.view)
-    view.knownPage=1;view.missingPage=1
+    view.knownPage=1;view.missingPage=1;view.pendingPage=1
     CP:Render()
   end)
   b:ClearAllPoints()
@@ -493,7 +495,7 @@ for i,filter in ipairs(CP.CollectionKinds) do
 end
 U.collectionLocal=segment(U.recipeToolbar,128,26,L("Nur dieses Gebiet"),function()
   local view=CP:CollectionView(CP.db.view)
-  view.onlyZone=not view.onlyZone;view.knownPage=1;view.missingPage=1
+  view.onlyZone=not view.onlyZone;view.knownPage=1;view.missingPage=1;view.pendingPage=1
   CP:Render()
 end)
 U.collectionLocal:ClearAllPoints()
@@ -2400,7 +2402,7 @@ function CP:RenderRecommendation(key,inner)
     end)
   end
   primary(U.rec.search)
-  setPrimaryEnabled(U.rec.search,not rec.learn or (learningTarget and (learningTarget.location~=nil or learningTarget.kind=="ah")) or false)
+  setPrimaryEnabled(U.rec.search,not rec.learn or (learningTarget and (learningTarget.location~=nil or learningTarget.kind=="ah" or learningTarget.kind=="trainer")) or false)
   local chosen=self:SelectedOption(key)
   U.rec.pick:SetShown(not rec.learn and not (chosen and chosen.id==rec.id and not self.db.ui.selectedVendorRecipe))
   -- Old or missing prices on the way: offer a targeted Auctionator scan of exactly those materials.

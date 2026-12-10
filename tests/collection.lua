@@ -28,8 +28,14 @@ assert(liveCards[2].recipeID==999991,"A recipe read from the client is searchabl
 view.knownOpen=false
 view.query="274389"
 local unknown=CP:CollectionCards("engineering")
-assert(unknown[3].recipeID==1293849 and unknown[3].detail==CP.L("Bezugsquelle noch offen"))
-for _,b in ipairs(unknown[3].buttons) do assert(b.label~=CP.L("Karte"),"Do not set a waypoint for an unknown source") end
+assert(unknown[3].title==CP.L("Keine passenden Rezepte") and unknown[4].title:find(CP.L("Noch nicht verfügbar"),1,true)
+  and not unknown[5],"Recipes without a source sit in their own collapsed section")
+assert(CP:RecipeCollection("engineering").pending[1] and c.total==#c.missing+c.learned)
+view.pendingOpen=true
+unknown=CP:CollectionCards("engineering")
+assert(unknown[5].recipeID==1293849 and unknown[5].detail==CP.L("Bezugsquelle noch offen"))
+view.pendingOpen=false
+for _,b in ipairs(unknown[5].buttons) do assert(b.label~=CP.L("Karte"),"Do not set a waypoint for an unknown source") end
 assert(CP:CollectionView("alchemy").query=="","Profession views keep independent search state")
 -- zone tour
 CP.CurrentZoneName=function() return "Tanaris" end

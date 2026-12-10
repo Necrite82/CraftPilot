@@ -236,3 +236,40 @@ function CP:CatalogNotice(key)
   return string.format(L("%d Rezepte aus Datenstand %s; Trainerverfügbarkeit nicht live bestätigt."),
     count,self.catalogBuild)
 end
+
+-- Tool requirements (TotemCategory) and the items that meet them, from the Forever client tables.
+-- A tool counts when its category has the same type and covers the required mask: a higher rod
+-- also serves for a lower one, the Gnomish Army Knife for spanner, hammer, pick and knife.
+local TOOL_CATEGORIES={
+  [12]={22,1,"Stein der Weisen"},[14]={24,1,"Bogenlichtschraubenschlüssel"},[15]={24,2,"Gyromatischer Mikroregler"},
+  [161]={24,127},[162]={24,4,"Schmiedehammer"},[165]={24,8,"Spitzhacke"},[166]={24,16,"Kürschnermesser"},
+  [373]={3,1,"Runenverzierte Kupferrute"},[374]={3,3,"Runenverzierte Silberrute"},[375]={3,7,"Runenverzierte Goldrute"},
+  [376]={3,15,"Runenverzierte Echtsilberrute"},[377]={3,31,"Runenverzierte Arkanitrute"},
+}
+local TOOL_ITEMS={
+  {2901,165},{6206,165},{259229,165},{5956,162},{285280,162},{285281,162},{6219,14},{10498,15},{260811,161},
+  {6218,373},{6339,374},{11130,375},{11145,376},{16207,377},{9149,12},{13503,12},{7005,166},{269716,166},
+}
+local function covers(have,want)
+  for bit=0,7 do
+    local value=2^bit
+    if want%(2*value)>=value and have%(2*value)<value then return false end
+  end
+  return true
+end
+
+-- Names of the tools a recipe needs and the character does not carry (bags or equipped).
+function CP:MissingTools(recipe)
+  local missing={}
+  for _,need in ipairs(type(recipe)=="table" and type(recipe.tools)=="table" and recipe.tools or {}) do
+    local want=TOOL_CATEGORIES[need]
+    local found=want==nil
+    for _,tool in ipairs(TOOL_ITEMS) do
+      if found then break end
+      local have=TOOL_CATEGORIES[tool[2]]
+      found=have[1]==want[1] and covers(have[2],want[2]) and self:RawItemCount(tool[1],false)>0
+    end
+    if not found then missing[#missing+1]=L(want[3] or "Werkzeug") end
+  end
+  return missing
+end
