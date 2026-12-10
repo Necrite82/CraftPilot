@@ -316,6 +316,7 @@ U.tabs={
   {key="now", label=L("Jetzt skillen")},
   {key="plan", label=L("Plan & Einkauf")},
   {key="trainers", label=L("Lehrer & Händler")},
+  {key="recipes", label=L("Rezepte")},
   {key="camping", label=L("Camping")},
   {key="twinks", label=L("Twinks")},
   {key="endgame", label=L("Endgame")},
@@ -327,7 +328,8 @@ local SIDE=180
 U.tabIcons={now="Interface\\Icons\\INV_Misc_PocketWatch_01",plan="Interface\\Icons\\INV_Misc_Note_01",
   trainers="Interface\\Icons\\INV_Misc_Map_01",camping="Interface\\Icons\\Spell_Fire_Fire",
   twinks="Interface\\Icons\\INV_Misc_Head_Human_01",endgame="Interface\\Icons\\INV_Misc_Coin_02",
-  items="Interface\\Icons\\INV_Misc_Book_09",settings="Interface\\Icons\\INV_Misc_Gear_01",help="Interface\\Icons\\INV_Misc_QuestionMark"}
+  items="Interface\\Icons\\INV_Misc_Book_09",recipes="Interface\\Icons\\INV_Scroll_05",
+  settings="Interface\\Icons\\INV_Misc_Gear_01",help="Interface\\Icons\\INV_Misc_QuestionMark"}
 local side=CreateFrame("Frame","CraftPilotProSidebar",frame,"BackdropTemplate")
 U.side=side
 side:SetWidth(SIDE)
@@ -423,7 +425,7 @@ U.reservedText=text(U.reservedChip,"GameFontHighlightSmall",10,-5,132,"")
 U.reservedChip:SetScript("OnClick",function() CP:OpenTab("reservations") end)
 tooltip(U.reservedChip,L("Reservierte Gegenstände"),function() return {L("Markiert in Taschen und Bank, mit Warnung beim Verkaufen, Zerstören, Entzaubern und Verschicken."),L("Anklicken: Vorratsreservierung öffnen")} end)
 -- Endgame: four sub-pages as segment buttons.
-U.endgamePages={{key="profit",label=L("Gewinn")},{key="stock",label=L("Raid-Vorrat")},{key="wish",label=L("Sammlung")},{key="favor",label=L("Merchant's Favor")}}
+U.endgamePages={{key="profit",label=L("Gewinn")},{key="stock",label=L("Raid-Vorrat")},{key="wish",label=L("Wunschliste")},{key="favor",label=L("Merchant's Favor")}}
 U.endgameButtons={}
 for i,p in ipairs(U.endgamePages) do
   local b=segment(frame,128,26,p.label,function() CP.db.ui.endgamePage=p.key;CP:Render() end)
@@ -451,6 +453,51 @@ U.itemSearch:SetScript("OnEscapePressed",function(self) self:ClearFocus() end)
 CP.itemSearchBox=U.itemSearch
 U.itemResults=segment(frame,150,26,L("Zu den Ergebnissen"),function() CP.db.ui.itemSelected=nil;CP:Render() end)
 U.itemResults:Hide()
+U.recipeToolbar=CreateFrame("Frame",nil,frame)
+U.recipeToolbar:SetPoint("TOPLEFT",frame,"TOPLEFT",18,-104)
+U.recipeToolbar:SetPoint("TOPRIGHT",frame,"TOPRIGHT",-18,-104)
+U.recipeToolbar:SetHeight(66)
+U.recipeToolbar:Hide()
+U.collectionSearch=CreateFrame("EditBox","CraftPilotProRecipeSearch",U.recipeToolbar,"InputBoxTemplate")
+U.collectionSearch:SetSize(228,24)
+U.collectionSearch:SetPoint("LEFT",U.recipeToolbar,"TOPLEFT",8,-13)
+U.collectionSearch:SetAutoFocus(false)
+U.collectionPlaceholder=text(U.collectionSearch,"GameFontDisableSmall",3,-6,212,L("Rezept suchen"))
+U.collectionSearch:SetScript("OnTextChanged",function(field,user)
+  local query=field:GetText() or ""
+  U.collectionPlaceholder:SetShown(query=="")
+  if not user then return end
+  local view=CP:CollectionView(CP.db.view)
+  view.query=query;view.knownPage=1;view.missingPage=1
+  CP:Render()
+end)
+U.collectionSearch:SetScript("OnEnterPressed",function(field) field:ClearFocus() end)
+U.collectionSearch:SetScript("OnEscapePressed",function(field) field:ClearFocus() end)
+U.collectionMap=button(U.recipeToolbar,138,26,0,0,L("Karte · Fehlende"),function() CP:ShowCollectionMap(CP.db.view) end)
+U.collectionMap:ClearAllPoints()
+U.collectionMap:SetPoint("TOPRIGHT",U.recipeToolbar,"TOPRIGHT",0,0)
+U.collectionTour=button(U.recipeToolbar,116,26,0,0,L("Sammeltour"),function() CP:StartCollectionTour(CP.db.view) end)
+U.collectionTour:ClearAllPoints()
+U.collectionTour:SetPoint("RIGHT",U.collectionMap,"LEFT",-8,0)
+U.collectionFilters={}
+for i,filter in ipairs(CP.CollectionKinds) do
+  local b=segment(U.recipeToolbar,74,26,L(filter.label),function()
+    CP.db.ui.collectFilter=filter.key
+    local view=CP:CollectionView(CP.db.view)
+    view.knownPage=1;view.missingPage=1
+    CP:Render()
+  end)
+  b:ClearAllPoints()
+  b:SetPoint("TOPLEFT",U.recipeToolbar,"TOPLEFT",(i-1)*76,-34)
+  U.collectionFilters[i]=b
+end
+U.collectionLocal=segment(U.recipeToolbar,128,26,L("Nur dieses Gebiet"),function()
+  local view=CP:CollectionView(CP.db.view)
+  view.onlyZone=not view.onlyZone;view.knownPage=1;view.missingPage=1
+  CP:Render()
+end)
+U.collectionLocal:ClearAllPoints()
+U.collectionLocal:SetPoint("TOPRIGHT",U.recipeToolbar,"TOPRIGHT",0,-34)
 U.back=button(header,110,26,0,0,L("Zurück"),function() CP:OpenTab(CP.db.ui.lastMainTab or "now") end)
 U.section=text(frame,"GameFontNormal",18,-104,W-50,"")
 
@@ -715,8 +762,10 @@ end
 U.segmentGroup=segmentGroup
 
 -- Settings header -----------------------------------------------------------------------------------------------
-U.settingsTitle=text(frame,"GameFontNormalLarge",18,0,300,L("Einstellungen"))
-U.settingsDone=button(frame,90,26,0,0,L("Fertig"),function() CP:ToggleSettings() end)
+U.settingsDone=button(header,90,26,0,0,L("Fertig"),function() CP:ToggleSettings() end)
+U.settingsDone:ClearAllPoints()
+U.settingsDone:SetPoint("TOPRIGHT",header,"TOPRIGHT",-45,-55)
+U.settingsDone:Hide()
 
 -- Footer --------------------------------------------------------------------------------------------------------
 U.footer=text(frame,"GameFontDisableSmall",19,0,W-200,"")
@@ -971,8 +1020,10 @@ function CP:CardControls(b,entry,cardWidth,height)
       if item then
         cb:SetText(item.label)
         cb:ClearAllPoints()
-        if i==1 then cb:SetPoint("TOPRIGHT",b,"TOPRIGHT",-10,-(height+extra-4))
+        if i==1 and entry.sectionHeader then cb:SetPoint("RIGHT",b,"RIGHT",-5,0)
+        elseif i==1 then cb:SetPoint("TOPRIGHT",b,"TOPRIGHT",-10,-(height+extra-4))
         else cb:SetPoint("RIGHT",b.cardButtons[1],"LEFT",-6,0) end
+        cb:SetWidth(entry.sectionHeader and 86 or 150)
       end
     end
   end
@@ -1050,11 +1101,14 @@ local function setVisualCards(entries)
       if rawget(b,"dataTable") then b.dataTable:Hide() end
       if b.settingSlider then b.settingSlider:Hide() end
       CP:CardControls(b,{},0,0)
-      b.titleLabel:Show();b.titleLabel:SetFontObject("GameFontDisableSmall")
-      b.titleLabel:ClearAllPoints();b.titleLabel:SetPoint("BOTTOMLEFT",b,"BOTTOMLEFT",4,4)
+      b:SetScript("OnEnter",nil);b:SetScript("OnLeave",nil)
+      b.titleLabel:Show();b.titleLabel:SetFontObject(entry.action and "GameFontNormal" or "GameFontDisableSmall")
+      b.titleLabel:ClearAllPoints();b.titleLabel:SetPoint("LEFT",b,"LEFT",4,0)
+      b.titleLabel:SetWidth((content:GetWidth() or W-95)-30-92*#(entry.buttons or {}))
       b.titleLabel:SetText(entry.title or "")
       b:ClearAllPoints();b:SetPoint("TOPLEFT",content,"TOPLEFT",5,-offset)
       b:SetSize((content:GetWidth() or W-95)-8,30)
+      CP:CardControls(b,entry,b:GetWidth(),30)
       offset=offset+32
       b:Show()
     else
@@ -1793,13 +1847,12 @@ layout()
 registerEllesmereUI()
 
 -- Navigation ----------------------------------------------------------------------------------------------------
-local MAIN={now=true,plan=true,trainers=true,camping=true,twinks=true,endgame=true,items=true}
+local MAIN={now=true,plan=true,trainers=true,recipes=true,camping=true,twinks=true,endgame=true,items=true}
 function CP:OpenTab(tab)
   if not self.db then return end
   local alias={stages="plan",mats="now",after300="endgame"}
   tab=alias[tab] or tab
-  local valid={now=true,plan=true,trainers=true,camping=true,twinks=true,endgame=true,items=true,economy=true,audit=true,reservations=true,settings=true,help=true}
-  if not valid[tab] then return end
+  if not (MAIN[tab] or tab=="economy" or tab=="audit" or tab=="reservations" or tab=="settings" or tab=="help") then return end
   if MAIN[tab] then self.db.ui.lastMainTab=tab end
   self.db.ui.tab=tab
   if U.profMenu then U.profMenu:Hide();U.filterMenu:Hide() end
@@ -1864,7 +1917,7 @@ local function hideAll()
   for _,c in ipairs(U.merchant.controls) do c:Hide() end
   for _,c in ipairs(U.camp) do c:Hide() end
   for _,b in ipairs(U.stageButtons) do b:Hide() end
-  U.campFilter:Hide();U.settingsTitle:Hide();U.settingsDone:Hide();U.back:Hide()
+  U.campFilter:Hide();U.settingsDone:Hide();U.back:Hide()
   U.listPanel:Hide();U.detailPanel:Hide();U.contentPanel:Hide();U.section:Hide();U.rec:Hide();U.budget:Hide()
   for _,bg in pairs(U.segBg) do bg:Hide() end
 end
@@ -1930,7 +1983,7 @@ local PAGE_SUB={
 local ENDGAME_SUB={
   profit=L("Was deine erlernten Rezepte einbringen · eigene Materialien zählen mit ihrem Verkaufswert"),
   stock=L("Tränke, Fläschchen und Essen für den Raid · reserviert und gegen Verkauf geschützt"),
-  wish=L("Rezepte, die dir fehlen, und woher sie kommen"),
+  wish=L("Deine Wunschrezepte und ihre Bezugsquellen"),
   favor=L("Rezepte für Merchant's Favor und wann sie sich bezahlt machen"),
 }
 local function navState(b,on)
@@ -1975,12 +2028,15 @@ local function renderTabs(self,tab,prof,inner)
   for _,b in ipairs(U.endgameButtons) do b:Hide() end
   for _,b in ipairs(U.itemButtons) do b:Hide() end
   U.itemSearch:Hide();U.itemResults:Hide()
-  local titles={items=L("Gegenstände"),now=L("Jetzt skillen"),plan=L("Plan & Einkauf"),trainers=L("Lehrer & Händler"),camping=L("Camping"),twinks=L("Twinks"),
+  U.recipeToolbar:SetShown(tab=="recipes")
+  local titles={items=L("Gegenstände"),now=L("Jetzt skillen"),plan=L("Plan & Einkauf"),trainers=L("Lehrer & Händler"),recipes=L("Rezepte"),camping=L("Camping"),twinks=L("Twinks"),
+    settings=L("Einstellungen"),
     endgame=L("Endgame"),help=L("Hilfe"),economy=L("Clever skillen"),audit=L("Berufsdaten"),reservations=L("Vorratsreservierung")}
   local sub=compact and prof.name or PAGE_SUB[tab]
+  if tab=="recipes" then sub=prof.name end
   if tab=="endgame" then sub=ENDGAME_SUB[self.db.ui.endgamePage or "profit"] or ENDGAME_SUB.profit end
   U.pageTitle:SetText(titles[tab] or "");U.pageSub:SetText(sub or "")
-  U.pageTitle:SetShown(tab~="settings");U.pageSub:SetShown(tab~="settings")
+  U.pageTitle:Show();U.pageSub:SetShown(tab~="settings")
   U.sideFoot:SetText("CraftPilot "..tostring(self.version or ""))
 end
 
@@ -2398,6 +2454,10 @@ function CP:Render()
   if tab=="stages" then tab="plan" elseif tab=="mats" then tab="now" end
   ui.tab=tab
   local context=key..":"..tab..":"..tostring(ui.campingPage)..":"..tostring(ui.campingAll)..":"..tostring(ui.vendorOnly)..":"..tostring(ui.allRecipes)..":"..tostring(ui.planPage)..":"..tostring(ui.vendorBrowser)..":"..tostring(ui.vendorQuery)..":"..tostring(ui.vendorSort)..":"..tostring(ui.trainerPage)..":"..tostring(ui.recipeSort)
+  if tab=="recipes" then
+    local view=self:CollectionView(key)
+    context=context..":"..view.query..":"..(ui.collectFilter or "all")..":"..tostring(view.onlyZone)..":"..view.knownPage..":"..view.missingPage
+  end
   resetContentScroll=context~=lastContentContext
   lastContentContext=context
   if tab~="plan" then self.pendingPlanClear=nil end
@@ -2410,8 +2470,7 @@ function CP:Render()
   clearRows()
 
   if tab=="settings" then
-    place(U.settingsTitle,18,70);U.settingsTitle:Show()
-    place(U.settingsDone,18+inner-90,64,90);U.settingsDone:Show()
+    U.settingsDone:Show()
     showContent(106)
     setVisualCards(settingsList(self))
   elseif tab=="help" then
@@ -2431,6 +2490,13 @@ function CP:Render()
     renderPlan(self,key,prof,record,inner)
   elseif tab=="trainers" then
     renderTrainers(self,key,prof,inner)
+  elseif tab=="recipes" then
+    local view=self:CollectionView(key)
+    if U.collectionSearch:GetText()~=view.query then U.collectionSearch:SetText(view.query) end
+    for i,b in ipairs(U.collectionFilters) do self:StyleSegment(b,CP.CollectionKinds[i].key==(ui.collectFilter or "all")) end
+    self:StyleSegment(U.collectionLocal,view.onlyZone==true)
+    showContent(172)
+    setVisualCards(self:CollectionCards(key))
   elseif tab=="camping" then
     renderCamping(self,key,inner)
   elseif tab=="twinks" then

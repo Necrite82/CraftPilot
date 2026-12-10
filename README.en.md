@@ -51,6 +51,7 @@ The result is a clear recommendation of **what to craft, buy or learn next**, in
 - One click to every trainer and vendor, a learning tour along the cheapest path
 - Specializations (blacksmith, engineer, leatherworker) with steps and quest givers
 - **Map**: trainers, recipe vendors, the learning tour and missing recipes on a zoomable map; a click sets the waypoint
+- **Recipes** has learned and missing lists per profession, search and source filters, and maps with waypoints to vendors, loot sources and instance entrances
 - **Cooking, first aid, fishing**: Expert (book from a vendor) and Artisan (world trainer or quest) with their place
 
 **Endgame**

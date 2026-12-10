@@ -30,6 +30,7 @@ methods.__index = function(self,key)
   end end
   if key=="GetScript" then return function(t,event) local scripts=rawget(t,"scripts");return scripts and scripts[event] end end
   if key=="SetText" then return function(t,v) t.displayText=v end end
+  if key=="GetText" then return function(t) return rawget(t,"displayText") end end
   if key=="IsShown" then return function(t) return t.visible or false end end
   if key=="Show" then return function(t) t.visible=true end end
   if key=="Hide" then return function(t) t.visible=false end end
@@ -506,6 +507,17 @@ for _,b in ipairs(createdFrames) do
   if rawget(b,"craftNav")=="settings" and b:GetScript("OnClick") then settingsEntry=b end
 end
 assert(settingsEntry)
+CP:OpenTab("recipes")
+local recipeSearch
+for _,b in ipairs(createdFrames) do if b.frameName=="CraftPilotProRecipeSearch" then recipeSearch=b;break end end
+assert(CP.db.ui.tab=="recipes" and recipeSearch and recipeSearch.parent:IsShown())
+settingsEntry:GetScript("OnClick")(settingsEntry)
+local done
+for _,b in ipairs(createdFrames) do if b.displayText=="Fertig" and b:IsShown() then done=b;break end end
+assert(done and done.parent~=CP.frame and done.parent.parent==CP.frame,"Done lives above the draggable header")
+assert(done.point[2]==done.parent and done.point[5]==-55,"Done is placed below the price status")
+done:GetScript("OnClick")(done)
+assert(CP.db.ui.tab=="recipes" and not done:IsShown(),"Done returns to the previous page")
 CP:OpenTab("now")
 settingsEntry:GetScript("OnClick")(settingsEntry)
 assert(CP.db.ui.tab=="settings")
@@ -1092,7 +1104,7 @@ assert(loadfile("tests/collection.lua"))(CP)
 assert(loadfile("tests/projects.lua"))(CP)
 assert(loadfile("tests/review_145.lua"))(CP)
 assert(loadfile("tests/price_scan.lua"))(CP)
-assert(loadfile("tests/map_view.lua"))(CP)
+assert(loadfile("tests/map_view.lua"))(CP,createdFrames)
 assert(loadfile("tests/secondary_plan.lua"))(CP)
 assert(loadfile("tests/memory_watch.lua"))(CP)
 assert(loadfile("tests/recommendation.lua"))(CP)

@@ -22,30 +22,44 @@ end
 -- Collection state of a profession: total available, learned, missing rows (wished first, then by skill).
 function CP:RecipeCollection(key)
   local catalog=self:RecipeVendorCatalog(key)
-  local total,learned,missing=0,0,{}
-  for id,recipe in pairs(catalog and catalog.recipes or {}) do
-    if type(recipe)=="table" and not recipe.unavailable then
-      local kinds=self:RecipeSourceKinds(recipe)
-      local start=false
-      for _,s in ipairs(recipe.get or {}) do if s.kind=="start" then start=true end end
-      total=total+1
-      local native=(self.db.recipes[key] or {})[id]
-      if (native and native.learned) or start then learned=learned+1
-      else missing[#missing+1]={id=id,recipe=recipe,kinds=kinds,learn=recipe.learn or 0,wished=self:IsWished(key,id)} end
+  local native=(self.db.recipes[key] or {})
+  local owned=self:OwnsProfession(key)
+  local learned,missing={},{}
+  local function add(id,recipe)
+    local live=native[id]
+    local known=live and live.learned
+    if not live then
+      for _,source in ipairs(recipe.get or {}) do
+        if source.kind=="start" then known=owned;break end
+      end
     end
+    local rows=known and learned or missing
+    rows[#rows+1]={id=id,recipe=recipe,kinds=self:RecipeSourceKinds(recipe),
+      learn=recipe.learn or 0,wished=not known and self:IsWished(key,id) or false}
   end
-  table.sort(missing,function(a,b)
+  for id,recipe in pairs(catalog and catalog.recipes or {}) do
+    if type(recipe)=="table" then add(id,recipe) end
+  end
+  for id,recipe in pairs(native) do
+    if type(id)=="number" and type(recipe)=="table" and not (catalog and catalog.recipes[id]) then add(id,recipe) end
+  end
+  local function order(a,b)
     if a.wished~=b.wished then return a.wished end
     if a.learn~=b.learn then return a.learn<b.learn end
     return a.id<b.id
-  end)
-  return {total=total,learned=learned,missing=missing}
+  end
+  table.sort(missing,order);table.sort(learned,order)
+  return {total=#learned+#missing,learned=#learned,known=learned,missing=missing}
 end
 
 -- Where a missing recipe is, if known: vendor or boss location (RecipeGoTo).
 local function zoneOf(self,key,row)
   local go=self.RecipeGoTo and self:RecipeGoTo(key,row.id)
   return go and go.location and go.location.zone,go
+end
+
+local function playerMap()
+  return C_Map and type(C_Map.GetBestMapForUnit)=="function" and C_Map.GetBestMapForUnit("player")
 end
 
 function CP:CurrentZoneName()
@@ -58,11 +72,12 @@ end
 function CP:CollectionZoneStops(key)
   local zone=self:CurrentZoneName()
   if not zone then return {},nil end
+  local map=playerMap()
   local stops,byPlace={},{}
   for _,row in ipairs(self:RecipeCollection(key).missing) do
     local z,go=zoneOf(self,key,row)
-    if z==zone and go then
-      local place=go.label..":"..tostring(go.location.x)
+    if go and (z==zone or go.location.map==map) then
+      local place=go.label..":"..go.location.map..":"..go.location.x..":"..go.location.y
       local stop=byPlace[place]
       if not stop then
         stop={kind=go.kind,name=go.label,location=go.location,recipes={},seen={},cost=0}
@@ -83,50 +98,87 @@ function CP:StartCollectionTour(key)
   return true
 end
 
+function CP:CollectionView(key)
+  self.collectionViews=self.collectionViews or {}
+  self.collectionViews[key]=self.collectionViews[key] or {query="",knownPage=1,missingPage=1}
+  return self.collectionViews[key]
+end
+
+local PAGE_SIZE=24
+local EXPAND="|TInterface\\Buttons\\UI-PlusButton-Up:12:12:0:0|t "
+local COLLAPSE="|TInterface\\Buttons\\UI-MinusButton-Up:12:12:0:0|t "
+
 function CP:CollectionCards(key)
-  local ui=self.db.ui
-  local filter=ui.collectFilter or "all"
-  local onlyZone=ui.collectZone==true
   local c=self:RecipeCollection(key)
-  local pct=c.total>0 and math.floor(c.learned/c.total*100+.5) or 0
-  local cards={{title=string.format(L("Sammlung: %d von %d Rezepten (%d %%)"),c.learned,c.total,pct),
-    detail=L("Alle Rezepte dieses Berufs, die es in WoW Forever gibt. Fehlende mit Quelle; Wunschrezepte stehen oben. Berufsfenster einmal öffnen, damit CraftPilot weiß, was du schon kannst."),
-    color="gold"}}
-  -- Filters
-  for _,k in ipairs(KINDS) do
-    local key2=k.key
-    local n=0
-    for _,row in ipairs(c.missing) do if key2=="all" or row.kinds[key2] then n=n+1 end end
-    cards[#cards+1]={title=L(k.label).." ("..n..")",footer=filter==key2 and L("Aktiv") or L("Klick: filtern"),color=filter==key2 and "gold" or "blue",grid=true,
-      action=function() ui.collectFilter=key2;CP:Render() end}
-  end
-  local zone=self:CurrentZoneName()
-  local stops=self:CollectionZoneStops(key)
-  cards[#cards+1]={title=onlyZone and string.format(L("Nur %s"),zone or "?") or L("Alle Gebiete"),
-    detail=string.format(L("%d Halte mit fehlenden Rezepten in %s"),#stops,zone or "?"),
-    footer=L("Klick: Gebiet umschalten"),color=onlyZone and "gold" or "blue",grid=true,
-    action=function() ui.collectZone=not onlyZone;CP:Render() end}
-  cards[#cards+1]={title=L("Sammeltour in diesem Gebiet"),detail=#stops>0 and string.format(L("%d Halte · Wegpunkt zum ersten, danach weiter wie bei der Lerntour"),#stops) or L("Hier fehlt dir kein Rezept mit bekanntem Ort."),
-    footer=#stops>0 and L("Klick: Tour starten") or "",color=#stops>0 and "green" or "blue",grid=true,
-    action=#stops>0 and function() CP:StartCollectionTour(key) end or nil}
-  cards[#cards+1]={title=L("Fehlende Rezepte auf der Karte"),detail=L("Alle Händler und Bosse mit Rezepten, die dir fehlen – Gebiet für Gebiet, Klick setzt den Wegpunkt."),
-    footer=L("Klick: Karte öffnen"),color="blue",grid=true,action=function() CP:ShowCollectionMap(key) end}
-  cards[#cards+1]={sectionHeader=true,title=L("FEHLENDE REZEPTE")}
-  local shown=0
-  for _,row in ipairs(c.missing) do
-    local fits=filter=="all" or row.kinds[filter]
-    if fits and onlyZone then fits=(zoneOf(self,key,row))==zone end
-    if fits then
-      shown=shown+1
-      if shown>60 then cards[#cards+1]={title=L("Weitere mit Filter eingrenzen"),color="blue"};break end
-      local id=row.id
-      local action,right=self.RecipeCardActions(self,key,id)
-      cards[#cards+1]={title=(row.wished and "|cffffd200* |r" or "")..self:RecipeName(key,id,row.recipe.name),
-        detail=self:RecipeSourceText(key,id),footer=row.learn>0 and (L("ab Skill ")..row.learn) or "",
-        buttons=self:RecipeButtons(key,id),color=row.wished and "gold" or "blue",icon=self.RecipeIcon and self:RecipeIcon(key,id),
-        tooltipItem=row.recipe.item,recipeKey=key,recipeID=id,showMarket=false,action=action,rightAction=right}
+  if c.total==0 then return {{title=L("Keine Rezepte für diesen Beruf hinterlegt"),color="blue"}} end
+  local view=self:CollectionView(key)
+  local filter=self.db.ui.collectFilter or "all"
+  local zone=view.onlyZone and self:CurrentZoneName()
+  local map=view.onlyZone and playerMap()
+  local query=view.query:lower():match("^%s*(.-)%s*$")
+  local cards={}
+  local function append(rows,label,pageKey,expanded,action)
+    local matched={}
+    for _,row in ipairs(rows) do
+      local name=self:RecipeName(key,row.id,row.recipe.name)
+      if (filter=="all" or row.kinds[filter]) and (query=="" or name:lower():find(query,1,true)
+        or tostring(row.id)==query or tostring(row.recipe.item)==query) then
+        local points
+        if view.onlyZone then
+          points=self:RecipeMapPoints(key,row.id)
+          for _,p in ipairs(points) do
+            if p.map==map or p.location.zone==zone then matched[#matched+1]={row=row,name=name,points=points};break end
+          end
+        else
+          matched[#matched+1]={row=row,name=name}
+        end
+      end
     end
+    local pages=math.max(1,math.ceil(#matched/PAGE_SIZE))
+    local page=math.min(view[pageKey],pages)
+    view[pageKey]=page
+    local title=label.." ("..#matched..(#matched~=#rows and "/"..#rows or "")..")"
+    if action then title=(expanded and COLLAPSE or EXPAND)..title end
+    local paging={}
+    local function step(delta)
+      return function() view[pageKey]=page+delta;CP:Render() end
+    end
+    if expanded then
+      if page<pages then paging[#paging+1]={label=L("Weiter").." >",action=step(1)} end
+      if page>1 then paging[#paging+1]={label="< "..L("Zurück"),action=step(-1)} end
+      if pages>1 then title=title.."  ·  "..page.."/"..pages end
+    end
+    cards[#cards+1]={sectionHeader=true,title=title,action=action,buttons=paging}
+    if not expanded then return end
+    for i=(page-1)*PAGE_SIZE+1,math.min(page*PAGE_SIZE,#matched) do
+      local entry=matched[i]
+      local row,id=entry.row,entry.row.id
+      local points=entry.points or self:RecipeMapPoints(key,id)
+      local aim=#points>0 and function() CP:ShowMap(entry.name,points) end or nil
+      local buttons={}
+      if aim then buttons[#buttons+1]={label=L("Karte"),action=aim} end
+      local toggle
+      if pageKey=="missingPage" then
+        toggle=function() CP:ToggleWish(key,id);CP:Render() end
+        buttons[#buttons+1]={label=row.wished and L("Von der Wunschliste") or L("Auf die Wunschliste"),action=toggle}
+      end
+      local source=self:RecipeSourceText(key,id)
+      if source==L("Quelle unbekannt") then
+        if points[1] then source=points[1].title
+        elseif row.recipe.unavailable then source=L("Bezugsquelle noch offen") end
+      end
+      cards[#cards+1]={title=(row.wished and self.WISH_MARK or "")..entry.name,detail=source,
+        footer=row.learn>0 and (L("ab Skill ")..row.learn) or "",buttons=buttons,
+        color=row.wished and "gold" or (pageKey=="knownPage" and "green" or "blue"),
+        icon=self:RecipeIcon(key,id),tooltipItem=row.recipe.item or row.recipe.makes,tooltipSpell=id,
+        recipeKey=key,recipeID=id,showMarket=false,action=aim,rightAction=toggle}
+    end
+    if #matched==0 then cards[#cards+1]={title=L("Keine passenden Rezepte"),color="blue"} end
+    if #paging>0 then cards[#cards+1]={sectionHeader=true,title=page.."/"..pages,buttons=paging} end
   end
-  if shown==0 then cards[#cards+1]={title=L("Nichts offen"),detail=L("Mit diesem Filter fehlt dir kein Rezept."),color="green"} end
+  append(c.known,L("Gelernt"),"knownPage",view.knownOpen,function()
+    view.knownOpen=not view.knownOpen;CP:Render()
+  end)
+  append(c.missing,L("Fehlend"),"missingPage",true)
   return cards
 end

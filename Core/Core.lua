@@ -486,6 +486,7 @@ end
 function CP:SetWaypoint(npc)
   if not npc then return self:Say(L("Kein passender Standort hinterlegt.")) end
   local title="CraftPilot: "..npc.name.." ("..npc.zone..")"
+  local note=npc.indoor and L(npc.approach and "Die Markierung zeigt den Zugang zur Instanz." or "Achtung: Zielmarkierung ist nur der Instanzeingang.")
   local t=_G.TomTom
   if t and type(t.AddWaypoint)=="function" then
     local ok,uid=pcall(t.AddWaypoint,t,npc.map,npc.x,npc.y,
@@ -497,7 +498,7 @@ function CP:SetWaypoint(npc)
         pcall(t.SetCrazyArrow,t,uid,arrival,title)
       end
       self:Say(L("Wegpunkt: ")..title)
-      if npc.indoor then self:Say(L("Achtung: Zielmarkierung ist nur der Instanzeingang.")) end
+      if note then self:Say(note) end
       return true
     end
   end
@@ -514,7 +515,7 @@ function CP:SetWaypoint(npc)
           self.tomtomHintShown=true
           self:Say(L("Für einen Richtungspfeil auf dem Bildschirm TomTom installieren – ohne TomTom zeigt WoW Forever die Markierung nur auf der Weltkarte."))
         end
-        if npc.indoor then self:Say(L("Achtung: Zielmarkierung ist nur der Instanzeingang.")) end
+        if note then self:Say(note) end
         return true
       end
     end

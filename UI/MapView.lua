@@ -20,6 +20,7 @@ local FILTERS={{key="all",label=L("Alle")},{key="trainer",label=L("Lehrer")},{ke
 
 local state={points={},maps={},map=nil,zoom=1,offsetX=0,offsetY=0,filter="all"}
 local frame,view,canvas,message,title,zoneLabel,prevZone,nextZone,revealButton,worldButton
+local fallback,previousPoint,nextPoint
 local filterButtons={}
 local tiles,overlayTiles,pins={},{},{}
 local playerPin
@@ -103,6 +104,7 @@ function Map.Layout()
   for _,t in ipairs(overlayTiles) do t:Hide() end
   for _,p in ipairs(pins) do p:Hide() end
   if playerPin then playerPin:Hide() end
+  fallback:Hide();previousPoint:Hide();nextPoint:Hide()
   local reveal=not (CP.db and CP.db.ui.mapReveal==false)
   revealButton:SetText(reveal and L("Ganze Karte") or L("Nur erkundet"))
   for _,b in ipairs(filterButtons) do CP:StyleSegment(b,b.filterKey==state.filter) end
@@ -113,6 +115,17 @@ function Map.Layout()
     message:SetWidth((view:GetWidth() or 300)-40)
     message:SetText(uiMap and L("Diese Karte kann CraftPilot nicht zeichnen. Öffne sie auf der Weltkarte.") or L("Für diese Auswahl ist kein Ort bekannt."))
     message:Show()
+    local usable={}
+    for _,p in ipairs(state.points) do
+      if p.map==uiMap and p.location and visible(p) then usable[#usable+1]=p end
+    end
+    if #usable>0 then
+      local index=((state.fallbackIndex or 1)-1)%#usable+1
+      fallback.point=usable[index]
+      fallback:SetText(L("Wegpunkt").." · "..(fallback.point.title or fallback.point.location.name))
+      fallback:Show()
+      previousPoint:SetShown(#usable>1);nextPoint:SetShown(#usable>1)
+    end
     return
   end
   message:Hide()
@@ -233,6 +246,7 @@ local function zoneIndex()
   return nil
 end
 function Map.Refresh(keepMap)
+  state.fallbackIndex=1
   state.maps=zones()
   if not (keepMap and zoneIndex()) then state.map=state.maps[1] and state.maps[1].map or nil;state.zoom,state.offsetX,state.offsetY=1,0,0 end
   local i=zoneIndex()
@@ -309,6 +323,12 @@ local function build()
   view:EnableMouse(true);view:EnableMouseWheel(true)
   canvas=CreateFrame("Frame",nil,view);canvas:SetPoint("TOPLEFT",view,"TOPLEFT",0,0)
   message=view:CreateFontString(nil,"OVERLAY","GameFontHighlightSmall");message:SetPoint("TOPLEFT",view,"TOPLEFT",20,-20);message:SetJustifyH("LEFT");message:Hide()
+  fallback=flat(270,"",function(self) if self.point then CP:SetWaypoint(self.point.location) end end,view)
+  fallback:SetPoint("TOP",view,"TOP",0,-64)
+  previousPoint=flat(26,"<",function() state.fallbackIndex=state.fallbackIndex-1;Map.Layout() end,view)
+  nextPoint=flat(26,">",function() state.fallbackIndex=state.fallbackIndex+1;Map.Layout() end,view)
+  previousPoint:SetPoint("RIGHT",fallback,"LEFT",-5,0)
+  nextPoint:SetPoint("LEFT",fallback,"RIGHT",5,0)
   view:SetScript("OnMouseWheel",function(self,delta)
     local cx,cy=GetCursorPosition();local s=self:GetEffectiveScale()
     Map.Zoom(delta>0 and 1.25 or .8,cx/s-self:GetLeft(),self:GetTop()-cy/s)

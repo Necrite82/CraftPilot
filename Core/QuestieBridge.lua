@@ -71,13 +71,10 @@ local function readMaps(lib)
   if next(maps) then cachedLib,cachedMaps=lib,maps end
   return maps
 end
--- All usable positions of an NPC (UiMap coordinates 0-1), sorted by map and position.
-function CP:QuestieNpcPoints(id)
-  local lib=self:QuestieProvider()
-  if not lib then return {},nil end
-  local name=call(lib.Npc.Get,id,"name")
+local function questiePoints(lib,entity,id)
+  local name=call(entity.Get,id,"name")
   if type(name)~="string" or name=="" then name=nil end
-  local spawns=call(lib.Npc.Get,id,"spawns")
+  local spawns=call(entity.Get,id,"spawns")
   local maps=readMaps(lib)
   local points={}
   if type(spawns)~="table" or not maps then return points,name end
@@ -98,6 +95,18 @@ function CP:QuestieNpcPoints(id)
     return a.y<b.y
   end)
   return points,name
+end
+
+-- All usable positions (UiMap coordinates 0-1), sorted by map and position.
+function CP:QuestieNpcPoints(id)
+  local lib=self:QuestieProvider()
+  if not lib then return {},nil end
+  return questiePoints(lib,lib.Npc,id)
+end
+function CP:QuestieObjectPoints(id)
+  local lib=self:QuestieProvider()
+  if not lib or type(lib.Object)~="table" then return {},nil end
+  return questiePoints(lib,lib.Object,id)
 end
 
 -- A trainer record for CraftPilot's trainer list: name, faction, title and one stable position.
@@ -178,14 +187,53 @@ function CP:QuestieNpcLocation(id,fallback)
   return points[1],name
 end
 
--- Zone name of an NPC (instance or world) from its QuestieDB zoneID, via the client map name when known.
-function CP:QuestieNpcZone(id)
+-- The zone ID can still identify a dungeon when the NPC has no indoor coordinates.
+function CP:QuestieNpcMap(id)
   local lib=self:QuestieProvider()
   if not lib then return nil end
   local area=call(lib.Npc.Get,id,"zoneID")
   if type(area)~="number" or area<=0 then return nil end
   local maps=readMaps(lib)
-  local map=maps and maps[area]
+  return maps and maps[area]
+end
+
+local entranceLib,entranceByArea
+function CP:QuestieNpcEntrance(id)
+  local lib=self:QuestieProvider()
+  local area=lib and call(lib.Npc.Get,id,"zoneID")
+  if type(area)~="number" or area<=0 then return nil end
+  local maps=readMaps(lib)
+  if not maps then return nil end
+  if entranceLib~=lib then
+    local zone=lib.Support and call(lib.Support.Get,"ZoneDB")
+    local dungeons=type(zone)=="table" and type(zone.private)=="table" and zone.private.dungeons
+    entranceLib,entranceByArea=lib,{}
+    for primary,record in pairs(type(dungeons)=="table" and dungeons or {}) do
+      if type(record)=="table" and type(record[4])=="table" then
+        entranceByArea[primary]=record
+        for _,alternate in ipairs(type(record[2])=="table" and record[2] or {}) do
+          entranceByArea[alternate]=entranceByArea[alternate] or record
+        end
+      end
+    end
+  end
+  local record=entranceByArea[area]
+  local current=C_Map and call(C_Map.GetBestMapForUnit,"player")
+  local first
+  for _,p in ipairs(record and record[4] or {}) do
+    local map=type(p)=="table" and maps[p[1]]
+    local info=map and C_Map and call(C_Map.GetMapInfo,map)
+    if info and type(p[2])=="number" and type(p[3])=="number" and p[2]>0 and p[2]<=100 and p[3]>0 and p[3]<=100 then
+      local location={name=record[1],zone=info.name,map=map,x=p[2]/100,y=p[3]/100,approach=true}
+      if map==current then return location end
+      first=first or location
+    end
+  end
+  return first
+end
+
+function CP:QuestieNpcZone(id)
+  local map=self:QuestieNpcMap(id)
   local info=map and C_Map and call(C_Map.GetMapInfo,map)
   return type(info)=="table" and type(info.name)=="string" and info.name or nil
 end
