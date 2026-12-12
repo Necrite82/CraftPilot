@@ -242,7 +242,7 @@ function CP:OpenBudgetWindow()
     f=CreateFrame("Frame","CraftPilotProBudgetWindow",UIParent,"BackdropTemplate")
     f:SetSize(380,132);f:SetFrameStrata("DIALOG");f:SetClampedToScreen(true);f:EnableMouse(true)
     self:Round(f)
-    if type(f.SetBackdropColor)=="function" then f:SetBackdropColor(.078,.090,.110,1);f:SetBackdropBorderColor(.88,.69,.31,.9) end
+    if type(f.SetBackdropColor)=="function" then f:SetBackdropColor(CP:Warm(.078,.090,.110,1));f:SetBackdropBorderColor(.88,.69,.31,.9) end
     f.title=f:CreateFontString(nil,"OVERLAY","GameFontNormal");f.title:SetPoint("TOPLEFT",f,"TOPLEFT",14,-12);f.title:SetText(L("Budget"))
     f.hint=f:CreateFontString(nil,"OVERLAY","GameFontDisableSmall");f.hint:SetPoint("TOPLEFT",f,"TOPLEFT",14,-32);f.hint:SetWidth(352);f.hint:SetJustifyH("LEFT")
     f.hint:SetText(L("Wie viel Gold willst du fürs Skillen ausgeben? 0 schaltet das Budget aus."))
@@ -352,17 +352,16 @@ end
 -- Vendor helper ---------------------------------------------------------------------------------------------------
 -- What the plans and the recommendation still miss: item -> count (after bags, bank and twinks).
 function CP:MissingForPlans()
-  local need={}
-  for owner in pairs(self.db.plans) do
-    for id,n in pairs((self:PlanRequirements(owner))) do need[id]=(need[id] or 0)+n end
-  end
-  local rec=self.currentRecommendation
-  -- 1.3.0: the recommendation's whole need (not what is still missing): stock is subtracted exactly once below.
-  for _,m in ipairs(rec and rec.materials or {}) do need[m.id]=math.max(need[m.id] or 0,m.required or m.quantity) end
+  -- 2.0: every plan of the basket (professions, projects, raid stock, camping), each after its share of the stock.
   local out={}
-  for id,n in pairs(need) do
-    local missing=n-self:ItemAvailability(id)
-    if missing>0 then out[id]=missing end
+  for _,owner in ipairs(self:ReservationOrder()) do
+    for id,n in pairs(self:PlanShortfall(owner)) do out[id]=(out[id] or 0)+n end
+  end
+  -- 1.3.0: the recommendation's whole need against the whole stock, when it needs more than the plans.
+  local rec=self.currentRecommendation
+  for _,m in ipairs(rec and rec.materials or {}) do
+    local missing=(m.required or m.quantity or 0)-self:ItemAvailability(m.id)
+    if missing>(out[m.id] or 0) then out[m.id]=missing end
   end
   return out
 end
@@ -418,7 +417,7 @@ function CP:ShowMerchantHelper()
     f:SetSize(280,80);f:SetFrameStrata("HIGH");f:SetClampedToScreen(true)
     if type(f.SetBackdrop)=="function" then
       f:SetBackdrop({bgFile="Interface\\Buttons\\WHITE8X8",edgeFile="Interface\\Buttons\\WHITE8X8",edgeSize=1})
-      f:SetBackdropColor(.07,.08,.10,.96);f:SetBackdropBorderColor(.88,.69,.31,.8)
+      f:SetBackdropColor(CP:Warm(.07,.08,.10,.96));f:SetBackdropBorderColor(.88,.69,.31,.8)
     end
     f.title=f:CreateFontString(nil,"OVERLAY","GameFontNormal");f.title:SetPoint("TOPLEFT",f,"TOPLEFT",10,-8)
     f.title:SetText(L("CraftPilot · fehlt für deinen Plan"))

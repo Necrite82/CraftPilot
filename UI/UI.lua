@@ -60,14 +60,10 @@ local function button(parent, width, height, x, y, caption, callback)
   marker:Hide()
   b.selectionMarker=marker
   U.buttons[#U.buttons+1] = b
-  if CP.ellesmereSkin and type(CP.ellesmereSkin.Button)=="function" then
-    pcall(CP.ellesmereSkin.Button,b)
-  end
   return b
 end
 
--- Own-styled controls: never handed to EllesmereUI, so tabs, segments and primary actions keep the
--- CraftPilot look under every skin.
+-- Own-styled controls for tabs, segments and primary actions.
 local function plain(parent,width,height,caption,callback)
   local b=CreateFrame("Button",nil,parent,"BackdropTemplate")
   CP:StyleActionButton(b)
@@ -188,7 +184,7 @@ header:SetScript("OnDragStop", function()
   if type(frame.StopMovingOrSizing)=="function" then frame:StopMovingOrSizing() end
   if CP.SaveWindowPosition then CP:SaveWindowPosition() end
 end)
--- Keep artwork on its own child: EUI Panel deliberately fades header regions.
+-- Keep artwork on its own child frame, apart from the header's regions.
 local brandFrame=CreateFrame("Frame","CraftPilotProBrandFrame",header)
 brandFrame:SetSize(30,30)
 brandFrame:SetPoint("LEFT",header,"LEFT",12,0)
@@ -245,7 +241,7 @@ local function secureButton(i)
   if type(s.RegisterForClicks)=="function" then s:RegisterForClicks("AnyUp","AnyDown") end
   s:SetAttribute("type","spell")
   s:SetHighlightTexture("Interface\\Buttons\\WHITE8X8")
-  local h=s:GetHighlightTexture();if h then h:SetVertexColor(.35,.55,.75,.16) end
+  local h=s:GetHighlightTexture();if h then h:SetVertexColor(CP:Warm(.35,.55,.75,.16)) end
   s:SetScript("PostClick",function(self,_,down)
     if down then return end
     U.profMenu:Hide()
@@ -271,7 +267,7 @@ if type(U.skillBar.SetMinMaxValues)=="function" then U.skillBar:SetMinMaxValues(
 if type(U.skillBar.SetStatusBarColor)=="function" then U.skillBar:SetStatusBarColor(.88,.69,.31,1) end
 U.skillTrack=U.skillBar:CreateTexture(nil,"BACKGROUND")
 U.skillTrack:SetAllPoints(U.skillBar)
-U.skillTrack:SetColorTexture(.15,.17,.2,1)
+U.skillTrack:SetColorTexture(CP:Warm(.15,.17,.2,1))
 U.skillText=text(header,"GameFontHighlightSmall",0,0,90,"")
 U.skillText:SetJustifyH("RIGHT")
 U.skillHover=CreateFrame("Frame",nil,header)
@@ -424,6 +420,42 @@ CP:Round(U.reservedChip,true);U.reservedChip:SetSize(150,22)
 U.reservedText=text(U.reservedChip,"GameFontHighlightSmall",10,-5,132,"")
 U.reservedChip:SetScript("OnClick",function() CP:OpenTab("reservations") end)
 tooltip(U.reservedChip,L("Reservierte Gegenstände"),function() return {L("Markiert in Taschen und Bank, mit Warnung beim Verkaufen, Zerstören, Entzaubern und Verschicken."),L("Anklicken: Vorratsreservierung öffnen")} end)
+-- 2.0: four areas as tabs on the bottom edge (Blizzard's panel tabs), their pages in the second header row.
+-- The classic sidebar layout stays available under Settings > Window layout.
+function CP:NewDesign()
+  return self.db~=nil and self.db.ui.layout=="wow"
+end
+U.areas={
+  {key="skill",label=L("Skillen"),pages={{"now",L("Jetzt")},{"crafts",L("Route")},{"details",L("Details")}}},
+  {key="goals",label=L("Ziele"),pages={{"projects",L("Projekte")},{"raid",L("Raid-Vorrat")},{"camping",L("Camping")},{"order",L("Reihenfolge")}}},
+  {key="basket",label=L("Korb"),pages={{"list",L("Einkaufen")},{"leftovers",L("Verwerten")}}},
+  {key="book",label=L("Rezepte"),pages={{"collection",L("Sammlung")},{"trainers",L("Lehrer")},{"merchants",L("Händler")},
+    {"tour",L("Lerntour")},{"spec",L("Spezialisierung")},{"gold",L("Gold")}}},
+}
+U.areaByKey={}
+for _,area in ipairs(U.areas) do U.areaByKey[area.key]=area end
+U.areaTabs={}
+for i,area in ipairs(U.areas) do
+  local ok,b=pcall(CreateFrame,"Button","CraftPilotProAreaTab"..i,frame,"PanelTabButtonTemplate")
+  local fallback=not ok or not b
+  if fallback then b=segment(frame,110,28,area.label,function() end) end
+  b.fallbackTab=fallback
+  if type(b.SetID)=="function" then b:SetID(i) end
+  b:SetText(area.label)
+  b:SetScript("OnClick",function() CP:OpenArea(area.key) end)
+  if i==1 then b:SetPoint("TOPLEFT",frame,"BOTTOMLEFT",12,2)
+  else b:SetPoint("LEFT",U.areaTabs[i-1],"RIGHT",b.fallbackTab and 4 or -14,0) end
+  b:Hide()
+  U.areaTabs[i]=b
+end
+U.areaPages={}
+for i=1,6 do
+  local b=segment(header,112,26,"",function(self) CP:OpenArea(CP.db.ui.area or "skill",self.pageKey) end)
+  b:Hide()
+  U.areaPages[i]=b
+end
+U.twinksButton=button(header,64,26,0,0,L("Twinks"),function() CP:OpenTab("twinks") end)
+U.twinksButton:Hide()
 -- Endgame: four sub-pages as segment buttons.
 U.endgamePages={{key="profit",label=L("Gewinn")},{key="stock",label=L("Raid-Vorrat")},{key="wish",label=L("Wunschliste")},{key="favor",label=L("Merchant's Favor")}}
 U.endgameButtons={}
@@ -445,6 +477,7 @@ U.itemSearch:SetSize(260,24);U.itemSearch:SetAutoFocus(false);U.itemSearch:Hide(
 U.itemSearch:SetScript("OnTextChanged",function(self,user)
   if not user then return end
   CP.db.ui.itemQuery=self:GetText();CP.db.ui.itemSelected=nil
+  if CP:NewDesign() and CP.db.ui.tab~="items" then CP.db.ui.itemPage="search";CP.db.ui.tab="items" end
   if CP.itemSearchTimer and CP.itemSearchTimer.Cancel then CP.itemSearchTimer:Cancel() end
   if C_Timer and type(C_Timer.NewTimer)=="function" then CP.itemSearchTimer=C_Timer.NewTimer(.25,function() CP:Render() end) else CP:Render() end
 end)
@@ -595,7 +628,7 @@ U.rec.switch:Hide()
 U.rec:Hide()
 -- 1.1.0: the budget, visible on "Jetzt" right below the recommendation; a click opens the input.
 U.budget=CreateFrame("Button",nil,frame,"BackdropTemplate")
-CP:Round(U.budget,true);U.budget:SetBackdropColor(.098,.114,.137,1)
+CP:Round(U.budget,true);U.budget:SetBackdropColor(CP:Warm(.098,.114,.137,1))
 U.budget.icon=U.budget:CreateTexture(nil,"ARTWORK");U.budget.icon:SetSize(16,16);U.budget.icon:SetPoint("LEFT",U.budget,"LEFT",12,0)
 if type(U.budget.icon.SetTexture)=="function" then U.budget.icon:SetTexture("Interface\\Icons\\INV_Misc_Coin_02") end
 U.budget.text=U.budget:CreateFontString(nil,"OVERLAY","GameFontHighlightSmall");U.budget.text:SetPoint("LEFT",U.budget,"LEFT",36,0);U.budget.text:SetJustifyH("LEFT");U.budget.text:SetWordWrap(false)
@@ -994,7 +1027,7 @@ function CP:CardControls(b,entry,cardWidth,height)
   end
   local p=entry.progress
   if p and not rawget(b,"progBg") then
-    b.progBg=b:CreateTexture(nil,"ARTWORK");b.progBg:SetHeight(5);b.progBg:SetColorTexture(.15,.17,.2,1)
+    b.progBg=b:CreateTexture(nil,"ARTWORK");b.progBg:SetHeight(5);b.progBg:SetColorTexture(CP:Warm(.15,.17,.2,1))
     b.progFill=b:CreateTexture(nil,"OVERLAY");b.progFill:SetHeight(5)
   end
   if rawget(b,"progBg") then
@@ -1009,7 +1042,8 @@ function CP:CardControls(b,entry,cardWidth,height)
   end
   local list=entry.buttons
   b.cardButtons=rawget(b,"cardButtons") or {}
-  for i=1,2 do
+  -- 2.0: up to five buttons, e.g. the source switches of the basket.
+  for i=1,math.min(5,math.max(2,list and #list or 0,#b.cardButtons)) do
     local item=list and list[i]
     local cb=b.cardButtons[i]
     if item and not cb then
@@ -1024,7 +1058,7 @@ function CP:CardControls(b,entry,cardWidth,height)
         cb:ClearAllPoints()
         if i==1 and entry.sectionHeader then cb:SetPoint("RIGHT",b,"RIGHT",-5,0)
         elseif i==1 then cb:SetPoint("TOPRIGHT",b,"TOPRIGHT",-10,-(height+extra-4))
-        else cb:SetPoint("RIGHT",b.cardButtons[1],"LEFT",-6,0) end
+        else cb:SetPoint("RIGHT",b.cardButtons[i-1],"LEFT",-6,0) end
         cb:SetWidth(entry.sectionHeader and 86 or 150)
       end
     end
@@ -1081,9 +1115,6 @@ local function setVisualCards(entries)
         elseif type(b.craftAction)=="function" then b.craftAction() end
       end)
       U.cards[i]=b
-      if CP.ellesmereSkin and type(CP.ellesmereSkin.Panel)=="function" then
-        pcall(CP.ellesmereSkin.Panel,b)
-      end
     end
     -- Parts a card drew for an earlier page (value bars, metric panels, tables) go before it is reused.
     for _,row in ipairs(rawget(b,"barRows") or {}) do for _,part in pairs(row) do part:Hide() end end
@@ -1115,7 +1146,7 @@ local function setVisualCards(entries)
       b:Show()
     else
     b.titleLabel:ClearAllPoints();b.titleLabel:SetPoint("TOPLEFT",b,"TOPLEFT",55,-7)
-    if type(b.SetBackdropColor)=="function" and not CP.ellesmereSkin then
+    if type(b.SetBackdropColor)=="function" then
       b:SetBackdropColor(PALETTE.panel[1],PALETTE.panel[2],PALETTE.panel[3],1)
       b:SetBackdropBorderColor(PALETTE.panel[1],PALETTE.panel[2],PALETTE.panel[3],1)
     end
@@ -1131,7 +1162,7 @@ local function setVisualCards(entries)
         slider.track:SetPoint("LEFT",slider,"LEFT",0,0)
         slider.track:SetPoint("RIGHT",slider,"RIGHT",0,0)
         slider.track:SetHeight(6)
-        slider.track:SetColorTexture(.18,.21,.25,1)
+        slider.track:SetColorTexture(CP:Warm(.18,.21,.25,1))
         slider:SetThumbTexture("Interface\\Buttons\\WHITE8X8")
         local thumb=slider:GetThumbTexture()
         if thumb then thumb:SetSize(14,20);thumb:SetVertexColor(.88,.69,.31,1) end
@@ -1181,8 +1212,8 @@ local function setVisualCards(entries)
       b:SetPoint("TOPLEFT",content,"TOPLEFT",5,-offset)
       b:SetSize(fullW,cardHeight-5)
     end
-    if entry.tint and type(b.SetBackdropColor)=="function" and not CP.ellesmereSkin then b:SetBackdropColor(entry.tint[1],entry.tint[2],entry.tint[3],1) end
-    local r,g,bl=.32,.47,.69
+    if entry.tint and type(b.SetBackdropColor)=="function" then b:SetBackdropColor(entry.tint[1],entry.tint[2],entry.tint[3],1) end
+    local r,g,bl=CP:Warm(.32,.47,.69)
     if entry.color=="green" then r,g,bl=.19,.75,.55 end
     if entry.color=="gold" then r,g,bl=.90,.69,.28 end
     if entry.color=="red" then r,g,bl=.93,.42,.36 end
@@ -1285,7 +1316,7 @@ local function listRow(i)
   end)
   r.go:SetScript("OnLeave",function() if GameTooltip then GameTooltip:Hide() end end)
   r:SetHighlightTexture("Interface\\Buttons\\WHITE8X8")
-  local h=r:GetHighlightTexture();if h then h:SetVertexColor(.35,.55,.75,.10) end
+  local h=r:GetHighlightTexture();if h then h:SetVertexColor(CP:Warm(.35,.55,.75,.10)) end
   r:SetScript("OnClick",function() if r.craftRecipe and CP.db then CP:ActivateRecipeRow(CP.db.view,r.craftRecipe) end end)
   r:SetScript("OnEnter",function() if r.craftRecipe then CP:ShowCraftTooltip(r,CP.db.view,r.craftRecipe.id) end end)
   r:SetScript("OnLeave",function() if GameTooltip then GameTooltip:Hide() end end)
@@ -1686,36 +1717,47 @@ local function renderDetail(key,entry)
 end
 
 -- Theme -----------------------------------------------------------------------------------------------------------
-local function useSkin(S,fn,...)
-  if S and type(S[fn])=="function" then
-    pcall(S[fn],...)
-  end
-end
-
-local function registerEllesmereUI()
-  local eui=_G.EllesmereUI
-  if type(eui)~="table" or type(eui.RegisterSkin)~="function" then return end
-  pcall(eui.RegisterSkin,"CraftPilot",function(S)
-    CP.ellesmereSkin=S
-    useSkin(S,"Shell",frame)
-    useSkin(S,"Panel",header)
-    -- The sidebar hangs outside the window: it needs the opaque window style, not the see-through inner panel.
-    useSkin(S,"Shell",U.side)
-    useSkin(S,"Panel",U.listPanel)
-    useSkin(S,"Panel",U.detailPanel)
-    useSkin(S,"CloseButton",U.close)
-    for _,b in ipairs(U.buttons) do useSkin(S,"Button",b) end
-    for _,s in ipairs({U.scroll,U.listScroll,U.detailScroll}) do if s.ScrollBar then useSkin(S,"ScrollBar",s.ScrollBar) end end
-    useSkin(S,"ApplyBarFill",U.skillBar)
-    if CP.db then CP:ApplyTheme() end
-  end)
-end
-
 local function paint(f,c,alpha)
   if f and type(f.SetBackdropColor)=="function" then
     f:SetBackdropColor(c[1],c[2],c[3],alpha or 1)
     f:SetBackdropBorderColor(PALETTE.border[1],PALETTE.border[2],PALETTE.border[3],1)
   end
+end
+
+-- 2.0: Blizzard's own frame art – the rock background and the metal border of its panel windows.
+local function setWowSkin(on)
+  if on and not U.rock then
+    U.rock=frame:CreateTexture(nil,"BACKGROUND",nil,-7)
+    U.rock:SetPoint("TOPLEFT",frame,"TOPLEFT",2,-2);U.rock:SetPoint("BOTTOMRIGHT",frame,"BOTTOMRIGHT",-2,2)
+    U.rock:SetTexture("Interface\\FrameGeneral\\UI-Background-Rock","REPEAT","REPEAT")
+    if type(U.rock.SetHorizTile)=="function" then U.rock:SetHorizTile(true);U.rock:SetVertTile(true) end
+    U.metal=CreateFrame("Frame",nil,frame)
+    U.metal:SetAllPoints(frame)
+    if type(U.metal.SetFrameLevel)=="function" and type(frame.GetFrameLevel)=="function" then
+      U.metal:SetFrameLevel((frame:GetFrameLevel() or 1)+40)
+    end
+    if NineSliceUtil and type(NineSliceUtil.ApplyLayoutByName)=="function" then
+      pcall(NineSliceUtil.ApplyLayoutByName,U.metal,"ButtonFrameTemplateNoPortrait")
+    end
+  end
+  if U.rock then U.rock:SetShown(on);U.metal:SetShown(on) end
+  -- The metal frame gets a title bar above the window, like Blizzard's panels, so it covers no header row.
+  if on and U.metal then
+    U.metal:ClearAllPoints();U.metal:SetPoint("TOPLEFT",frame,"TOPLEFT",0,22);U.metal:SetPoint("BOTTOMRIGHT",frame,"BOTTOMRIGHT",0,0)
+    U.rock:ClearAllPoints();U.rock:SetPoint("TOPLEFT",frame,"TOPLEFT",2,20);U.rock:SetPoint("BOTTOMRIGHT",frame,"BOTTOMRIGHT",-2,2)
+    if not U.wowTitle then
+      U.wowTitle=U.metal:CreateFontString(nil,"OVERLAY","GameFontNormal")
+      U.wowTitle:SetPoint("TOP",U.metal,"TOP",0,-5)
+      U.wowTitle:SetText("CraftPilot")
+    end
+    U.close:ClearAllPoints();U.close:SetPoint("TOPRIGHT",frame,"TOPRIGHT",3,24)
+    if type(U.close.SetFrameLevel)=="function" and type(U.metal.GetFrameLevel)=="function" then
+      U.close:SetFrameLevel((U.metal:GetFrameLevel() or 1)+2)
+    end
+  elseif U.close then
+    U.close:ClearAllPoints();U.close:SetPoint("TOPRIGHT",frame,"TOPRIGHT",-6,-12)
+  end
+  if U.wowTitle then U.wowTitle:SetShown(on) end
 end
 
 function CP:ApplyTheme()
@@ -1724,12 +1766,16 @@ function CP:ApplyTheme()
   -- Only when needed and never in combat (ADDON_ACTION_BLOCKED if the window counts as protected).
   if type(frame.SetFrameStrata)=="function" and not inCombat()
     and not (type(frame.GetFrameStrata)=="function" and frame:GetFrameStrata()=="HIGH") then frame:SetFrameStrata("HIGH") end
-  local pref=self.db.ui.skin or "auto"
-  local hasEUI=pref=="auto" and type(self.ellesmereSkin)=="table"
+  local pref=self.db.ui.skin
   if pref=="classic" then
     PALETTE.window={.16,.115,.07};PALETTE.panel={.20,.145,.085};PALETTE.raised={.24,.175,.10};PALETTE.border={.45,.33,.19}
   else
     PALETTE.window={.082,.094,.114};PALETTE.panel={.102,.122,.153};PALETTE.raised={.137,.165,.200};PALETTE.border={.188,.216,.255}
+  end
+  local wowSkin=self:NewDesign()
+  if self.SetWowButtons and (self.wowButtons or false)~=wowSkin then self:SetWowButtons(wowSkin) end
+  if wowSkin then
+    PALETTE.window={.06,.045,.03};PALETTE.panel={.10,.075,.045};PALETTE.raised={.15,.11,.065};PALETTE.border={.42,.32,.17}
   end
   local sideColor=pref=="classic" and {.128,.092,.056} or PALETTE.sidebar
   paint(U.rangeChip,PALETTE.raised)
@@ -1739,15 +1785,17 @@ function CP:ApplyTheme()
   if U.sideBacking and type(U.sideBacking.SetColorTexture)=="function" then
     U.sideBacking:SetColorTexture(sideColor[1],sideColor[2],sideColor[3],1)
   end
-  -- Leave Ellesmere surfaces alone in Auto; it manages its own theme.
-  if not hasEUI then
-    paint(frame,PALETTE.window,1)
-    paint(U.side,sideColor,1)
-    if type(header.SetBackdrop)=="function" then header:SetBackdrop(nil) end
-    paint(U.listPanel,PALETTE.panel)
-    paint(U.detailPanel,PALETTE.panel)
-    paint(U.profMenu,PALETTE.raised)
-    paint(U.filterMenu,PALETTE.raised)
+  paint(frame,PALETTE.window,1)
+  paint(U.side,sideColor,1)
+  if type(header.SetBackdrop)=="function" then header:SetBackdrop(nil) end
+  paint(U.listPanel,PALETTE.panel)
+  paint(U.detailPanel,PALETTE.panel)
+  paint(U.profMenu,PALETTE.raised)
+  paint(U.filterMenu,PALETTE.raised)
+  setWowSkin(wowSkin)
+  if wowSkin and type(frame.SetBackdropColor)=="function" then
+    frame:SetBackdropColor(0,0,0,0);frame:SetBackdropBorderColor(0,0,0,0)
+    paint(U.listPanel,{0,0,0},.45);paint(U.detailPanel,{0,0,0},.45)
   end
 end
 
@@ -1805,7 +1853,57 @@ local function layout()
   U.skillText:ClearAllPoints();U.skillText:SetPoint("RIGHT",U.priceChip,"LEFT",-10,0)
   U.skillBar:ClearAllPoints();U.skillBar:SetPoint("LEFT",U.profButton,"RIGHT",14,0);U.skillBar:SetPoint("RIGHT",U.skillText,"LEFT",-8,0)
   U.skillHover:ClearAllPoints();U.skillHover:SetPoint("TOPLEFT",U.skillBar,"TOPLEFT",0,10);U.skillHover:SetPoint("BOTTOMRIGHT",U.skillText,"BOTTOMRIGHT",0,-10)
+  if CP:NewDesign() then
+    -- 2.0: logo, profession, skill and status in one header row; pages and search in the second.
+    if U.title then U.title:Hide() end
+    if brandFrame then brandFrame:Show();brandFrame:ClearAllPoints();brandFrame:SetPoint("TOPLEFT",header,"TOPLEFT",12,-12) end
+    U.profButton:ClearAllPoints();U.profButton:SetPoint("TOPLEFT",header,"TOPLEFT",50,-12);U.profButton:SetSize(180,30)
+    U.profMenu:ClearAllPoints();U.profMenu:SetPoint("TOPLEFT",U.profButton,"BOTTOMLEFT",0,-4)
+    U.gear:ClearAllPoints();U.gear:SetPoint("TOPRIGHT",header,"TOPRIGHT",-44,-12)
+    U.help:ClearAllPoints();U.help:SetPoint("RIGHT",U.gear,"LEFT",-6,0)
+    U.twinksButton:ClearAllPoints();U.twinksButton:SetPoint("RIGHT",U.help,"LEFT",-8,0)
+    U.priceChip:ClearAllPoints();U.priceChip:SetPoint("RIGHT",U.twinksButton,"LEFT",-8,0)
+    -- A profession bar as in the game: textured blue fill, a frame around it and the rank inside.
+    U.skillBar:ClearAllPoints();U.skillBar:SetPoint("LEFT",U.profButton,"RIGHT",16,0);U.skillBar:SetPoint("RIGHT",U.priceChip,"LEFT",-14,0)
+    U.skillBar:SetHeight(18)
+    if type(U.skillBar.SetStatusBarTexture)=="function" then U.skillBar:SetStatusBarTexture("Interface\\TargetingFrame\\UI-StatusBar") end
+    if type(U.skillBar.SetStatusBarColor)=="function" then U.skillBar:SetStatusBarColor(.12,.38,.86,1) end
+    U.skillTrack:SetColorTexture(.03,.03,.05,.85)
+    if not U.skillBorder then
+      U.skillBorder=CreateFrame("Frame",nil,U.skillBar,"BackdropTemplate")
+      U.skillBorder:SetPoint("TOPLEFT",U.skillBar,"TOPLEFT",-5,5);U.skillBorder:SetPoint("BOTTOMRIGHT",U.skillBar,"BOTTOMRIGHT",5,-5)
+      if type(U.skillBorder.SetBackdrop)=="function" then
+        U.skillBorder:SetBackdrop({edgeFile="Interface\\Tooltips\\UI-Tooltip-Border",edgeSize=12})
+        U.skillBorder:SetBackdropBorderColor(.75,.62,.38,1)
+      end
+    end
+    U.skillBorder:Show()
+    U.skillText:ClearAllPoints();U.skillText:SetPoint("CENTER",U.skillBar,"CENTER",0,0);U.skillText:SetWidth(160)
+    U.skillText:SetJustifyH("CENTER")
+    if type(U.skillText.SetParent)=="function" then U.skillText:SetParent(U.skillBorder) end
+    U.skillHover:ClearAllPoints();U.skillHover:SetPoint("TOPLEFT",U.skillBar,"TOPLEFT",0,0);U.skillHover:SetPoint("BOTTOMRIGHT",U.skillBar,"BOTTOMRIGHT",0,0)
+    U.reservedChip:ClearAllPoints();U.reservedChip:Hide()
+    U.itemSearch:ClearAllPoints();U.itemSearch:SetPoint("TOPRIGHT",header,"TOPRIGHT",-20,-62);U.itemSearch:SetSize(200,24)
+    U.back:ClearAllPoints();U.back:SetPoint("TOPRIGHT",frame,"TOPRIGHT",-230,-62)
+    U.section:SetWidth(inner)
+    content:SetWidth(inner-26)
+    for _,r in ipairs(U.rows) do if type(r.SetWidth)=="function" then r:SetWidth(inner-36) end end
+    U.footerLine:ClearAllPoints();U.footerLine:SetPoint("BOTTOMLEFT",frame,"BOTTOMLEFT",1,32);U.footerLine:SetPoint("BOTTOMRIGHT",frame,"BOTTOMRIGHT",-1,32)
+    U.footer:ClearAllPoints();U.footer:SetPoint("BOTTOMLEFT",frame,"BOTTOMLEFT",18,12);U.footer:SetWidth(inner-140)
+    U.report:ClearAllPoints();U.report:SetPoint("LEFT",U.footer,"RIGHT",10,0)
+    for i,b in ipairs(U.endgameButtons) do b:ClearAllPoints();b:SetPoint("TOPLEFT",frame,"TOPLEFT",18+(i-1)*134,-104) end
+    for i,b in ipairs(U.itemButtons) do b:ClearAllPoints();b:SetPoint("TOPLEFT",frame,"TOPLEFT",18+(i-1)*134,-104) end
+    U.itemResults:ClearAllPoints();U.itemResults:SetPoint("TOPLEFT",frame,"TOPLEFT",432,-104)
+    return
+  end
   -- 0.2.3: brand, profession and skill in the sidebar; page title and status fields in the header.
+  if U.skillBorder then U.skillBorder:Hide() end
+  if type(U.skillText.SetParent)=="function" then U.skillText:SetParent(header) end
+  U.skillText:SetJustifyH("RIGHT")
+  U.skillBar:SetHeight(6)
+  if type(U.skillBar.SetStatusBarTexture)=="function" then U.skillBar:SetStatusBarTexture("Interface\\Buttons\\WHITE8X8") end
+  if type(U.skillBar.SetStatusBarColor)=="function" then U.skillBar:SetStatusBarColor(.88,.69,.31,1) end
+  U.skillTrack:SetColorTexture(CP:Warm(.15,.17,.2,1))
   if U.title then U.title:Hide() end
   if brandFrame then brandFrame:Hide() end
   U.profButton:ClearAllPoints();U.profButton:SetPoint("TOPLEFT",side,"TOPLEFT",8,-54);U.profButton:SetSize(SIDE-16,30)
@@ -1846,14 +1944,64 @@ frame:SetScript("OnSizeChanged",function()
   end
 end)
 layout()
-registerEllesmereUI()
 
 -- Navigation ----------------------------------------------------------------------------------------------------
 local MAIN={now=true,plan=true,trainers=true,recipes=true,camping=true,twinks=true,endgame=true,items=true}
+function CP:AreaPage(area)
+  local ui=self.db.ui
+  if type(ui.areaPage)~="table" then ui.areaPage={} end
+  local def=U.areaByKey[area] or U.areas[1]
+  for _,p in ipairs(def.pages) do if p[1]==ui.areaPage[area] then return p[1] end end
+  return def.pages[1][1]
+end
+function CP:OpenArea(area,page)
+  if not self.db then return end
+  local ui=self.db.ui
+  area=U.areaByKey[area] and area or "skill"
+  ui.area=area
+  if type(ui.areaPage)~="table" then ui.areaPage={} end
+  if page then ui.areaPage[area]=page end
+  ui.tab="area";ui.lastMainTab="area"
+  if U.profMenu then U.profMenu:Hide();U.filterMenu:Hide() end
+  frame:Show()
+  self:Render()
+end
+-- Where a page of the classic layout lives in the new one, so every existing link keeps working.
+local function areaFor(self,tab)
+  local ui=self.db.ui
+  if tab=="area" then return ui.area or "skill" end
+  if tab=="now" then return "skill","now" end
+  if tab=="plan" then
+    local page=ui.planPage
+    if page=="projects" then return "goals","projects" end
+    if page=="leftovers" then return "basket","leftovers" end
+    if page=="shopping" then return "basket","list" end
+    return "skill",page=="details" and "details" or "crafts"
+  end
+  if tab=="trainers" then
+    if ui.vendorBrowser then return "book","merchants" end
+    return "book",(ui.trainerPage=="tour" or ui.trainerPage=="spec") and ui.trainerPage or "trainers"
+  end
+  if tab=="recipes" then return "book","collection" end
+  if tab=="camping" then return "goals","camping" end
+  if tab=="reservations" then return "goals","order" end
+  if tab=="endgame" then
+    local page=ui.endgamePage
+    if page=="stock" then return "goals","raid" end
+    if page=="wish" then ui.collectFilter="wish";return "book","collection" end
+    return "book","gold"
+  end
+end
 function CP:OpenTab(tab)
   if not self.db then return end
   local alias={stages="plan",mats="now",after300="endgame"}
   tab=alias[tab] or tab
+  if self:NewDesign() then
+    local area,page=areaFor(self,tab)
+    if area then return self:OpenArea(area,page) end
+  elseif tab=="area" then
+    tab="now"
+  end
   if not (MAIN[tab] or tab=="economy" or tab=="audit" or tab=="reservations" or tab=="settings" or tab=="help") then return end
   if MAIN[tab] then self.db.ui.lastMainTab=tab end
   self.db.ui.tab=tab
@@ -2042,6 +2190,56 @@ local function renderTabs(self,tab,prof,inner)
   U.sideFoot:SetText("CraftPilot "..tostring(self.version or ""))
 end
 
+local AREA_TITLES={items=L("Gegenstände"),twinks=L("Twinks"),settings=L("Einstellungen"),help=L("Hilfe"),
+  economy=L("Clever skillen"),audit=L("Berufsdaten")}
+local function renderAreaChrome(self,tab,inner)
+  header:SetHeight(93)
+  U.pageTop=105
+  U.tabLine:ClearAllPoints()
+  U.tabLine:SetPoint("TOPLEFT",frame,"TOPLEFT",1,-94)
+  U.tabLine:SetPoint("TOPRIGHT",frame,"TOPRIGHT",-1,-94)
+  U.side:Hide();U.sideBase:Hide();U.rangeChip:Hide();U.pageSub:Hide()
+  for _,b in ipairs(U.endgameButtons) do b:Hide() end
+  for _,b in ipairs(U.itemButtons) do b:Hide() end
+  U.itemResults:Hide()
+  local area=tab=="area" and (self.db.ui.area or "skill") or nil
+  local page=area and self:AreaPage(area)
+  U.recipeToolbar:SetShown(area=="book" and page=="collection")
+  -- The item search belongs to the areas and the item pages, not to settings, help or the alts.
+  U.itemSearch:SetShown((area~=nil and area~="book") or tab=="items")
+  if not (type(U.itemSearch.HasFocus)=="function" and U.itemSearch:HasFocus()) then U.itemSearch:SetText(self.db.ui.itemQuery or "") end
+  local count=self:BasketCount()
+  local selected=0
+  for i,b in ipairs(U.areaTabs) do
+    local def=U.areas[i]
+    b:SetText(def.key=="basket" and count>0 and (def.label.." ("..count..")") or def.label)
+    if not b.fallbackTab and type(PanelTemplates_TabResize)=="function" then pcall(PanelTemplates_TabResize,b,0) end
+    if def.key==area then selected=i end
+    if b.fallbackTab then b.selectionMarker:SetShown(def.key==area) end
+    b:Show()
+  end
+  if not U.areaTabs[1].fallbackTab and type(PanelTemplates_SetNumTabs)=="function" then
+    pcall(PanelTemplates_SetNumTabs,frame,#U.areaTabs)
+    pcall(PanelTemplates_SetTab,frame,selected)
+  end
+  local pages=area and U.areaByKey[area].pages or {}
+  local width=#pages>4 and 104 or 116
+  for i,b in ipairs(U.areaPages) do
+    local p=pages[i]
+    if p then
+      b.pageKey=p[1];b:SetText(p[2]);b:SetSize(width-4,26)
+      b:ClearAllPoints();b:SetPoint("TOPLEFT",header,"TOPLEFT",16+(i-1)*width,-61)
+      b.selectionMarker:SetShown(p[1]==page);b:Show()
+    else
+      b:Hide()
+    end
+  end
+  U.pageTitle:ClearAllPoints();U.pageTitle:SetPoint("TOPLEFT",header,"TOPLEFT",18,-64)
+  U.pageTitle:SetText(AREA_TITLES[tab] or "");U.pageTitle:SetShown(area==nil)
+  U.twinksButton:Show();U.gear:Show();U.help:Show()
+  U.sideFoot:SetText("CraftPilot "..tostring(self.version or ""))
+end
+
 local function recipeEntries(self,key,chosen,options,current)
   local ui=self.db.ui
   local offers=self:VendorRecipeOptions(key)
@@ -2088,7 +2286,8 @@ local function renderNow(self,key,prof,record,inner)
     end
     U.rangeChip.label:SetText(target>skill and string.format(L("Skill %d %s %d"),skill,ARROW_RIGHT,target)
       or string.format(L("Skill %d"),skill))
-    U.rangeChip:Show()
+    -- The new header has no room for it; Skillen > Route shows the range.
+    U.rangeChip:SetShown(not U.newDesign)
   end
   local budgetLine=CP:BudgetLine(key,CP.currentRecommendation)
   if budgetLine then
@@ -2275,10 +2474,14 @@ local function renderTrainers(self,key,prof,inner)
   local merchants=ui.vendorBrowser==true and not (prof.gathering and not prof.crafting)
   local page=merchants and "merchants" or ((ui.trainerPage=="tour" or ui.trainerPage=="spec") and ui.trainerPage or "trainers")
   local y=106
-  for i,b in ipairs(U.trainer.pages) do
-    place(b,18+(i-1)*130,y+1,130);b:Show();b.selectionMarker:SetShown(b.pageKey==page)
+  if U.newDesign then
+    y=70
+  else
+    for i,b in ipairs(U.trainer.pages) do
+      place(b,18+(i-1)*130,y+1,130);b:Show();b.selectionMarker:SetShown(b.pageKey==page)
+    end
+    segmentGroup("trainer",U.trainer.pages)
   end
-  segmentGroup("trainer",U.trainer.pages)
   if page=="tour" or page=="spec" then
     showContent(y+36)
     setVisualCards(page=="tour" and self:LearnTourCards(key) or self:SpecCards(key))
@@ -2466,10 +2669,35 @@ function CP:Render()
   if tab~="settings" then self.pendingSettingsReset=nil end
   local inner=width()-36
 
+  local design=self:NewDesign()
+  if U.newDesign~=design then
+    U.newDesign=design
+    for _,b in ipairs(U.areaTabs) do b:Hide() end
+    for _,b in ipairs(U.areaPages) do b:Hide() end
+    U.twinksButton:Hide()
+    if type(frame.SetClampRectInsets)=="function" then
+      if design then frame:SetClampRectInsets(0,0,22,-30) else frame:SetClampRectInsets(-SIDE,0,0,0) end
+    end
+    layout()
+  end
+  if design and tab~="area" and not AREA_TITLES[tab] then
+    local area,page=areaFor(self,tab)
+    ui.area=area or ui.area or "skill"
+    if page then if type(ui.areaPage)~="table" then ui.areaPage={} end;ui.areaPage[ui.area]=page end
+    tab="area";ui.tab="area"
+  end
+  if not design and tab=="area" then tab="now";ui.tab="now" end
+
   renderHeader(self,key,prof,record)
-  renderTabs(self,tab,prof,inner)
+  if design then renderAreaChrome(self,tab,inner) else renderTabs(self,tab,prof,inner) end
   hideAll()
   clearRows()
+
+  if tab=="area" then
+    self:RenderArea(key,prof,record,inner)
+    U.footer:SetText("CraftPilot "..tostring(self.version or "").."  ·  "..L("Kauft, lernt und stellt nichts automatisch her."))
+    return
+  end
 
   if tab=="settings" then
     U.settingsDone:Show()
@@ -2535,10 +2763,64 @@ function CP:Render()
   local footerWidth=U.footer:GetStringWidth();if type(footerWidth)=="number" and footerWidth>0 then U.footer:SetWidth(footerWidth) end
 end
 
+local function renderCollection(self,key)
+  local ui=self.db.ui
+  local view=self:CollectionView(key)
+  if U.collectionSearch:GetText()~=view.query then U.collectionSearch:SetText(view.query) end
+  for i,b in ipairs(U.collectionFilters) do self:StyleSegment(b,CP.CollectionKinds[i].key==(ui.collectFilter or "all")) end
+  self:StyleSegment(U.collectionLocal,view.onlyZone==true)
+  showContent(172)
+  setVisualCards(self:CollectionCards(key))
+end
+
+-- 2.0: the page of an area, drawn with the renderers of the classic pages.
+function CP:RenderArea(key,prof,record,inner)
+  local ui=self.db.ui
+  local area=ui.area or "skill"
+  local page=self:AreaPage(area)
+  if area=="skill" then
+    if page=="now" then renderNow(self,key,prof,record,inner);return end
+    ui.planPage=page
+    renderPlan(self,key,prof,record,inner)
+    for _,b in ipairs(U.plan.pages) do b:Hide() end
+    if U.segBg.plan then U.segBg.plan:Hide() end
+  elseif area=="goals" then
+    if page=="camping" then renderCamping(self,key,inner);return end
+    showContent(106)
+    if page=="projects" then setVisualCards(self:ProjectCards(key))
+    elseif page=="raid" then setVisualCards(self:RaidStockCards(key))
+    else setVisualCards(self:ReservationCards()) end
+  elseif area=="basket" then
+    showContent(106)
+    setVisualCards(page=="leftovers" and self:LeftoverCards(key) or self:BasketCards())
+  else
+    if page=="collection" then renderCollection(self,key);return end
+    if page=="gold" then
+      showContent(106)
+      local cards=self:EndgameCards(key,"profit")
+      local favor=self:EndgameCards(key,"favor")
+      if #favor>0 then
+        cards[#cards+1]={sectionHeader=true,title=L("Merchant's Favor")}
+        for _,card in ipairs(favor) do cards[#cards+1]=card end
+      end
+      setVisualCards(cards)
+      return
+    end
+    ui.vendorBrowser=page=="merchants"
+    if page~="merchants" then ui.trainerPage=page end
+    renderTrainers(self,key,prof,inner)
+  end
+end
+
 function CP:ToggleWindow()
   if frame:IsShown() then frame:Hide();return end
   -- First start: the help with the three first steps; "Los geht's" marks it as seen.
   if self.db and self.db.ui.firstRunDone==nil then self.db.ui.firstRunDone=false;self.db.ui.tab="help" end
+  -- 2.0: one note for players who knew the sidebar.
+  if self.db and self.db.ui.firstRunDone~=nil and not self.db.ui.seenLayout20 and self:NewDesign() then
+    self.db.ui.seenLayout20=true
+    self:Say(L("CraftPilot 2.0: Skillen, Ziele, Korb und Rezepte sind jetzt Reiter unten am Fenster. Das klassische Layout gibt es unter Einstellungen > Fensteraufbau."))
+  end
   self:Refresh(true)
   frame:Show()
 end

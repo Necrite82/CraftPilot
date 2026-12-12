@@ -71,7 +71,7 @@ function CP:ReservationLedger()
   local remaining={}
   for _,owner in ipairs(self:ReservationOrder()) do
     local required,unknown=self:PlanRequirements(owner)
-    result.owners[owner]=required;result.allocated[owner]={};result.unknown=result.unknown+unknown
+    result.owners[owner]=required;result.allocated[owner]={};result.unknown=result.unknown+(unknown or 0)
     for id,n in pairs(required) do
       if remaining[id]==nil then local stock=self:ItemAvailability(id);remaining[id]=stock;result.stock[id]=stock end
       local used=math.min(n,remaining[id]);remaining[id]=remaining[id]-used

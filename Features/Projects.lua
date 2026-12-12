@@ -81,7 +81,7 @@ local function showProjectDialog(self,title,detail,quantity,apply)
   if not f then
     f=CreateFrame("Frame","CraftPilotProProjectDialog",self.frame or UIParent,"BackdropTemplate")
     self:Round(f)
-    f:SetBackdropColor(.078,.090,.110,1)
+    f:SetBackdropColor(CP:Warm(.078,.090,.110,1))
     f:SetSize(380,146);f:SetPoint("CENTER");f:SetFrameStrata("DIALOG")
     f:SetClampedToScreen(true);f:EnableMouse(true)
     f.title=self:DisplayLabel(f,"GameFontNormal",14,12,352,"")

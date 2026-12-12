@@ -64,7 +64,6 @@ C_SuperTrack={SetSuperTrackedUserWaypoint=function() end}
 local owned={ [2589]=2, [2840]=1 }
 local bankOwned={ [2589]=5, [2840]=0 }
 function time() return 1794140000 end
-local registeredSkinName
 C_Item={
   GetItemCount=function(id,withBank)
     return (owned[id] or 0)+(withBank and (bankOwned[id] or 0) or 0)
@@ -76,23 +75,6 @@ Auctionator={API={v1={
   GetAuctionPriceByItemID=function(_,id) return prices[id] end,
   GetAuctionAgeByItemID=function(_,id) return id==2589 and 9 or 0 end
 }}}
-EllesmereUI={
-  RegisterSkin=function(name,fn)
-    registeredSkinName=name
-    local api={}
-    for _,key in ipairs({"Shell","Panel","CloseButton","Button","Tab","ScrollBar",
-      "ApplyBarFill","SquareIcon","SetTabSelection"}) do
-      api[key]=function(frame)
-        if key=="Panel" or key=="Shell" then
-          for _,texture in ipairs(createdTextures) do
-            if texture.parent==frame then texture:SetAlpha(0) end
-          end
-        end
-      end
-    end
-    fn(api)
-  end
-}
 local observedSkill=110
 local observedID=197
 C_TradeSkillUI={
@@ -138,11 +120,18 @@ for line in io.lines("CraftPilotPro.toc") do
   if version then assert(CP.version==version,"The fallback version in Core/Updates.lua must match the TOC") end
 end
 CP:Initialize()
-assert(registeredSkinName=="CraftPilot" and CP.ellesmereSkin)
+-- The checks below were written for the classic sidebar layout; tests/design_20.lua covers the 2.0 window.
+CP.db.ui.layout="classic"
 assert(CP:CatalogCount("tailoring")>300)
 assert(CP:CatalogCount("engineering")>150)
 assert(CP:CatalogCount("alchemy")>120)
 assert(CP:Catalog("mining").recipes[2657].makes==2840)
+-- Server hotfixes of December 2026 are part of the catalog: raid flasks and reputation recipes cost less.
+local titans=CP:Catalog("alchemy").recipes[17635].mats
+assert(titans[8846]==20 and titans[13423]==6,"Flask of the Titans: 20 Gromsblood and 6 Stonescale Oil")
+assert(CP:Catalog("alchemy").recipes[1251734].mats[8925]==1,"Major Spellblasting Potion uses a Crystal Vial")
+assert(CP:Catalog("cooking").recipes[1270633].mats[2678]==1 and not CP:Catalog("cooking").recipes[1270633].mats[10284])
+assert(CP:Catalog("engineering").recipes[1266893].mats[2589]==1,"SAF-T Tabs need Linen Cloth")
 assert(CP:Catalog("herbalism")==nil)
 local _,price=CP:PriceFreshness(2589)
 assert(price.price and price.ageDays==9 and price.freshness=="stale")
@@ -238,8 +227,6 @@ assert(CP.db.ui.position==nil and CP.frame.point[4]==0)
 CP.db.ui.skin="classic"
 CP:ApplyTheme()
 CP.db.ui.skin="dark"
-CP:ApplyTheme()
-CP.db.ui.skin="auto"
 CP:ApplyTheme()
 CP.frame:SetSize(945,780)
 CP:SaveWindowPosition()
@@ -568,7 +555,7 @@ InCombatLockdown=nil
 CP.Render=oldRender
 C_TradeSkillUI.OpenTradeSkill=oldOpen
 
--- EUI's region fading must leave the logo on its child frame visible.
+-- The logo on its child frame stays visible.
 local logo
 for _,texture in ipairs(createdTextures) do
   if texture.parent.frameName=="CraftPilotProBrandFrame" then logo=texture end
@@ -1107,6 +1094,7 @@ assert(loadfile("tests/route_compare.lua"))(CP)
 assert(loadfile("tests/collection.lua"))(CP)
 assert(loadfile("tests/projects.lua"))(CP)
 assert(loadfile("tests/review_145.lua"))(CP)
+assert(loadfile("tests/basket.lua"))(CP)
 assert(loadfile("tests/price_scan.lua"))(CP)
 assert(loadfile("tests/map_view.lua"))(CP,createdFrames)
 assert(loadfile("tests/secondary_plan.lua"))(CP)
@@ -1128,6 +1116,7 @@ assert(loadfile("tests/foresight.lua"))(CP,createdFrames)
 assert(loadfile("tests/features_020.lua"))(CP,createdFrames)
 assert(loadfile("tests/features_021.lua"))(CP,createdFrames)
 assert(loadfile("tests/features_022.lua"))(CP,createdFrames)
+assert(loadfile("tests/design_20.lua"))(CP,createdFrames)
 
 -- Version gossip is bounded, sanitized and does not confuse lexical version ordering.
 assert(CP:IsNewerVersion("0.19.1-alpha","0.11.9-alpha"))
@@ -1140,13 +1129,13 @@ assert(CP:IsNewerVersion("1.0.0","0.2.4-beta") and CP:IsNewerVersion("1.0.1","1.
 local priorSay=CP.Say
 local notices=0
 CP.Say=function(_,text) notices=notices+1;assert(not text:find("evil",1,true)) end
-assert(not CP:ReceiveVersion("other","V|1.9.0","GUILD"))
-assert(not CP:ReceiveVersion("CraftPilotVer","V|1.9.0","WHISPER"))
-assert(not CP:ReceiveVersion("CraftPilotVer","V|1.9.0|evil","GUILD"))
-assert(CP:ReceiveVersion("CraftPilotVer","V|1.9.0","GUILD"))
-assert(CP:ReceiveVersion("CraftPilotVer","V|1.9.0","GUILD"))
-assert(notices==1 and CP.db.latestSeenVersion=="1.9.0")
-assert(CP:VersionStatus():find("1.9.0",1,true))
+assert(not CP:ReceiveVersion("other","V|9.1.0","GUILD"))
+assert(not CP:ReceiveVersion("CraftPilotVer","V|9.1.0","WHISPER"))
+assert(not CP:ReceiveVersion("CraftPilotVer","V|9.1.0|evil","GUILD"))
+assert(CP:ReceiveVersion("CraftPilotVer","V|9.1.0","GUILD"))
+assert(CP:ReceiveVersion("CraftPilotVer","V|9.1.0","GUILD"))
+assert(notices==1 and CP.db.latestSeenVersion=="9.1.0")
+assert(CP:VersionStatus():find("9.1.0",1,true))
 local sent={}
 C_ChatInfo={RegisterAddonMessagePrefix=function(prefix) assert(prefix=="CraftPilotVer");return true end,
  SendAddonMessage=function(prefix,payload,channel) sent[#sent+1]={prefix,payload,channel} end}

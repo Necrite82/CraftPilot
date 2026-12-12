@@ -66,7 +66,7 @@ function CP:ShowRoundPanel()
     f:SetSize(290,120);f:SetFrameStrata("HIGH");f:SetClampedToScreen(true)
     if type(f.SetBackdrop)=="function" then
       f:SetBackdrop({bgFile="Interface\\Buttons\\WHITE8X8",edgeFile="Interface\\Buttons\\WHITE8X8",edgeSize=1})
-      f:SetBackdropColor(.07,.08,.10,.96);f:SetBackdropBorderColor(.88,.69,.31,.8)
+      f:SetBackdropColor(CP:Warm(.07,.08,.10,.96));f:SetBackdropBorderColor(.88,.69,.31,.8)
     end
     f.title=f:CreateFontString(nil,"OVERLAY","GameFontNormal");f.title:SetPoint("TOPLEFT",f,"TOPLEFT",10,-8);f.title:SetWidth(250);f.title:SetJustifyH("LEFT")
     f.item=f:CreateFontString(nil,"OVERLAY","GameFontHighlight");f.item:SetPoint("TOPLEFT",f,"TOPLEFT",10,-30);f.item:SetWidth(270);f.item:SetJustifyH("LEFT")

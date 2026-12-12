@@ -30,7 +30,7 @@ function CP:CompanionFrame()
   if self.companion then return self.companion end
   local f=CreateFrame("Frame","CraftPilotProCompanion",UIParent,"BackdropTemplate")
   f:SetSize(250,180);f:SetBackdrop(flat)
-  f:SetBackdropColor(.078,.090,.110,.97);f:SetBackdropBorderColor(.17,.196,.227,1)
+  f:SetBackdropColor(CP:Warm(.078,.090,.110,.97));f:SetBackdropBorderColor(CP:Warm(.17,.196,.227,1))
   if type(f.SetFrameStrata)=="function" then f:SetFrameStrata("HIGH") end
   if type(f.SetClampedToScreen)=="function" then f:SetClampedToScreen(true) end
   f:EnableMouse(true)

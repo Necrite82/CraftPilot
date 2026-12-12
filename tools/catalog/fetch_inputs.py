@@ -6,6 +6,11 @@ SHA-256 of every table, so a build of the catalog can name exactly what it was m
 
     python3 tools/catalog/fetch_inputs.py --out DIR [--build 1.60.1.xxxxx] [--era-build 1.15.x.xxxxx]
 
+Blizzard changes rows of these tables on the live servers with hotfixes (December 2026: the materials of many
+reputation recipes and raid consumables). The CSVs are the files of the client build without them, so the hotfix
+records wago.tools collected for the build are saved next to them (`<Table>.hotfixes.json.gz`) and applied by
+sources.ClientTables.
+
 Runs in GitHub Actions (tools/../.github/workflows/catalog-inputs.yml), which publishes DIR as the orphan
 branch `catalog-inputs`. Nothing here is shipped with the addon.
 """
@@ -13,9 +18,11 @@ import argparse
 import datetime
 import gzip
 import hashlib
+import html
 import io
 import json
 import os
+import re
 import sys
 import tarfile
 import time
@@ -27,6 +34,9 @@ from pathlib import Path
 UA = 'CraftPilot-catalog/1.0 (+https://github.com/Necrite82/CraftPilot)'
 BUILDS = 'https://wago.tools/api/builds'
 DB2 = 'https://wago.tools/db2/{table}/csv?build={build}'
+HOTFIXES = 'https://wago.tools/hotfixes?product=wowf&search={table}&page={page}'
+# Tables whose hotfixes change the catalog: materials, skill colours, tools, levels and cooldowns.
+HOTFIX_TABLES = ['SpellReagents', 'SkillLineAbility', 'SpellTotems', 'SpellLevels', 'SpellCooldowns']
 
 # The Forever client's tables the catalog reads.
 TABLES = [
@@ -96,6 +106,37 @@ def fetch(table, build, out, prefix=''):
     print(f'  {name}: {rows} rows, {len(data)} bytes')
     print(f'    columns: {header}')
     return name, {'sha256': hashlib.sha256(data).hexdigest(), 'rows': rows, 'bytes': len(data), 'columns': header}
+
+
+def fetch_hotfixes(table, build, out):
+    """The newest hotfix of every row of the table for this client build, from wago.tools' hotfix list."""
+    target = int(build.rsplit('.', 1)[1])
+    latest, older, page = {}, 0, 1
+    # The list is newest first and repeats every push once per locale. Three pages in a row of older builds
+    # mean the build's hotfixes are all read.
+    while older < 3:
+        text = get(HOTFIXES.format(table=table, page=page)).decode('utf-8')
+        match = re.search(r'data-page="([^"]*)"', text)
+        if not match:
+            raise SystemExit(f'wago.tools sent no hotfix list for {table}, page {page}')
+        listing = json.loads(html.unescape(match.group(1)))['props']['hotfixes']
+        rows = [r for r in listing['data'] if r['table_name'] == table]
+        older = older + 1 if rows and all(r['build'] < target for r in rows) else 0
+        for r in rows:
+            known = latest.get(r['record_id'])
+            if r['build'] == target and (not known or r['push_id'] > known['push']):
+                latest[r['record_id']] = {'record': r['record_id'], 'push': r['push_id'], 'status': r['status'],
+                                          'data': r['data']}
+        if page >= listing['last_page']:
+            break
+        page += 1
+        time.sleep(0.3)
+    records = sorted(latest.values(), key=lambda r: r['record'])
+    data = json.dumps(records, sort_keys=True, separators=(',', ':')).encode()
+    name = f'{table}.hotfixes.json.gz'
+    (out / name).write_bytes(gz(data))
+    print(f'  {name}: {len(records)} rows from {page} pages')
+    return name, {'sha256': hashlib.sha256(data).hexdigest(), 'rows': len(records)}
 
 
 QUESTIE_REPO = 'Questie/QuestieDB'
@@ -184,6 +225,9 @@ def main():
         manifest['tables'][name] = info
     for table in ERA_TABLES:
         name, info = fetch(table, era, out, prefix='era-')
+        manifest['tables'][name] = info
+    for table in HOTFIX_TABLES:
+        name, info = fetch_hotfixes(table, build, out)
         manifest['tables'][name] = info
     manifest['questiedb'] = fetch_questiedb(out)
     manifest['allthethings'] = fetch_att(out)

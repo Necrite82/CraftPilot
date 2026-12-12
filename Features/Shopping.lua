@@ -90,7 +90,7 @@ function CP:ExportToAuctionator(owner)
   end
   self:InvalidateReservations()
   local cached
-  if owner~="camping" and owner~="raid" and owner~="project" and self:CanDeferRouteBuild() then
+  if owner~="camping" and owner~="raid" and owner~="project" and owner~="all" and self:CanDeferRouteBuild() then
     local p=self:PlanFor(owner)
     if p and (p.autoMode or not next(p.crafts)) then
       local current=(self.db.professions[owner] or {}).skill or p.start
@@ -104,7 +104,11 @@ function CP:ExportToAuctionator(owner)
     end
   end
   local missing={};local name="CraftPilot - "
-  if owner=="project" then
+  if owner=="all" then
+    -- 2.0: the basket – every plan and the personal list in one Auctionator list.
+    missing=self:BasketMissing()
+    name=name..L("Einkaufskorb")
+  elseif owner=="project" then
     -- 1.3.0: everything the projects still have to buy (requirements minus stock).
     for id,n in pairs(self.ProjectRequirements and self:ProjectRequirements() or {}) do
       local left=n-(self:AvailableForPlan(id,"project") or 0)
@@ -159,7 +163,7 @@ function CP:ExportToAuctionator(owner)
   end
   local ok,result=pcall(api.CreateShoppingList,"CraftPilot",name,terms)
   if not ok or result==false then self:Say(L("Auctionator-Liste konnte nicht erstellt werden."));return false,"create" end
-  self:StampPlan(owner)
+  if owner~="all" then self:StampPlan(owner) end
   if #terms==0 then
     self:Say(L("Keine Fehlmengen: die gleichnamige CraftPilot-Liste in Auctionator ist jetzt leer."))
     return true,name,terms

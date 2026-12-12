@@ -8,15 +8,20 @@ local bg={bgFile="Interface\\Buttons\\WHITE8X8",edgeFile="Interface\\Buttons\\WH
 local ROUND={bgFile="Interface\\Buttons\\WHITE8X8",edgeFile="Interface\\AddOns\\CraftPilotPro\\Media\\Round",edgeSize=6,
   insets={left=6,right=6,top=6,bottom=6}}
 CP.ROUND_BACKDROP=ROUND
+CP.roundFrames=CP.roundFrames or {}
 function CP:Round(f,hover)
   if not f or type(f.SetBackdrop)~="function" then return f end
   f:SetBackdrop(ROUND)
   if not rawget(f,"craftRound") then
     f.craftRound=true
+    CP.roundFrames[#CP.roundFrames+1]=f
     local setColor=f.SetBackdropColor
     local setBorder=f.SetBackdropBorderColor
     f.SetBackdropColor=function(self,r,g,b,a)
       self.craftBase={r,g,b,a or 1}
+      -- A Blizzard red button draws its own textures; the round backdrop stays out of sight.
+      if rawget(self,"craftWow") then setColor(self,0,0,0,0);setBorder(self,0,0,0,0);return end
+      r,g,b=CP:Warm(r,g,b)
       if self.craftHover then r,g,b=math.min(1,r+.06),math.min(1,g+.06),math.min(1,b+.07) end
       setColor(self,r,g,b,a or 1);setBorder(self,r,g,b,a or 1)
     end
@@ -28,12 +33,65 @@ function CP:Round(f,hover)
   end
   return f
 end
+-- 2.0: in the new window every action button is Blizzard's red panel button (UI-Panel-Button textures).
+local RED_PARTS={{0,.09375},{.09375,.53125},{.53125,.625}}
+CP.actionButtons=CP.actionButtons or {}
+function CP:SetWowButton(b,on,pressed)
+  if on and not rawget(b,"wowParts") then
+    local parts={}
+    for i=1,3 do parts[i]=b:CreateTexture(nil,"BACKGROUND",nil,1) end
+    parts[1]:SetPoint("TOPLEFT",b,"TOPLEFT");parts[1]:SetPoint("BOTTOMLEFT",b,"BOTTOMLEFT");parts[1]:SetWidth(12)
+    parts[3]:SetPoint("TOPRIGHT",b,"TOPRIGHT");parts[3]:SetPoint("BOTTOMRIGHT",b,"BOTTOMRIGHT");parts[3]:SetWidth(12)
+    parts[2]:SetPoint("TOPLEFT",parts[1],"TOPRIGHT");parts[2]:SetPoint("BOTTOMRIGHT",parts[3],"BOTTOMLEFT")
+    b.wowParts=parts
+    local glow=b:CreateTexture(nil,"HIGHLIGHT")
+    glow:SetAllPoints(b);glow:SetTexture("Interface\\Buttons\\UI-Panel-Button-Highlight");glow:SetTexCoord(0,.625,0,.6875)
+    if type(glow.SetBlendMode)=="function" then glow:SetBlendMode("ADD") end
+    b.wowGlow=glow
+  end
+  local parts=rawget(b,"wowParts")
+  if not parts then return end
+  b.craftWow=on or nil
+  local enabled=type(b.IsEnabled)~="function" or b:IsEnabled()~=false
+  local file=not enabled and "Interface\\Buttons\\UI-Panel-Button-Disabled" or (pressed and "Interface\\Buttons\\UI-Panel-Button-Down" or "Interface\\Buttons\\UI-Panel-Button-Up")
+  for i,t in ipairs(parts) do
+    t:SetTexture(file);t:SetTexCoord(RED_PARTS[i][1],RED_PARTS[i][2],0,.6875);t:SetShown(on and true or false)
+  end
+  b.wowGlow:SetShown(on and true or false)
+  if on then b:SetBackdropColor(0,0,0,0) end
+end
+function CP:SetWowButtons(on)
+  self.wowButtons=on
+  -- Surfaces painted before the switch take the new tone now.
+  for _,f in ipairs(self.roundFrames) do
+    local c=rawget(f,"craftBase")
+    if c and not rawget(f,"craftWow") then f:SetBackdropColor(c[1],c[2],c[3],c[4]) end
+  end
+  for _,b in ipairs(self.actionButtons) do
+    if on or rawget(b,"craftWow") then
+      self:SetWowButton(b,on,rawget(b,"craftPressed"))
+      if not on then b:SetBackdropColor(CP:Warm(.114,.133,.165,1)) end
+    end
+  end
+end
 function CP:StyleActionButton(b)
-  self:Round(b,true);b:SetBackdropColor(.114,.133,.165,1)
+  self:Round(b,true);b:SetBackdropColor(CP:Warm(.114,.133,.165,1))
   local label=b:CreateFontString(nil,"OVERLAY","GameFontNormalSmall");label:SetAllPoints(b);label:SetJustifyH("CENTER");label:SetWordWrap(false);b:SetFontString(label);b:SetNormalFontObject("GameFontNormalSmall");b:SetHighlightFontObject("GameFontHighlightSmall");b:SetDisabledFontObject("GameFontDisableSmall")
+  self.actionButtons[#self.actionButtons+1]=b
+  if self.wowButtons then self:SetWowButton(b,true) end
 end
 local primaryFont
 function CP:StylePrimaryButton(b)
+  if rawget(b,"craftWow") then
+    -- Red button: white label, as on Blizzard's own main actions.
+    b.craftPressed=nil;self:SetWowButton(b,true,false)
+    b:SetNormalFontObject("GameFontHighlightSmall");b:SetHighlightFontObject("GameFontHighlightSmall")
+    local label=b:GetFontString();if label and type(label.SetTextColor)=="function" then label:SetTextColor(1,1,1) end
+    if label and type(label.SetShadowOffset)=="function" then label:SetShadowOffset(1,-1) end
+    if label and type(label.SetShadowColor)=="function" then label:SetShadowColor(0,0,0,1) end
+    b.craftPrimary=true
+    return
+  end
   b:SetBackdropColor(.902,.741,.412,1);b:SetBackdropBorderColor(.902,.741,.412,1)
   -- A dedicated font object keeps the dark label when the button is enabled again.
   if not primaryFont and type(CreateFont)=="function" then
@@ -57,6 +115,17 @@ function CP:StylePrimaryButton(b)
 end
 -- One option of a segmented control: gold when selected, otherwise a quiet label on the group surface.
 function CP:StyleSegment(b,on)
+  if rawget(b,"craftWow") then
+    -- Selected: the pressed red button with a white label; the others gold on the raised button.
+    b.craftPressed=on or nil
+    self:SetWowButton(b,true,on)
+    b:SetNormalFontObject(on and "GameFontHighlightSmall" or "GameFontNormalSmall");b:SetHighlightFontObject("GameFontHighlightSmall")
+    local label=b:GetFontString()
+    if label and type(label.SetTextColor)=="function" then if on then label:SetTextColor(1,1,1) else label:SetTextColor(1,.82,0) end end
+    if label and type(label.SetShadowOffset)=="function" then label:SetShadowOffset(1,-1) end
+    if label and type(label.SetShadowColor)=="function" then label:SetShadowColor(0,0,0,1) end
+    return
+  end
   if on then
     self:StylePrimaryButton(b)
   else
@@ -72,7 +141,7 @@ function CP:RenderCheckbox(b,spec,width)
   if not rawget(b,"settingCheck") then
     local check=CreateFrame("CheckButton",nil,b,"BackdropTemplate")
     check:SetSize(20,20);check:SetPoint("TOPRIGHT",b,"TOPRIGHT",-12,-9);check:SetBackdrop(bg)
-    check:SetBackdropColor(.03,.06,.08,1);check:SetBackdropBorderColor(.4,.55,.65,1)
+    check:SetBackdropColor(CP:Warm(.03,.06,.08,1));check:SetBackdropBorderColor(CP:Warm(.4,.55,.65,1))
     check:SetCheckedTexture("Interface\\Buttons\\UI-CheckBox-Check")
     check:SetScript("OnClick",function(c) local current=c.craftCheckSpec;current.apply(not current.checked) end)
     b.settingCheck=check
@@ -82,7 +151,7 @@ function CP:RenderCheckbox(b,spec,width)
 end
 function CP:CreateFlatAction(parent,width,height,action)
   local b=CreateFrame("Button",nil,parent,"BackdropTemplate")
-  b:SetSize(width,height);self:Round(b,true);b:SetBackdropColor(.098,.114,.137,1)
+  b:SetSize(width,height);self:Round(b,true);b:SetBackdropColor(CP:Warm(.098,.114,.137,1))
   b:SetScript("OnClick",action);return b
 end
 function CP:DisplayLabel(parent,font,x,y,w,value,align)
@@ -121,7 +190,7 @@ function CP:DrawRecipeOverview(parent,cost,width,quantity)
     parent.readouts={}
     for i=1,#rows do
       local line=parent:CreateTexture(nil,"ARTWORK")
-      line:SetHeight(1);line:SetColorTexture(.188,.216,.255,1)
+      line:SetHeight(1);line:SetColorTexture(CP:Warm(.188,.216,.255,1))
       parent.readouts[i]={line=line,
         label=self:DisplayLabel(parent,"GameFontHighlightSmall",0,0,100,""),
         value=self:DisplayLabel(parent,i==1 and "GameFontNormal" or "GameFontHighlightSmall",0,0,100,"","RIGHT")}
@@ -158,7 +227,7 @@ function CP:MetricStrip(parent,values,x,y,width)
   for i=1,3 do
     local p=parent.metricPanels[i]
     if not p then
-      p=CreateFrame("Frame",nil,parent,"BackdropTemplate");self:Round(p);p:SetBackdropColor(.122,.141,.172,1)
+      p=CreateFrame("Frame",nil,parent,"BackdropTemplate");self:Round(p);p:SetBackdropColor(CP:Warm(.122,.141,.172,1))
       p.label=self:DisplayLabel(p,"GameFontDisableSmall",10,7,w-20,"")
       p.value=self:DisplayLabel(p,"GameFontNormal",10,24,w-20,"")
       parent.metricPanels[i]=p
@@ -235,7 +304,7 @@ function CP:DrawMaterialTable(parent,rows,width,outputs,planSummary)
   for i,mat in ipairs(rows) do
     local r=parent.tableRows[i]
     if not r then
-      r=CreateFrame("Button",nil,parent,"BackdropTemplate");r:SetBackdrop(bg);r:SetBackdropBorderColor(.12,.18,.23,1)
+      r=CreateFrame("Button",nil,parent,"BackdropTemplate");r:SetBackdrop(bg);r:SetBackdropBorderColor(CP:Warm(.12,.18,.23,1))
       r.cells={};r.note=self:DisplayLabel(r,"GameFontDisableSmall",8,32,width-16,"")
       r:SetScript("OnEnter",function() CP:ShowCraftTooltip(r,r.recipeKey,r.recipeID,r.itemID) end)
       r:SetScript("OnLeave",function() if GameTooltip then GameTooltip:Hide() end end)
@@ -292,10 +361,10 @@ function CP:DrawMaterialTable(parent,rows,width,outputs,planSummary)
     r:ClearAllPoints();r:SetPoint("TOPLEFT",parent,"TOPLEFT",0,-y);r:SetSize(width,h)
     if planSummary then
       r:SetBackdropColor(i%2==0 and .137 or .102,i%2==0 and .165 or .122,i%2==0 and .200 or .153,1)
-      r:SetBackdropBorderColor(.188,.216,.255,1)
+      r:SetBackdropBorderColor(CP:Warm(.188,.216,.255,1))
     else
       r:SetBackdropColor(i%2==0 and .065 or .045,.085,.11,.9)
-      r:SetBackdropBorderColor(.12,.18,.23,1)
+      r:SetBackdropBorderColor(CP:Warm(.12,.18,.23,1))
     end
     r:Show();y=y+h+4
   end
@@ -386,8 +455,8 @@ function CP:LayoutVisualCard(b,entry,width)
         row={label=self:DisplayLabel(b,"GameFontDisableSmall",0,0,barW,""),value=self:DisplayLabel(b,"GameFontHighlightSmall",0,0,barW,""),
           track=b:CreateTexture(nil,"ARTWORK"),fill=b:CreateTexture(nil,"OVERLAY"),zero=b:CreateTexture(nil,"OVERLAY")}
         row.value:SetJustifyH("RIGHT")
-        row.track:SetHeight(4);row.track:SetColorTexture(.15,.17,.2,1)
-        row.fill:SetHeight(4);row.zero:SetSize(1,8);row.zero:SetColorTexture(.30,.34,.40,1)
+        row.track:SetHeight(4);row.track:SetColorTexture(CP:Warm(.15,.17,.2,1))
+        row.fill:SetHeight(4);row.zero:SetSize(1,8);row.zero:SetColorTexture(CP:Warm(.30,.34,.40,1))
         b.barRows[i]=row
       end
       row.label:ClearAllPoints();row.label:SetPoint("TOPLEFT",b,"TOPLEFT",55,-y);row.label:SetWidth(barW);row.label:SetText(bar.label or "")
@@ -515,7 +584,7 @@ function CP:CreateCostDashboard()
   local f=CreateFrame("Frame","CraftPilotProCostWindow",UIParent,"BackdropTemplate")
   f:SetSize(800,690);f:SetPoint("CENTER");f:SetFrameStrata("DIALOG");f:SetClampedToScreen(true);f:EnableMouse(true);f:SetMovable(true);f:RegisterForDrag("LeftButton")
   f:SetScript("OnDragStart",f.StartMoving);f:SetScript("OnDragStop",f.StopMovingOrSizing)
-  f:SetBackdrop(bg);f:SetBackdropColor(.035,.055,.075,.99);f:SetBackdropBorderColor(.4,.5,.57,1)
+  f:SetBackdrop(bg);f:SetBackdropColor(CP:Warm(.035,.055,.075,.99));f:SetBackdropBorderColor(CP:Warm(.4,.5,.57,1))
   self:DisplayLabel(f,"GameFontNormalLarge",22,18,440,L("Kostenkalkulation"))
   f.caption=self:DisplayLabel(f,"GameFontHighlight",22,46,735,"")
   f.notice=self:DisplayLabel(f,"GameFontDisableSmall",22,130,735,"")

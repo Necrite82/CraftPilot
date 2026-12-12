@@ -34,13 +34,22 @@ local function recipeData(self,key,id)
 end
 
 -- Consumables you (or a twink) can craft, for the "add to raid stock" list: {item, key, id}.
-function CP:RaidStockCandidates(key)
+-- 2.0: with allProfessions every profession you know offers its consumables, not only the selected one.
+function CP:RaidStockCandidates(key,allProfessions)
   local out,seen={},{}
-  for id,native in pairs(self.db.recipes[key] or {}) do
-    local item=native.learned and self:RecipeMarketOutput(key,id)
-    if type(item)=="number" and not seen[item] and not self:RaidStock()[item] and self:IsConsumable(item) then
-      seen[item]=true
-      out[#out+1]={item=item,key=key,id=id,name=self:RecipeName(key,id,native.name)}
+  local keys={key}
+  if allProfessions then
+    keys={}
+    for k in pairs(self.db.recipes) do keys[#keys+1]=k end
+    table.sort(keys)
+  end
+  for _,k in ipairs(keys) do
+    for id,native in pairs(self.db.recipes[k] or {}) do
+      local item=native.learned and self:RecipeMarketOutput(k,id)
+      if type(item)=="number" and not seen[item] and not self:RaidStock()[item] and self:IsConsumable(item) then
+        seen[item]=true
+        out[#out+1]={item=item,key=k,id=id,name=self:RecipeName(k,id,native.name)}
+      end
     end
   end
   table.sort(out,function(a,b) return a.name<b.name end)
@@ -164,7 +173,7 @@ function CP:RaidStockCards(key)
       footer=L("Kauf bleibt manuell."),color="gold",
       action=function() CP:ExportToAuctionator("raid");CP:Render() end}
   end
-  local candidates=self:RaidStockCandidates(key)
+  local candidates=self:RaidStockCandidates(key,self.NewDesign and self:NewDesign())
   if #candidates>0 then
     cards[#cards+1]={sectionHeader=true,title=L("Zum Raid-Vorrat hinzufügen")}
     for i=1,math.min(6,#candidates) do

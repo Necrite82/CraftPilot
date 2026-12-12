@@ -1,5 +1,11 @@
 local _, CP = ...
 local L=CP.L
+-- 2.0: the new window is warm like Blizzard's frames. Cool blue-grey colours turn into the matching warm tone
+-- (red and blue swap places), so surfaces, tables and accents fit the rock and metal art.
+function CP:Warm(r,g,b,a)
+  if self.wowButtons and b>r then return b,g,r,a end
+  return r,g,b,a
+end
 _G.CraftPilotPro = CP
 local D = CP.Data
 local pending = false
@@ -27,8 +33,11 @@ function CP:Initialize()
   if db.mode ~= "cash" and db.mode ~= "value" then db.mode = "cash" end
   if type(db.includeBank) ~= "boolean" then db.includeBank = true end
   if type(db.ui) ~= "table" then db.ui = {} end
-  if db.ui.skin ~= "auto" and db.ui.skin ~= "dark" and db.ui.skin ~= "classic" then
-    db.ui.skin = "auto"
+  -- 2.0: the new window is the default; the classic sidebar layout stays selectable in the settings.
+  if db.ui.layout ~= "classic" then db.ui.layout = "wow" end
+  -- 2.0: no EllesmereUI skin any more; "auto" becomes the dark colours.
+  if db.ui.skin ~= "dark" and db.ui.skin ~= "classic" then
+    db.ui.skin = "dark"
   end
   if type(db.ui.selectedTrainers) ~= "table" then db.ui.selectedTrainers = {} end
   if type(db.ui.selectedRecipes) ~= "table" then db.ui.selectedRecipes = {} end
@@ -845,7 +854,7 @@ local function command(input)
     if CP.OpenTab then CP:OpenTab("help") end
   elseif text=="resetpos" then
     if CP.ResetWindowPosition then CP:ResetWindowPosition() end
-  elseif text=="skin auto" or text=="skin dark" or text=="skin classic" then
+  elseif text=="skin dark" or text=="skin classic" then
     CP.db.ui.skin=text:sub(6)
     if CP.ApplyTheme then CP:ApplyTheme() end
     CP:Refresh(false)

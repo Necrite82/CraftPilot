@@ -266,7 +266,7 @@ end
 local function build()
   frame=CreateFrame("Frame","CraftPilotProMap",UIParent,"BackdropTemplate")
   CP:Round(frame)
-  if type(frame.SetBackdropColor)=="function" then frame:SetBackdropColor(.078,.090,.110,1);frame:SetBackdropBorderColor(.88,.69,.31,.9) end
+  if type(frame.SetBackdropColor)=="function" then frame:SetBackdropColor(CP:Warm(.078,.090,.110,1));frame:SetBackdropBorderColor(.88,.69,.31,.9) end
   frame:SetSize(W,H);frame:SetPoint("CENTER");frame:SetFrameStrata("DIALOG");frame:SetToplevel(true)
   frame:SetClampedToScreen(true);frame:SetMovable(true);frame:SetResizable(true);frame:EnableMouse(true)
   if frame.SetResizeBounds then frame:SetResizeBounds(420,340,1400,1000) end
@@ -317,7 +317,7 @@ local function build()
   prevZone:SetPoint("RIGHT",zoneLabel,"LEFT",-6,0)
   view=CreateFrame("Frame",nil,frame,"BackdropTemplate")
   CP:Round(view)
-  if type(view.SetBackdropColor)=="function" then view:SetBackdropColor(.098,.114,.137,1) end
+  if type(view.SetBackdropColor)=="function" then view:SetBackdropColor(CP:Warm(.098,.114,.137,1)) end
   view:SetPoint("TOPLEFT",frame,"TOPLEFT",12,-HEAD);view:SetPoint("BOTTOMRIGHT",frame,"BOTTOMRIGHT",-12,12)
   if view.SetClipsChildren then view:SetClipsChildren(true) end
   view:EnableMouse(true);view:EnableMouseWheel(true)
