@@ -1,8 +1,8 @@
 {
   "allthethings": {
-    "commit": "d4900e90ccd73c58d21f8c2638432092239e400a",
+    "commit": "380dbfa790e72e9ae974fbd88166408f275feddf",
     "files": 201,
-    "sha256": "51c69cb327046acd531b7ceb02878f9c8993805969211db9dedcdedde482ce6f"
+    "sha256": "64b9363b98fa0a08e527986cfd2cbf799353ef6b733eb26931dba152aad5826a"
   },
   "classicdb": {
     "sha256": "4f92db520868ab4e566726f68b5b2e380ae781209beaf22237b4f7f04600d0c0",
@@ -21,15 +21,20 @@
       "ItemXItemEffect.csv.gz": "34545365043a710f0fc9a312fc547dec0162ac5b9ee97d5c58be1ff918bb7fd8",
       "SkillLine.csv.gz": "f3867d43ab42d1f5278e6e5028d0151bc06e4ef8e5cbd790a20df6ee57aa654d",
       "SkillLineAbility.csv.gz": "01be997e6dbf1c4d897477a734d58c186d85a917ea1976cdfcd2cb07e715205e",
+      "SkillLineAbility.hotfixes.json.gz": "c978c0f1770097e04a9cca75c9c10788c5a0c5f44c33daa2d1186f0e75fca269",
       "Spell.csv.gz": "4504f2fd5cbf07b5ef0d36f3913a57148db701ee8893b7f7345de3343618fb8f",
       "SpellCooldowns.csv.gz": "00bc60aef48ea9848db613a8ede607a36a92b5f20df5ebe6c550ba0f27380e4f",
+      "SpellCooldowns.hotfixes.json.gz": "e81cfe799a81b070f3d25b6a321b5ed3f0d63388f905b5041864268f36bc9aa1",
       "SpellDuration.csv.gz": "6c1f9c6888c769c771514794ca41cb51a6214a2349c37783067a64e919eddd46",
       "SpellEffect.csv.gz": "5553a57fd5025121d21fed544e1f7e23c28babe13e8759287cacb32aae147a8c",
       "SpellLevels.csv.gz": "44a0cee399e1203655a12709c7d5773975be90fa0545df4b41101043c901c229",
+      "SpellLevels.hotfixes.json.gz": "8b36cbb464ad13e70d7e387facfbc557a0eb14bf54ae600240056496a33551c3",
       "SpellMisc.csv.gz": "d5b59a0d170e78bb465276a3788f52e0b3e5753fa6b3d018a4bf7d2eb8a771aa",
       "SpellName.csv.gz": "974e658c82e1ff04caaa9d40980f4edbaaedac0bd3bd86049b1b4645b80e2fff",
       "SpellReagents.csv.gz": "12f41a3abe439c23fece723807278d5a0794c7cfbbf5a42cd480c616b1997e7f",
+      "SpellReagents.hotfixes.json.gz": "6b4ddc88fbe2238a1577838d3089ea3e991b14abd9374fcf5ee78689611eafce",
       "SpellTotems.csv.gz": "43be02451227ce8a588e95ce9f8804b818a4e02cb7c5b9db0126266e65227471",
+      "SpellTotems.hotfixes.json.gz": "19e2bbdab41a88ee031135645c588e5e7275bb3caf1d92da76c1d115e004e41c",
       "TotemCategory.csv.gz": "ba854281b52d07468935aed2384c7dbd7f663fc272dbc12d68028968270ca5ac",
       "era-SkillLineAbility.csv.gz": "5bb0ddce9943379976192bbb3cd6a438db47fd1abc2f642d89de500de19a02b3",
       "era-SpellEffect.csv.gz": "7f61c558042e0f95045dfcdd54f8bd8df8f33fb1e4e05aa0887871c3ffb7b0d1",
