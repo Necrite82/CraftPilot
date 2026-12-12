@@ -36,8 +36,35 @@ class ClientTables:
         if name not in self._cache:
             with gzip.open(self.folder / f'{name}.csv.gz', 'rb') as f:
                 text = f.read().decode('utf-8-sig')
-            self._cache[name] = list(csv.DictReader(io.StringIO(text)))
+            self._cache[name] = self._hotfixed(name, list(csv.DictReader(io.StringIO(text))))
         return self._cache[name]
+
+    def _hotfixed(self, name, rows):
+        """Apply the server hotfixes of the build (fetch_inputs.fetch_hotfixes) to the client's rows."""
+        path = self.folder / f'{name}.hotfixes.json.gz'
+        if not path.exists() or not rows:
+            return rows
+        with gzip.open(path, 'rb') as f:
+            records = json.loads(f.read())
+        columns = list(rows[0].keys())
+        index = {r['ID']: i for i, r in enumerate(rows)}
+        removed = set()
+        for hotfix in records:
+            key = str(hotfix['record'])
+            # Status 1 is a valid row, 2 a removed one. Invalid and unpublished records are left out.
+            if hotfix['status'] == 2:
+                removed.add(key)
+            elif hotfix['status'] == 1 and hotfix['data'] is not None:
+                values = flatten(hotfix['data'])
+                row = {c: '' if v is None else str(v) for c, v in zip(columns, values)}
+                if len(values) != len(columns) or row['ID'] != key:
+                    raise ValueError(f'{name} hotfix {key} does not fit the table columns')
+                if key in index:
+                    rows[index[key]] = row
+                else:
+                    index[key] = len(rows)
+                    rows.append(row)
+        return [r for r in rows if r['ID'] not in removed]
 
     def by_id(self, name, key='ID'):
         return {int(r[key]): r for r in self.rows(name)}
@@ -47,6 +74,13 @@ class ClientTables:
         for r in self.rows(name):
             out.setdefault(int(r[key]), []).append(r)
         return out
+
+
+def flatten(values):
+    out = []
+    for value in values:
+        out.extend(flatten(value) if isinstance(value, list) else [value])
+    return out
 
 
 def num(value, default=0):

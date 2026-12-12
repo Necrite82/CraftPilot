@@ -29,6 +29,8 @@ The result is a clear recommendation of **what to craft, buy or learn next**, in
 
 ## Features
 
+Since 2.0 the window has four areas as tabs at the bottom: **Skilling** (Now, Route, Details), **Goals** (projects, raid stock, camping, order), **Basket** (one shopping list for everything, one export to Auctionator) and **Recipes** (collection, trainers, vendors, learning tour, specialization, gold). The classic sidebar layout stays available under Settings > Window layout.
+
 **Leveling**
 - Cheapest path by AH prices, selectable: *cheapest*, *prefer reliable colors*, *orange and yellow only* or *fastest*
 - Companion panel at the profession window: recommendation, "N× more to the next color", **craft button**, session balance
@@ -89,16 +91,15 @@ The result is a clear recommendation of **what to craft, buy or learn next**, in
 | Auctionator | recommended: AH prices, shopping round |
 | TradeSkillMaster / Auctioneer | optional: further price sources |
 | TomTom | optional: waypoints with arrow |
-| EllesmereUI | optional: matching look |
 
 ## First steps
 
 1. `/cpp` opens CraftPilot. On first start, the help explains the basics.
 2. **Open the profession window once** so CraftPilot reads your recipes and skill colors.
 3. Scan once at the auction house with Auctionator.
-4. Follow the recommendation at the top of "Now".
+4. Follow the recommendation at the top of Skilling > Now.
 
-Open the in-game help any time with "Help" at the bottom of the sidebar or `/cpp help`.
+Open the in-game help any time with the "?" at the top of the window or `/cpp help`.
 
 ## Commands
 

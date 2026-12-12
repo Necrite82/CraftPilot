@@ -4,7 +4,7 @@
 local _,CP=...
 local L=CP.L
 
-local KINDS={{key="all",label="Alle"},{key="trainer",label="Lehrer"},{key="vendor",label="Händler"},{key="rep",label="Ruf"},{key="quest",label="Quest"},{key="drop",label="Drop"}}
+local KINDS={{key="all",label="Alle"},{key="trainer",label="Lehrer"},{key="vendor",label="Händler"},{key="rep",label="Ruf"},{key="quest",label="Quest"},{key="drop",label="Drop"},{key="wish",label="Wunsch"}}
 CP.CollectionKinds=KINDS
 
 -- Source kinds of one recipe (a recipe can have several).
@@ -139,7 +139,7 @@ function CP:CollectionCards(key)
     local matched={}
     for _,row in ipairs(rows) do
       local name=self:RecipeName(key,row.id,row.recipe.name)
-      if (filter=="all" or row.kinds[filter]) and (query=="" or name:lower():find(query,1,true)
+      if (filter=="all" or row.kinds[filter] or (filter=="wish" and row.wished)) and (query=="" or name:lower():find(query,1,true)
         or tostring(row.id)==query or tostring(row.recipe.item)==query) then
         local points
         if view.onlyZone then

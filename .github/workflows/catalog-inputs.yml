@@ -5,7 +5,7 @@ name: Catalog inputs (client tables)
 # Republished only when an input changed, so a daily run costs nothing on quiet days. Nothing here is shipped with the addon.
 on:
   push:
-    branches: [dev]
+    branches: [main]
     paths:
       - tools/catalog/fetch_inputs.py
       - .github/workflows/catalog-inputs.yml

@@ -144,7 +144,7 @@ function CP:OpenSkillLogWindow()
     f:SetSize(460,190);f:SetPoint("CENTER");f:SetFrameStrata("DIALOG");f:SetClampedToScreen(true);f:EnableMouse(true)
     if type(f.SetBackdrop)=="function" then
       f:SetBackdrop({bgFile="Interface\\Buttons\\WHITE8X8",edgeFile="Interface\\Buttons\\WHITE8X8",edgeSize=1})
-      f:SetBackdropColor(.07,.08,.10,.97);f:SetBackdropBorderColor(.88,.69,.31,.9)
+      f:SetBackdropColor(CP:Warm(.07,.08,.10,.97));f:SetBackdropBorderColor(.88,.69,.31,.9)
     end
     f.title=f:CreateFontString(nil,"OVERLAY","GameFontNormal");f.title:SetPoint("TOPLEFT",f,"TOPLEFT",12,-10);f.title:SetText(L("Skilldaten teilen"))
     f.hint=f:CreateFontString(nil,"OVERLAY","GameFontDisableSmall");f.hint:SetPoint("TOPLEFT",f,"TOPLEFT",12,-30);f.hint:SetWidth(436);f.hint:SetJustifyH("LEFT")

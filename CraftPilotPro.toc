@@ -3,9 +3,9 @@
 ## Notes: Profession planning, materials, AH prices and trainer waypoints for WoW Forever
 ## Author: CraftPilot contributors
 ## IconTexture: Interface\AddOns\CraftPilotPro\Media\CraftPilot
-## Version: 1.7.1
+## Version: 2.0.0
 ## X-Curse-Project-ID: 1812811
-## OptionalDeps: QuestieDB, Auctionator, TradeSkillMaster, Auc-Advanced, TomTom, EllesmereUI
+## OptionalDeps: QuestieDB, Auctionator, TradeSkillMaster, Auc-Advanced, TomTom
 ## SavedVariablesPerCharacter: CraftPilotProDB
 ## SavedVariables: CraftPilotProAccountDB
 
@@ -53,6 +53,7 @@ Planning\SecondProfession.lua
 Planning\Planning.lua
 Features\Market.lua
 Features\Shopping.lua
+Features\Basket.lua
 Core\Diagnostics.lua
 Core\TrainerRecipes.lua
 Features\ManualShopping.lua

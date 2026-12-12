@@ -41,6 +41,19 @@ function CP:HelpCards()
   if not self:QuestieProvider() then
     cards[#cards+1]=card(L("QuestieDB empfohlen"),L("CraftPilot läuft auch ohne QuestieDB. Mit QuestieDB (Version für WoW Forever) kennt es alle Lehrer mit Standort, Händlerstandorte, Sammelgebiete und Bosse als Rezeptquelle; ohne nutzt es seine eigene Lehrerliste."),nil,nil,"gold")
   end
+  if self.NewDesign and self:NewDesign() then
+    cards[#cards+1]=header(L("DIE VIER BEREICHE"))
+    cards[#cards+1]=card(L("Skillen"),L("Jetzt: der nächste Schritt mit Rezeptliste und Details. Route: Bereich wählen, „Plan erstellen“ und die Schritte des Weges. Details: Preise prüfen, Budget, Wege vergleichen und Plan teilen."),
+      function() CP:OpenArea("skill","now") end)
+    cards[#cards+1]=card(L("Ziele"),L("Projekte, Raid-Vorrat und Camping an einem Ort, dazu die Reihenfolge, in der sie deinen Vorrat bekommen. Ziele aus GearPilot und HunterPilot landen bei den Projekten."),
+      function() CP:OpenArea("goals","projects") end)
+    cards[#cards+1]=card(L("Korb"),L("Alles, was deine Pläne, Ziele und deine eigene Liste noch brauchen, in einer Liste. Quellen lassen sich einzeln ausblenden. Ein Klick schickt alles an Auctionator, die Einkaufsrunde führt durch das Auktionshaus. Verwerten zeigt übrige Herstellungen."),
+      function() CP:OpenArea("basket","list") end)
+    cards[#cards+1]=card(L("Rezepte"),L("Sammlung mit Suche und Filtern (auch Wunschliste), Lehrer, Händlerrezepte, Lerntour, Spezialisierung und unter Gold der Gewinn je Herstellung samt Merchant's Favor."),
+      function() CP:OpenArea("book","collection") end)
+    cards[#cards+1]=card(L("Twinks und Gegenstände"),L("Twinks steht oben im Fenster. Das Suchfeld oben rechts öffnet die Gegenstands-Datenbank mit Rezeptkette, Preis, Vorrat und Drops."),
+      function() CP:OpenTab("twinks") end)
+  else
   cards[#cards+1]=header(L("DIE REITER"))
   cards[#cards+1]=card(L("Jetzt"),L("Empfehlung oben, Rezeptliste links (Filter, Sortierung über die Spaltenköpfe), Details rechts mit Menge, Materialien, Kosten und „Behalten“-Hinweisen. Nicht erlernte Rezepte haben ein Kartensymbol für den Weg zum Lehrer oder Händler."),
     function() CP:OpenTab("now") end)
@@ -55,6 +68,7 @@ function CP:HelpCards()
     function() CP:OpenTab("endgame") end)
   cards[#cards+1]=card(L("Gegenstände"),L("Jeder Gegenstand mit allen Rezepten, in denen er steckt, und wer ihn herstellt – mit Rezeptkette, Preis, Vorrat und Drops. Dazu „Jetzt herstellbar“ aus deinem Vorrat und eine Merkliste. Alt-Klick in der Tasche oder /cpp item <Name> öffnet einen Gegenstand direkt."),
     function() CP:OpenTab("items") end,L("Klick: öffnen"),"blue")
+  end
 
   cards[#cards+1]=header(L("AM BERUFSFENSTER"))
   cards[#cards+1]=card(L("Begleitfenster"),L("Neben dem Berufsfenster: Empfehlung, „noch N× bis zur nächsten Farbe“, Herstellen-Knopf, Aufheben-Hinweise, bereite Cooldowns und die Sitzungsbilanz. Verschieben an der Kopfzeile, Minus minimiert, X schließt bis zum nächsten Öffnen."))

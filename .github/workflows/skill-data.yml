@@ -2,7 +2,7 @@ name: Skill data (player notes)
 
 # Collects the skill codes players share (Hilfe > Skilldaten teilen -> Discord -> issue with label `skilldaten`, filed
 # by the CraftPilot bot), turns them into Data/Catalog/Observed.lua and docs/SKILL_DATA.md and proposes the result as
-# one pull request into dev (branch data/skill-data). Nothing is merged automatically.
+# one pull request into main (branch data/skill-data). Nothing is merged automatically.
 on:
   schedule:
     - cron: '41 4 * * 1'
@@ -23,7 +23,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: dev
+          ref: main
       - uses: actions/setup-python@v5
         with:
           python-version: '3.13'
@@ -56,5 +56,5 @@ jobs:
           if gh pr view "$branch" --json state -q .state 2>/dev/null | grep -q OPEN; then
             gh pr edit "$branch" --body "$body"
           else
-            gh pr create --head "$branch" --base dev --title "Skilldaten aus der Community" --body "$body"
+            gh pr create --head "$branch" --base main --title "Skilldaten aus der Community" --body "$body"
           fi

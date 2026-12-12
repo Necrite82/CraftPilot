@@ -4,6 +4,9 @@
 
 🇩🇪 Deutsche Beschreibung weiter unten · 💬 [Discord](https://discord.gg/DpsBkHtQS) · 📦 [GitHub](https://github.com/Necrite82/CraftPilot)
 
+### 🆕 New in 2.0
+A new window in the style of Blizzard's own frames: **four tabs at the bottom – Skilling, Goals, Basket and Recipes** – with the sub pages on top, next to your profession, a real skill bar, alts and the item search. The **Basket** is one shopping list for all your plans, goals and your own list: every item counts once, stock in bags, bank and alts is already taken off, and one click sends it all to Auctionator. Also in 2.0: the reagents of **221 recipes changed by Blizzard's December hotfixes**. Prefer the old sidebar? Settings > Window layout.
+
 ### 🌍 Languages
 English · German
 
@@ -12,7 +15,7 @@ Our Discord **Pilot Addons** has a bug forum for every addon – no GitHub accou
 
 ## ✨ Features
 
-### Leveling
+### Skilling – Now, Route, Details
 - **Cheapest path to the cap,** point by point, from your auction house prices – cheapest, reliable colours, orange and yellow only, or fastest.
 - **Recipes you still have to learn** from trainers and vendors are part of the plan, with the required skill and the one-time cost. Each step shows where to learn it, with a map.
 - **Now:** the next step and its action on top, with recipe icons, skill chance and cost per point.
@@ -24,14 +27,14 @@ Our Discord **Pilot Addons** has a bug forum for every addon – no GitHub accou
 - **Two professions together:** make intermediates with your second profession, like smelting your own bars.
 - **Cooking, First Aid and Fishing** from 1 to 300, with their trainers and books above 150.
 
-### Projects
+### Goals – projects, raid stock, camping
 - **Production projects:** skill goals and items in one flow – "Engineering to 225, then 20 bombs". Type in the amount you need.
 - **From GearPilot and HunterPilot:** a craftable gear goal or your ammo target becomes a project with one click. Sending it again updates the amount.
 - **Raid ammo:** Swiftfeather Arrow and Swiftstrike Shot compare buying the materials with the auction house price, and show which of your characters knows the recipe.
 - Projects reserve their materials and go into the Auctionator shopping list.
 
-### Shopping, trainers & alts
-- **Shopping list** for any skill range, split by bags, bank, alts and what to buy – with price limits and a one-click Auctionator list.
+### Basket, trainers & alts
+- **Basket:** one shopping list for every plan, goal and your own list, split by bags, bank, alts and what to buy. Turn sources on and off, then send it all to Auctionator in one click – or follow the shopping round.
 - **Trainers and vendors on a map,** with waypoints, rank and level requirements and the specialization quests.
 - **Vendor memory:** a recipe was sold out? CraftPilot sends you to a vendor who has it.
 - **Cheap now:** materials of your path that are clearly below their usual price today.
@@ -58,7 +61,7 @@ Our Discord **Pilot Addons** has a bug forum for every addon – no GitHub accou
 ## 🧭 Getting started
 1. Open CraftPilot with the **minimap button** or `/cpp`.
 2. Scan the auction house once with Auctionator.
-3. Pick a profession and follow **Now** – or open the profession window and let the companion guide you.
+3. Pick a profession and follow **Skilling > Now** – or open the profession window and let the companion guide you.
 
 ## ⌨️ Commands
 | Command | What it does |
@@ -99,6 +102,9 @@ Recipe data built from the WoW Forever client's tables, QuestieDB, CMaNGOS and [
 
 **Berufe am günstigsten skillen – und danach weiter nutzen.** CraftPilot plant jeden Skillpunkt mit deinen eigenen Auktionshauspreisen, bezieht noch zu lernende Rezepte mit ein, zeigt, wo du sie bekommst, erstellt die Einkaufsliste und sagt dir nach dem Skillen, was sich zu bauen lohnt.
 
+### 🆕 Neu in 2.0
+Ein neues Fenster im Stil der Blizzard-Fenster: **vier Reiter unten – Skillen, Ziele, Korb und Rezepte** – mit den Unterseiten oben, daneben Beruf, ein richtiger Skillbalken, Twinks und die Gegenstandssuche. Der **Korb** ist eine Einkaufsliste für alle Pläne, Ziele und deine eigene Liste: jeder Gegenstand zählt einmal, Vorrat in Taschen, Bank und bei Twinks ist schon abgezogen, und ein Klick schickt alles an Auctionator. Außerdem in 2.0: die Materialien von **221 Rezepten aus Blizzards Dezember-Hotfixes**. Lieber die alte Seitenleiste? Einstellungen > Fensteraufbau.
+
 ### 🌍 Sprachen
 Deutsch · Englisch
 
@@ -107,10 +113,10 @@ Auf unserem Discord **Pilot Addons** hat jedes Addon ein eigenes Fehler-Forum �
 
 ## ✨ Funktionen
 
-### Skillen
+### Skillen – Jetzt, Route, Details
 - **Günstigster Weg zum Maximum,** Punkt für Punkt nach deinen AH-Preisen – günstigst, verlässliche Farben, nur Orange und Gelb oder am schnellsten.
 - **Noch zu lernende Rezepte** von Lehrern und Händlern gehören zum Plan, mit nötigem Skill und einmaligen Kosten. Jeder Schritt zeigt, wo du das Rezept lernst, mit Karte.
-- **Jetzt skillen:** der nächste Schritt und seine Aktion oben, mit Rezept-Icons, Skillchance und Kosten pro Punkt.
+- **Jetzt:** der nächste Schritt und seine Aktion oben, mit Rezept-Icons, Skillchance und Kosten pro Punkt.
 - **Ehrliche Kosten:** was du jetzt kaufst und was der ganze Weg kostet. Verrechnet wird nur, was ein Händler sicher zahlt – mögliche AH-Verkäufe werden gezeigt, nie gezählt.
 - **Wege vergleichen:** wenigste Gold, wenigste Herstellungen oder wenigste Wege nebeneinander – ein Klick wählt.
 - **Begleiter am Berufsfenster:** was als Nächstes, wie viele, was fehlt – mit Herstellen-Knopf.
@@ -119,14 +125,14 @@ Auf unserem Discord **Pilot Addons** hat jedes Addon ein eigenes Fehler-Forum �
 - **Zwei Berufe zusammen:** Zwischenprodukte mit dem zweiten Beruf herstellen, etwa Barren selbst schmelzen.
 - **Kochen, Erste Hilfe und Angeln** von 1 bis 300, mit Lehrern und Büchern über 150.
 
-### Projekte
+### Ziele – Projekte, Raid-Vorrat, Camping
 - **Produktionsprojekte:** Skillziele und Gegenstände in einem Ablauf – „Ingenieurskunst auf 225, dann 20 Bomben“. Die Menge gibst du direkt ein.
 - **Aus GearPilot und HunterPilot:** ein herstellbares Ausrüstungsziel oder dein Munitionsziel wird per Klick zum Projekt. Erneutes Übergeben aktualisiert die Menge.
 - **Raid-Munition:** Swiftfeather Arrow und Swiftstrike Shot vergleichen Materialzukauf und AH-Preis und zeigen, welcher deiner Charaktere das Rezept kann.
 - Projekte reservieren ihr Material und landen in der Auctionator-Einkaufsliste.
 
-### Einkauf, Lehrer & Twinks
-- **Einkaufsliste** für jeden Skillbereich, getrennt nach Tasche, Bank, Twink und Zukauf – mit Preisgrenzen und Auctionator-Liste per Klick.
+### Korb, Lehrer & Twinks
+- **Korb:** eine Einkaufsliste für jeden Plan, jedes Ziel und deine eigene Liste, getrennt nach Tasche, Bank, Twink und Zukauf. Quellen ein- und ausschalten, dann alles per Klick an Auctionator – oder der Einkaufsrunde folgen.
 - **Lehrer und Händler auf der Karte,** mit Wegpunkten, Rang- und Stufenanforderungen und den Spezialisierungsquests.
 - **Händler-Gedächtnis:** Rezept ausverkauft? CraftPilot schickt dich zu einem Händler, der es hat.
 - **Jetzt günstig:** Materialien deines Wegs, die heute deutlich unter ihrem üblichen Preis liegen.
@@ -153,7 +159,7 @@ Auf unserem Discord **Pilot Addons** hat jedes Addon ein eigenes Fehler-Forum �
 ## 🧭 Loslegen
 1. CraftPilot über den **Minimap-Button** oder `/cpp` öffnen.
 2. Einmal das Auktionshaus mit Auctionator scannen.
-3. Beruf wählen und **Jetzt skillen** folgen – oder das Berufsfenster öffnen und den Begleiter führen lassen.
+3. Beruf wählen und **Skillen > Jetzt** folgen – oder das Berufsfenster öffnen und den Begleiter führen lassen.
 
 ## ⌨️ Befehle
 | Befehl | Was er macht |

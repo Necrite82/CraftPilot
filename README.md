@@ -29,6 +29,8 @@ Daraus entsteht eine klare Empfehlung: **was du jetzt herstellen, kaufen oder le
 
 ## Funktionen
 
+Seit 2.0 hat das Fenster vier Bereiche als Reiter unten: **Skillen** (Jetzt, Route, Details), **Ziele** (Projekte, Raid-Vorrat, Camping, Reihenfolge), **Korb** (eine Einkaufsliste für alles, ein Export an Auctionator) und **Rezepte** (Sammlung, Lehrer, Händler, Lerntour, Spezialisierung, Gold). Das klassische Layout mit Seitenleiste bleibt unter Einstellungen > Fensteraufbau wählbar.
+
 **Skillen**
 - Günstigster Weg nach AH-Preisen, wählbar: *günstigster Weg*, *sichere Farben bevorzugen*, *nur Orange und Gelb* oder *schnellster Weg*
 - Begleitfenster am Berufsfenster: Empfehlung, „noch N× bis zur nächsten Farbe“, **Herstellen-Knopf**, Sitzungsbilanz
@@ -93,7 +95,6 @@ Daraus entsteht eine klare Empfehlung: **was du jetzt herstellen, kaufen oder le
 | Auctionator | empfohlen: AH-Preise, Einkaufsrunde |
 | TradeSkillMaster / Auctioneer | optional: weitere Preisquellen – „Automatisch“ nimmt die mit dem neuesten Scan |
 | TomTom | optional: Wegpunkte mit Pfeil |
-| EllesmereUI | optional: passendes Design |
 
 ## Erste Schritte
 
@@ -102,7 +103,7 @@ Daraus entsteht eine klare Empfehlung: **was du jetzt herstellen, kaufen oder le
 3. Am Auktionshaus einmal mit Auctionator scannen.
 4. Der Empfehlung oben in „Jetzt“ folgen.
 
-Die Hilfe im Spiel öffnest du jederzeit über „Hilfe“ unten in der Seitenleiste oder `/cpp hilfe`.
+Die Hilfe im Spiel öffnest du jederzeit über das „?“ oben im Fenster oder `/cpp hilfe`.
 
 ## Befehle
 

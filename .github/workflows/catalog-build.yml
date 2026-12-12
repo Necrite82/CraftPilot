@@ -1,11 +1,11 @@
 name: Catalog build (own recipe catalog)
 
 # Builds CraftPilot's own recipe catalog and camp data (Data/Catalog) from the client tables on the `catalog-inputs`
-# branch, CMaNGOS classic-db, QuestieDB and AllTheThings, compares it with the catalog in dev and proposes the
-# changes as one pull request into dev (branch data/catalog). Nothing is merged automatically.
+# branch, CMaNGOS classic-db, QuestieDB and AllTheThings, compares it with the catalog in main and proposes the
+# changes as one pull request into main (branch data/catalog). Nothing is merged automatically.
 on:
   push:
-    branches: [dev]
+    branches: [main]
     paths:
       - tools/catalog/**
       - .github/workflows/catalog-build.yml
@@ -29,7 +29,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: dev
+          ref: main
           fetch-depth: 0
       - uses: actions/setup-python@v5
         with:
@@ -82,5 +82,5 @@ jobs:
           if gh pr view "$branch" --json state -q .state 2>/dev/null | grep -q OPEN; then
             gh pr edit "$branch" --body-file "$RUNNER_TEMP/body.md"
           else
-            gh pr create --head "$branch" --base dev --title "Eigener Katalog: Client-Build $build" --body-file "$RUNNER_TEMP/body.md"
+            gh pr create --head "$branch" --base main --title "Eigener Katalog: Client-Build $build" --body-file "$RUNNER_TEMP/body.md"
           fi

@@ -4,7 +4,7 @@ local L=CP.L
 -- The TOC is the only place to bump the version. The fallback is for the offline tests and must match it.
 local metadata=(C_AddOns and C_AddOns.GetAddOnMetadata) or GetAddOnMetadata
 local ok,tocVersion=pcall(function() return metadata and metadata(addonName,"Version") end)
-CP.version=ok and type(tocVersion)=="string" and tocVersion~="" and tocVersion or "1.7.1"
+CP.version=ok and type(tocVersion)=="string" and tocVersion~="" and tocVersion or "2.0.0"
 CP.releaseURL="https://github.com/Necrite82/CraftPilot/releases"
 CP.discordURL="https://discord.gg/DpsBkHtQS"
 local PREFIX="CraftPilotVer"
@@ -75,7 +75,7 @@ function CP:OpenCopyLink(caption,url)
     frame:SetSize(520,130);frame:SetPoint("CENTER");frame:SetFrameStrata("DIALOG")
     frame:EnableMouse(true);frame:SetClampedToScreen(true)
     frame:SetBackdrop({bgFile="Interface\\Buttons\\WHITE8X8",edgeFile="Interface\\Tooltips\\UI-Tooltip-Border",edgeSize=16})
-    frame:SetBackdropColor(.06,.08,.10,1)
+    frame:SetBackdropColor(CP:Warm(.06,.08,.10,1))
     local title=frame:CreateFontString(nil,"OVERLAY","GameFontNormal")
     title:SetPoint("TOPLEFT",20,-20);title:SetWidth(470);title:SetJustifyH("LEFT")
     local edit=CreateFrame("EditBox",nil,frame,"InputBoxTemplate")

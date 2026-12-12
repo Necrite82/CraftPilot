@@ -95,7 +95,7 @@ function CP:OpenDiagnosticReport()
     local frame=CreateFrame("Frame","CraftPilotProDiagnosticWindow",UIParent,"BackdropTemplate")
     frame:SetSize(650,590);frame:SetPoint("CENTER");frame:SetFrameStrata("DIALOG");frame:SetClampedToScreen(true)
     frame:SetBackdrop({bgFile="Interface\\Buttons\\WHITE8X8",edgeFile="Interface\\Buttons\\WHITE8X8",edgeSize=1})
-    frame:SetBackdropColor(.045,.06,.075,.99);frame:SetBackdropBorderColor(.75,.57,.25,1)
+    frame:SetBackdropColor(CP:Warm(.045,.06,.075,.99));frame:SetBackdropBorderColor(.75,.57,.25,1)
     local function label(y,text)
       local fs=frame:CreateFontString(nil,"OVERLAY","GameFontHighlight")
       fs:SetPoint("TOPLEFT",22,y);fs:SetWidth(600);fs:SetJustifyH("LEFT");fs:SetText(text);return fs
