@@ -4,8 +4,10 @@
 
 🇩🇪 Deutsche Beschreibung weiter unten · 💬 [Discord](https://discord.gg/DpsBkHtQS) · 📦 [GitHub](https://github.com/Necrite82/CraftPilot)
 
-### 🆕 New in 2.0
-A new window in the style of Blizzard's own frames: **four tabs at the bottom – Skilling, Goals, Basket and Recipes** – with the sub pages on top, next to your profession, a real skill bar, alts and the item search. The **Basket** is one shopping list for all your plans, goals and your own list: every item counts once, stock in bags, bank and alts is already taken off, and one click sends it all to Auctionator. Also in 2.0: the reagents of **221 recipes changed by Blizzard's December hotfixes**. Prefer the old sidebar? Settings > Window layout.
+### 🆕 New in 2.1 – Endgame
+A fifth tab **Endgame** with six pages: **epic recipes** with the whole material path, **craftable BiS items** for your class, **long cooldowns** of all your characters and your guild, **key materials**, your **guild** and the **wishlist**. Every material shows who makes it, its cooldown and how many you have; hover it for bags, bank and alts. The guild page lists every member with profession, specialization and skill – also members without CraftPilot.
+
+2.0 brought the new window with tabs, the Basket as one shopping list and the reagents of 221 recipes from Blizzard's December hotfixes.
 
 ### 🌍 Languages
 English · German
@@ -54,6 +56,10 @@ Our Discord **Pilot Addons** has a bug forum for every addon – no GitHub accou
 - **Watchlist** with auction alarm, and **keep or sell** right in the tooltip.
 
 ### Endgame – after 300
+- **Epic recipes:** every epic with its materials, which profession makes each one and how long its cooldown takes, where to learn the recipe, a map with every source and who in your guild can make it.
+- **Craftable BiS:** crafted items among the best three of their slot, pre-raid and with raid loot, for your class or all classes – ranks from GearPilot's data (WoWSims Forever).
+- **Long cooldowns** like Mooncloth and transmutes for all your characters and guild members with CraftPilot, plus the **key materials** of the epics and which profession needs which.
+- **Guild:** every member with profession, specialization and skill, filtered by profession and sorted by skill or name, with their recipe list and a "Who can make …?" search. CraftPilot asks the server in the background who knows which recipe (from skill 200, not from the trainer), so this works for members without CraftPilot too; members with it share their exact skill, cooldowns and full list.
 - **Profit per craft** for your recipes – with bought materials and with your own.
 - **Raid stock:** flasks, potions and food with target amounts – craft (also on alts) or buy.
 - **Camping:** campfires, camp features and their buffs by level, with a shared shopping list.
@@ -87,7 +93,7 @@ Our Discord **Pilot Addons** has a bug forum for every addon – no GitHub accou
 
 ## 🛡️ Fair play
 - **Never buys, learns or crafts on its own** – only when you click.
-- **Never writes in chat** and needs no internet: all data ships with the addon or comes from your game. The only exchange is a hidden version check with your group and guild.
+- **Never writes in chat** and needs no internet: all data ships with the addon or comes from your game. Over the hidden addon channel CraftPilot only checks versions with your group and guild and, in the guild, shares your professions, cooldowns and recipe list – everything, only cooldowns or nothing, as you choose on the guild page.
 - **Only Blizzard's addon interface** – no automation, nothing that bends the rules.
 
 ## 📚 Data & license
@@ -102,8 +108,10 @@ Recipe data built from the WoW Forever client's tables, QuestieDB, CMaNGOS and [
 
 **Berufe am günstigsten skillen – und danach weiter nutzen.** CraftPilot plant jeden Skillpunkt mit deinen eigenen Auktionshauspreisen, bezieht noch zu lernende Rezepte mit ein, zeigt, wo du sie bekommst, erstellt die Einkaufsliste und sagt dir nach dem Skillen, was sich zu bauen lohnt.
 
-### 🆕 Neu in 2.0
-Ein neues Fenster im Stil der Blizzard-Fenster: **vier Reiter unten – Skillen, Ziele, Korb und Rezepte** – mit den Unterseiten oben, daneben Beruf, ein richtiger Skillbalken, Twinks und die Gegenstandssuche. Der **Korb** ist eine Einkaufsliste für alle Pläne, Ziele und deine eigene Liste: jeder Gegenstand zählt einmal, Vorrat in Taschen, Bank und bei Twinks ist schon abgezogen, und ein Klick schickt alles an Auctionator. Außerdem in 2.0: die Materialien von **221 Rezepten aus Blizzards Dezember-Hotfixes**. Lieber die alte Seitenleiste? Einstellungen > Fensteraufbau.
+### 🆕 Neu in 2.1 – Endgame
+Ein fünfter Reiter **Endgame** mit sechs Seiten: **epische Rezepte** mit dem ganzen Materialweg, **herstellbare BiS-Teile** für deine Klasse, **lange Cooldowns** aller deiner Charaktere und deiner Gilde, **Schlüsselmaterialien**, deine **Gilde** und die **Wunschliste**. Jedes Material zeigt, wer es herstellt, die Abklingzeit und wie viel du hast; beim Drüberfahren Taschen, Bank und Twinks. Die Gildenseite zeigt alle Mitglieder mit Beruf, Spezialisierung und Skill – auch die ohne CraftPilot.
+
+2.0 brachte das neue Fenster mit Reitern, den Korb als eine Einkaufsliste und die Materialien von 221 Rezepten aus Blizzards Dezember-Hotfixes.
 
 ### 🌍 Sprachen
 Deutsch · Englisch
@@ -152,6 +160,10 @@ Auf unserem Discord **Pilot Addons** hat jedes Addon ein eigenes Fehler-Forum �
 - **Merkliste** mit AH-Alarm und **behalten oder verkaufen** direkt im Tooltip.
 
 ### Endgame – nach 300
+- **Epische Rezepte:** jedes Epic mit seinen Materialien, welcher Beruf sie herstellt und wie lange die Abklingzeit dauert, wo du das Rezept lernst, eine Karte mit allen Quellen und wer in deiner Gilde es herstellen kann.
+- **Herstellbare BiS-Teile:** hergestellte Teile unter den besten drei ihres Platzes, Pre-Raid und mit Raid-Beute, für deine Klasse oder alle Klassen – Ränge aus GearPilots Daten (WoWSims Forever).
+- **Lange Cooldowns** wie Mondstoff und Transmutationen für alle deine Charaktere und Gildenmitglieder mit CraftPilot, dazu die **Schlüsselmaterialien** der Epics und welcher Beruf welchen braucht.
+- **Gilde:** alle Mitglieder mit Beruf, Spezialisierung und Skill, filterbar nach Beruf und sortierbar nach Skill oder Name, mit ihrer Rezeptliste und der Suche „Wer kann …?“. CraftPilot fragt den Server im Hintergrund, wer welches Rezept kennt (ab Skill 200, nicht vom Lehrer) – das klappt auch bei Mitgliedern ohne CraftPilot; wer es hat, teilt genauen Skill, Cooldowns und die ganze Liste.
 - **Gewinn je Herstellung** für deine Rezepte – mit gekauften und mit eigenen Materialien.
 - **Raid-Vorrat:** Fläschchen, Tränke und Essen mit Zielmengen – herstellen (auch auf Twinks) oder kaufen.
 - **Camping:** Lagerfeuer, Lager-Ausbauten und ihre Buffs nach Stufe, mit gemeinsamer Einkaufsliste.
@@ -185,7 +197,7 @@ Auf unserem Discord **Pilot Addons** hat jedes Addon ein eigenes Fehler-Forum �
 
 ## 🛡️ Fair Play
 - **Kauft, lernt und stellt nie selbst her** – nur, wenn du klickst.
-- **Schreibt nie in den Chat** und braucht kein Internet: alle Daten kommen mit dem Addon oder aus deinem Spiel. Einziger Austausch ist ein unsichtbarer Versionsabgleich mit Gruppe und Gilde.
+- **Schreibt nie in den Chat** und braucht kein Internet: alle Daten kommen mit dem Addon oder aus deinem Spiel. Über den unsichtbaren Addon-Kanal gleicht CraftPilot nur Versionen mit Gruppe und Gilde ab und teilt in der Gilde deine Berufe, Cooldowns und Rezeptliste – alles, nur Cooldowns oder nichts, wie du es auf der Gildenseite wählst.
 - **Nur Blizzards Addon-Schnittstelle** – keine Automatisierung, nichts, was die Regeln biegt.
 
 ## 📚 Daten & Lizenz
