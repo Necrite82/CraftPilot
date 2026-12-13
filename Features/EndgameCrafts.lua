@@ -185,7 +185,7 @@ local function knownBy(self,key,id)
   end
   if #names>0 then return table.concat(names,", ") end
   if IsInGuild and IsInGuild() then
-    if self.GuildSupport and self:GuildSupport(key)==false then return "|cff808080"..L("unbekannt, der Server meldet es für diesen Beruf nicht").."|r" end
+    if self.GuildAskable and not self:GuildAskable(key,id) then return "|cff808080"..L("unbekannt, der Server meldet dieses Rezept nicht").."|r" end
     return answered and L("niemand in deiner Gilde") or L("frage die Gilde …")
   end
 end

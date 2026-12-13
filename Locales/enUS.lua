@@ -1,6 +1,8 @@
 -- Original CraftPilot interface translations.
 local _,CP=...
 CP.English = {
+  ["Unbekannt: der Server meldet dieses Rezept nicht"]="Unknown: the server does not report this recipe",
+  ["unbekannt, der Server meldet dieses Rezept nicht"]="unknown, the server does not report this recipe",
   ["Suche %d %%"]="Asking %d %%",
   ["Gerade läuft die Abfrage: %d %% (%d von %d Rezepten)."]="The guild is being asked right now: %d %% (%d of %d recipes).",
   ["Der Server beantwortet die Frage zurzeit nur für: %s. Für %s sieht CraftPilot Rezepte nur von Mitgliedern mit CraftPilot."]="The server currently answers only for: %s. For %s CraftPilot sees recipes only from members with CraftPilot.",
