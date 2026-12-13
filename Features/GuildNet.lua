@@ -94,6 +94,11 @@ end
 -- Answers are kept per guild in the account data: { [recipeID] = {at, members = { {name, class} }} }.
 local queue,pending,loose={},nil,{}
 local scanTotal,scanTicks=0,0
+-- Whether the server answers for a profession: true once an answer came, false after two questions in a row
+-- went unanswered (Forever answers for Alchemy only at the moment). Unanswered questions are not "nobody".
+local support,misses={},{}
+-- when a recipe was last asked; one without an answer is not asked again before the same wait as an answer
+local tried={}
 -- the guild page redraws now and then while the scan runs, so its progress stays current
 local function scanTick()
   scanTicks=scanTicks+1
@@ -103,21 +108,61 @@ local function answerTable()
   local store=CP:GuildStore()
   if not store then return loose end
   store.answers=type(store.answers)=="table" and store.answers or {}
+  -- 2.1.1: until then a question without an answer was kept as "nobody knows it"; those go and are asked again
+  if store.answersVersion~=2 then
+    for id,answer in pairs(store.answers) do
+      if type(answer)~="table" or not answer.members or #answer.members==0 then store.answers[id]=nil end
+    end
+    store.answersVersion=2
+  end
   return store.answers
 end
+
+-- the waiting questions of a profession the server does not answer for are dropped; they count as done
+local function dropProfession(key)
+  for i=#queue,1,-1 do
+    if queue[i].key==key then table.remove(queue,i) end
+  end
+end
+
+function CP:GuildSupport(key) return support[key] end
+local askNext
+-- One question at a time. A call while one is being sent only marks that another is due, so a timer that
+-- fires at once (or an answer inside the call) cannot nest the calls ever deeper.
+local running,again
 local function nextQuery()
-  if pending or #queue==0 then return end
-  local job=table.remove(queue,1)
-  local skillLine=D.professions[job.key] and D.professions[job.key].id
-  if not skillLine or not (C_GuildInfo and C_GuildInfo.QueryGuildMembersForRecipe) then return nextQuery() end
+  if running then again=true;return end
+  running=true
+  repeat
+    again=false
+    askNext()
+  until not again
+  running=false
+end
+
+function askNext()
+  if pending or not (C_GuildInfo and C_GuildInfo.QueryGuildMembersForRecipe) then return end
+  local job,skillLine
+  -- skip what cannot be asked (a loop: hundreds of skipped questions would overflow the stack)
+  while #queue>0 do
+    job=table.remove(queue,1)
+    skillLine=D.professions[job.key] and support[job.key]~=false and D.professions[job.key].id
+    if skillLine then break end
+    job=nil
+  end
+  if not job then return end
   pending=job
+  tried[job.id]=now()
   safe(C_GuildInfo.QueryGuildMembersForRecipe,skillLine,job.id)
-  -- The server does not answer when nobody knows the recipe: after a few seconds that counts as "nobody".
+  -- The server answers within a fraction of a second, also with "nobody" (an empty list). No answer at all
+  -- means it does not answer for this profession: the recipe stays unknown and is not stored.
   if C_Timer then C_Timer.After(NO_ANSWER,function()
     if pending==job then
       pending=nil
-      local answers=answerTable()
-      if not answers[job.id] or answers[job.id].at<job.asked then answers[job.id]={at=now(),members={}} end
+      if support[job.key]~=true then
+        misses[job.key]=(misses[job.key] or 0)+1
+        if misses[job.key]>=2 then support[job.key]=false;dropProfession(job.key);CP:MarkRenderStale() end
+      end
       if job.background then scanTick() else CP:MarkRenderStale() end
       nextQuery()
     end
@@ -134,7 +179,10 @@ end
 function CP:GuildAsk(key,id,background)
   if not IsInGuild or not safe(IsInGuild) then return end
   local known=answerTable()[id]
-  if known and now()-known.at<(background and SCAN_AGE or CACHE) then return end
+  local wait=background and SCAN_AGE or CACHE
+  if known and now()-known.at<wait then return end
+  if tried[id] and now()-tried[id]<wait then return end
+  if support[key]==false then return end
   if pending and pending.id==id then return end
   for i,job in ipairs(queue) do
     if job.id==id then
@@ -197,9 +245,28 @@ function CP:GuildScanProgress()
   return scanTotal-left,scanTotal
 end
 
+-- "45 %" of the scan, or nil when nothing runs
+function CP:GuildScanPercent()
+  local done,total=self:GuildScanProgress()
+  if total<=0 then return nil end
+  return math.floor(done/total*100),done,total
+end
+
+-- the professions the server does (not) answer for, in that order of names
+function CP:GuildSupportNames()
+  local yes,no={},{}
+  for _,key in ipairs(CP.EndgameProfessions or {}) do
+    local name=CP.EndgameProfessionName and CP.EndgameProfessionName(key) or key
+    if support[key]==true then yes[#yes+1]=name elseif support[key]==false then no[#no+1]=name end
+  end
+  return yes,no
+end
+
 function CP:GuildRecipeAnswer()
-  local _,recipeID,count=safe(GetGuildRecipeInfoPostQuery)
+  local skillLine,recipeID,count=safe(GetGuildRecipeInfoPostQuery)
   if type(recipeID)~="number" then return end
+  local key=type(skillLine)=="number" and professionKey(skillLine) or (pending and pending.id==recipeID and pending.key)
+  if key then support[key]=true;misses[key]=0 end
   local names={}
   for i=1,count or 0 do
     local display,full,class,online=safe(GetGuildRecipeMember,i)
@@ -581,7 +648,7 @@ end
 local function headerButtons(self)
   local share=self:GuildShare()
   local done,total=self:GuildScanProgress()
-  local scan=total>0 and string.format(L("Suche %d/%d"),done,total) or L("Gilde abfragen")
+  local scan=total>0 and string.format(L("Suche %d %%"),math.floor(done/total*100)) or L("Gilde abfragen")
   return {{label=L(SHARE_LABELS[share]),action=function() CP.db.ui.guildShare=SHARE_NEXT[share];CP:GuildBroadcast(true);CP:Render() end},
     {label=scan,action=function() CP:GuildScan(CP.EndgameProfessions);CP:Render() end}}
 end
@@ -668,7 +735,8 @@ function CP:GuildCards()
       if own and own.learned then table.insert(names,1,L("du")) end
       local color=(row.recipe.quality or 0)>=4 and "|cffa335ee" or (row.recipe.quality or 0)==3 and "|cff0070dd" or ""
       cards[#cards+1]={title=color..(row.recipe.makes and self:ItemName(row.recipe.makes) or row.recipe.name)..(color~="" and "|r" or ""),
-        detail=#names>0 and table.concat(names,", ") or (asked and L("Niemand in deiner Gilde") or L("Frage die Gilde …")),
+        detail=#names>0 and table.concat(names,", ") or (self:GuildSupport(row.key)==false and L("Unbekannt: der Server meldet es für diesen Beruf nicht")
+          or asked and L("Niemand in deiner Gilde") or L("Frage die Gilde …")),
         footer=(CP.EndgameProfessionName and CP.EndgameProfessionName(row.key) or row.key).."  ·  "..row.recipe.name,
         tooltipItem=row.recipe.makes,icon=D.professionIcons[row.key],showMarket=false}
     end
@@ -683,9 +751,14 @@ function CP:GuildCards()
   end
 
   if not ui.guildHelpHidden then
-    local done,total=self:GuildScanProgress()
-    local state=total>0 and string.format(L("Gerade läuft die Abfrage: %d von %d Rezepten."),done,total)
+    local percent,done,total=self:GuildScanPercent()
+    local state=percent and string.format(L("Gerade läuft die Abfrage: %d %% (%d von %d Rezepten)."),percent,done,total)
       or L("Die Abfrage ist aktuell; sie läuft wieder, wenn Antworten älter als eine Woche sind.")
+    local yes,no=self:GuildSupportNames()
+    if #no>0 then
+      state=state.."\n"..string.format(L("Der Server beantwortet die Frage zurzeit nur für: %s. Für %s sieht CraftPilot Rezepte nur von Mitgliedern mit CraftPilot."),
+        #yes>0 and table.concat(yes,", ") or L("keinen Beruf"),table.concat(no,", "))
+    end
     cards[#cards+1]={title=L("So entsteht die Gildenliste"),color="blue",showMarket=false,
       detail=L("Berufe und Online-Status kommen direkt aus der Gilde. Welche Rezepte jemand kann, fragt CraftPilot den Server Rezept für Rezept, etwa alle zwei Sekunden: die Rezepte ab Skill 200, die man nicht beim Lehrer lernt, und alle Spezialisierungs-Rezepte.")
         .."\n"..L("Das läuft im Hintergrund, auch bei geschlossenem Fenster, und startet kurz nach dem Einloggen. Die erste Runde dauert etwa eine halbe Stunde, danach gelten die Antworten eine Woche. Gespeichert werden nur Namen je Rezept, für die ganze Gilde etwa 50 KB.")
