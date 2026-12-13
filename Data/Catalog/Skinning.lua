@@ -9,7 +9,7 @@
 --   standing 5 Friendly .. 8 Exalted, otherCost = not for gold),
 --   drop (npcs = how many NPCs drop it, npcIDs; objects = containers), quest (quest).
 -- guess = nothing is known to teach it: assumed from trainers below yellow. forever = new in Forever.
--- makes/yield = product and count; mats = { [item] = count }; tools = tool kinds; cooldown = seconds.
+-- makes/yield = product and count; quality = product quality when rare (3) or epic (4); mats = { [item] = count }; tools = tool kinds; cooldown = seconds.
 -- item = the recipe item; rep = { faction, standing }; spec = specialization spell; trainers = the only trainers.
 -- vendorPrices = reagents vendors sell (copper per unit, by side); sell = what a vendor pays. Costs in copper.
 -- specs = specialization names; specGuides = the quests to a specialization (see tools/catalog/spec_guides.py).

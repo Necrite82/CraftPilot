@@ -9,7 +9,7 @@
 --   standing 5 Friendly .. 8 Exalted, otherCost = not for gold),
 --   drop (npcs = how many NPCs drop it, npcIDs; objects = containers), quest (quest).
 -- guess = nothing is known to teach it: assumed from trainers below yellow. forever = new in Forever.
--- makes/yield = product and count; mats = { [item] = count }; tools = tool kinds; cooldown = seconds.
+-- makes/yield = product and count; quality = product quality when rare (3) or epic (4); mats = { [item] = count }; tools = tool kinds; cooldown = seconds.
 -- item = the recipe item; rep = { faction, standing }; spec = specialization spell; trainers = the only trainers.
 -- vendorPrices = reagents vendors sell (copper per unit, by side); sell = what a vendor pays. Costs in copper.
 -- specs = specialization names; specGuides = the quests to a specialization (see tools/catalog/spec_guides.py).
@@ -212,7 +212,7 @@ CP.CatalogData.alchemy = {
     [17636] = { name = "Flask of Distilled Wisdom", mats = { [13463] = 20, [13467] = 6, [13468] = 1, [8925] = 1 }, makes = 13511, item = 13520, learn = 300, colors = { 300, 315, 322, 330 }, get = { { kind = "drop", npcs = 1, npcIDs = { 10813 } } } },
     [17637] = { name = "Flask of Supreme Power", mats = { [13463] = 20, [13465] = 6, [13468] = 1, [8925] = 1 }, makes = 13512, item = 13521, learn = 300, colors = { 300, 315, 322, 330 }, get = { { kind = "drop", npcs = 1, npcIDs = { 10508 } } } },
     [17638] = { name = "Flask of Chromatic Resistance", mats = { [13467] = 20, [13465] = 6, [13468] = 1, [8925] = 1 }, makes = 13513, item = 13522, learn = 300, colors = { 300, 315, 322, 330 }, get = { { kind = "drop", npcs = 1, npcIDs = { 10339 } } } },
-    [24266] = { name = "Gurubashi Mojo Madness", mats = { [12938] = 1, [19943] = 1, [12804] = 6, [13468] = 1 }, makes = 19931, yield = 3, unavailable = true, learn = 300, colors = { 300, 315, 322, 330 }, get = {} },
+    [24266] = { name = "Gurubashi Mojo Madness", mats = { [12938] = 1, [19943] = 1, [12804] = 6, [13468] = 1 }, makes = 19931, yield = 3, quality = 3, unavailable = true, learn = 300, colors = { 300, 315, 322, 330 }, get = {} },
     [1293559] = { name = "Flask of Natural Accuracy", mats = { [248822] = 1, [248821] = 12, [13464] = 9, [18256] = 1 }, makes = 274273, forever = true, unavailable = true, item = 274277, learn = 300, colors = { 300, 320, 325, 330 }, get = {} },
     [1293560] = { name = "Flask of Natural Aggression", mats = { [248822] = 1, [248821] = 18, [13465] = 6, [18256] = 1 }, makes = 274274, forever = true, unavailable = true, item = 274278, learn = 300, colors = { 300, 320, 325, 330 }, get = {} },
     [1293561] = { name = "Flask of Natural Precision", mats = { [248822] = 1, [248823] = 12, [13463] = 9, [18256] = 1 }, makes = 274275, forever = true, unavailable = true, item = 274279, learn = 300, colors = { 300, 320, 325, 330 }, get = {} },

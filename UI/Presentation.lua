@@ -421,6 +421,105 @@ function CP:LayoutRecipeCard(b,key,entry,width)
   b:SetHeight(h);if b.craftStripe then b.craftStripe:SetHeight(h-12) end
   return h
 end
+-- 2.1: the materials of a card as small tiles: icon, amount and name, where it comes from and how many you
+-- have. Hovering a tile shows the item with your stock in bags, bank and on twinks.
+local function itemIcon(id)
+  if C_Item and type(C_Item.GetItemIconByID)=="function" then
+    local ok,icon=pcall(C_Item.GetItemIconByID,id)
+    if ok and icon then return icon end
+  end
+  return "Interface\\Icons\\INV_Misc_QuestionMark"
+end
+
+local function reagentTooltip(tile)
+  local mat=tile.reagent
+  if not (mat and GameTooltip) then return end
+  GameTooltip:SetOwner(tile,"ANCHOR_RIGHT")
+  if type(GameTooltip.SetItemByID)=="function" then pcall(GameTooltip.SetItemByID,GameTooltip,mat.item) else GameTooltip:SetText(CP:ItemName(mat.item)) end
+  GameTooltip:AddLine(" ")
+  local bags=CP:RawItemCount(mat.item,false)
+  local bank,_,known=CP:BankCount(mat.item)
+  local alts=CP.AltReachable and CP:AltReachable(mat.item) or 0
+  local have=bags+bank+alts
+  GameTooltip:AddDoubleLine(L("Benötigt"),tostring(mat.count),.8,.8,.8,1,1,1)
+  GameTooltip:AddDoubleLine(L("In den Taschen"),tostring(bags),.8,.8,.8,1,1,1)
+  GameTooltip:AddDoubleLine(L("Auf der Bank"),known and tostring(bank) or "?",.8,.8,.8,1,1,1)
+  if alts>0 then GameTooltip:AddDoubleLine(L("Bei Twinks"),tostring(alts),.8,.8,.8,1,1,1) end
+  if have>=mat.count then GameTooltip:AddLine(L("Genug vorhanden"),.37,.88,.54)
+  else GameTooltip:AddLine(string.format(L("Es fehlen %d"),mat.count-have),1,.65,.3) end
+  if mat.note then GameTooltip:AddLine(L("Herstellung: ")..mat.note,.9,.75,.4,true) end
+  GameTooltip:Show()
+end
+
+-- 2.1: a small aligned table inside a card: { {left, middle, right} }, e.g. class, talent trees, slot and rank.
+function CP:InfoRows(b,rows,x,y,width)
+  b.infoRows=rawget(b,"infoRows") or {}
+  for _,r in ipairs(b.infoRows) do r.left:Hide();r.middle:Hide();r.right:Hide();r.line:Hide() end
+  if not rows or #rows==0 then return 0 end
+  -- narrow cards (the guild board's two columns) give the middle column more room
+  local leftW=width<450 and 95 or 110
+  local rightW=width<450 and 60 or math.min(230,math.floor(width*.36))
+  local h=0
+  for i,row in ipairs(rows) do
+    local r=b.infoRows[i]
+    if not r then
+      r={left=self:DisplayLabel(b,"GameFontHighlightSmall",0,0,leftW,""),middle=self:DisplayLabel(b,"GameFontHighlightSmall",0,0,100,""),
+        right=self:DisplayLabel(b,"GameFontHighlightSmall",0,0,rightW,"","RIGHT"),line=b:CreateTexture(nil,"ARTWORK")}
+      r.line:SetHeight(1)
+      b.infoRows[i]=r
+    end
+    r.line:SetColorTexture(CP:Warm(.20,.22,.26,1))
+    r.line:ClearAllPoints();r.line:SetPoint("TOPLEFT",b,"TOPLEFT",x,-(y+h));r.line:SetWidth(width);r.line:SetShown(i>1)
+    r.left:ClearAllPoints();r.left:SetPoint("TOPLEFT",b,"TOPLEFT",x+4,-(y+h+4));r.left:SetWidth(leftW-8);r.left:SetText(row[1] or "")
+    r.middle:ClearAllPoints();r.middle:SetPoint("TOPLEFT",b,"TOPLEFT",x+leftW,-(y+h+4));r.middle:SetWidth(width-leftW-rightW-8);r.middle:SetText(row[2] or "")
+    r.right:ClearAllPoints();r.right:SetPoint("TOPRIGHT",b,"TOPLEFT",x+width-4,-(y+h+4));r.right:SetWidth(rightW);r.right:SetText(row[3] or "")
+    r.left:Show();r.middle:Show();r.right:Show()
+    h=h+math.max(18,height(r.middle,12)+8)
+  end
+  return h
+end
+
+function CP:ReagentGrid(b,list,x,y,width)
+  b.reagentTiles=rawget(b,"reagentTiles") or {}
+  for _,t in ipairs(b.reagentTiles) do t:Hide() end
+  if not list or #list==0 then return 0 end
+  local cols=width>=640 and 3 or 2
+  local gap=6
+  local tileW=math.floor((width-(cols-1)*gap)/cols)
+  local tileH=36
+  for i,mat in ipairs(list) do
+    local t=b.reagentTiles[i]
+    if not t then
+      t=CreateFrame("Button",nil,b,"BackdropTemplate")
+      CP:Round(t,true)
+      t.icon=t:CreateTexture(nil,"ARTWORK");t.icon:SetSize(26,26);t.icon:SetPoint("LEFT",t,"LEFT",5,0)
+      t.name=self:DisplayLabel(t,"GameFontHighlightSmall",37,5,tileW-90,"");t.name:SetWordWrap(false)
+      t.note=self:DisplayLabel(t,"GameFontDisableSmall",37,20,tileW-44,"");t.note:SetWordWrap(false)
+      t.have=self:DisplayLabel(t,"GameFontHighlightSmall",0,5,50,"","RIGHT")
+      t:SetHighlightTexture("Interface\\Buttons\\WHITE8X8")
+      local h=t:GetHighlightTexture();if h then h:SetVertexColor(1,1,1,.06) end
+      t:SetScript("OnEnter",reagentTooltip)
+      t:SetScript("OnLeave",function() if GameTooltip then GameTooltip:Hide() end end)
+      b.reagentTiles[i]=t
+    end
+    t.reagent=mat
+    if type(t.SetBackdropColor)=="function" then t:SetBackdropColor(CP:Warm(.09,.10,.12,1));t:SetBackdropBorderColor(CP:Warm(.20,.22,.26,1)) end
+    local col=(i-1)%cols
+    local row=math.floor((i-1)/cols)
+    t:ClearAllPoints();t:SetPoint("TOPLEFT",b,"TOPLEFT",x+col*(tileW+gap),-(y+row*(tileH+gap)))
+    t:SetSize(tileW,tileH)
+    t.icon:SetTexture(itemIcon(mat.item))
+    t.name:SetWidth(tileW-92);t.note:SetWidth(tileW-44)
+    t.name:SetText("|cffffd200"..mat.count.."×|r "..self:ItemName(mat.item))
+    t.note:SetText(mat.note or L("Händler, Drop oder Sammeln"))
+    local have=self:ItemCount(mat.item)
+    t.have:ClearAllPoints();t.have:SetPoint("TOPRIGHT",t,"TOPRIGHT",-6,-5)
+    t.have:SetText((have>=mat.count and "|cff5fe08a" or "|cffffa54d")..math.min(have,9999).."/"..mat.count.."|r")
+    t:Show()
+  end
+  return math.ceil(#list/cols)*(tileH+gap)
+end
+
 function CP:LayoutVisualCard(b,entry,width)
   b:SetScript("OnEnter",nil)
   b:SetScript("OnLeave",function() if GameTooltip then GameTooltip:Hide() end end)
@@ -442,7 +541,11 @@ function CP:LayoutVisualCard(b,entry,width)
   b.marketLabel:Hide()
   local y=math.max(30,10+height(b.titleLabel,16))
   b.detailLabel:ClearAllPoints();b.detailLabel:SetPoint("TOPLEFT",b,"TOPLEFT",55,-y);b.detailLabel:SetWidth(width-70)
-  y=y+height(b.detailLabel,16)+10
+  if (entry.reagents or entry.infoRows) and not entry.detail then b.detailLabel:Hide() else y=y+height(b.detailLabel,16)+10 end
+  local info=self:InfoRows(b,entry.infoRows,55,y,width-70)
+  if info>0 then y=y+info+8 end
+  local tiles=self:ReagentGrid(b,entry.reagents,55,y,width-70)
+  if tiles>0 then y=y+tiles+6 end
   if entry.bars then
     -- 0.2.3: value bars. A bar grows from the middle (zero) to the right for a gain and to the left for a
     -- loss; fromLeft bars grow from the left edge (a plain amount such as the sale price).

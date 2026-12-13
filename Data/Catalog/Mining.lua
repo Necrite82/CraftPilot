@@ -9,7 +9,7 @@
 --   standing 5 Friendly .. 8 Exalted, otherCost = not for gold),
 --   drop (npcs = how many NPCs drop it, npcIDs; objects = containers), quest (quest).
 -- guess = nothing is known to teach it: assumed from trainers below yellow. forever = new in Forever.
--- makes/yield = product and count; mats = { [item] = count }; tools = tool kinds; cooldown = seconds.
+-- makes/yield = product and count; quality = product quality when rare (3) or epic (4); mats = { [item] = count }; tools = tool kinds; cooldown = seconds.
 -- item = the recipe item; rep = { faction, standing }; spec = specialization spell; trainers = the only trainers.
 -- vendorPrices = reagents vendors sell (copper per unit, by side); sell = what a vendor pays. Costs in copper.
 -- specs = specialization names; specGuides = the quests to a specialization (see tools/catalog/spec_guides.py).
@@ -44,7 +44,7 @@ CP.CatalogData.mining = {
     [16153] = { name = "Smelt Thorium", mats = { [10620] = 1 }, makes = 12359, learn = 250, colors = { 250, 250, 250, 250 }, get = { { kind = "trainer", cost = 18000 } } },
     [1249637] = { name = "Smelt Azerothium", mats = { [249426] = 2, [3857] = 1 }, makes = 249726, forever = true, learn = 275, colors = { 275, 275, 275, 275 }, get = { { kind = "trainer", costGuess = true, cost = 18000 } } },
     [1306126] = { name = "Smelt Heavy Thorium", mats = { [248815] = 1 }, makes = 251291, forever = true, learn = 285, colors = { 285, 300, 307, 315 }, get = { { kind = "trainer", costGuess = true, cost = 2250 } } },
-    [22967] = { name = "Smelt Elementium", mats = { [18562] = 1, [12360] = 10, [17010] = 1, [18567] = 3 }, makes = 17771, unavailable = true, learn = 295, colors = { 295, 310, 315, 320 }, get = {} },
+    [22967] = { name = "Smelt Elementium", mats = { [18562] = 1, [12360] = 10, [17010] = 1, [18567] = 3 }, makes = 17771, quality = 5, unavailable = true, learn = 295, colors = { 295, 310, 315, 320 }, get = {} },
     [1263071] = { name = "Molten Foundry", mats = { [12359] = 5, [12365] = 2, [6037] = 1 }, makes = 279952, forever = true, item = 273122, learn = 300, colors = { 300, 300, 300, 300 }, get = { { kind = "drop", npcs = 1, npcIDs = { 9156 } } } },
   },
   npcs = {
