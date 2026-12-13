@@ -75,6 +75,12 @@ function CP:RecipeSources(key,id)
       end
     elseif source.kind=="quest" then
       local text=L("Quest: ")..(source.questName or ("#"..tostring(source.quest)))
+      local chain=self.QuestieQuestChain and self:QuestieQuestChain(source.quest) or {}
+      if #chain>0 then
+        local names={}
+        for _,q in ipairs(chain) do names[#names+1]=q.name end
+        text=text.." · "..string.format(L("Questreihe, davor: %s"),table.concat(names," > "))
+      end
       if source.relearnAbove and source.npcName then
         text=text.." · "..string.format(L("Bereits abgeschlossen? Bei %s mit Schneiderei über %d nachlernen."),source.npcName,source.relearnAbove)
       end

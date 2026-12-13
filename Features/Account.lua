@@ -15,6 +15,8 @@ local function now() return type(time)=="function" and time() or 0 end
 -- Recipes with a cooldown (Mooncloth, transmutes, ...) come from the catalog; the remaining time from the client
 -- whenever the profession window is read. Stored per character in the account database.
 function CP:SnapshotCooldowns(key)
+  -- 2.1: guild members with CraftPilot get the new times (at most once a minute)
+  if self.GuildBroadcast and C_Timer then C_Timer.After(2,function() CP:GuildBroadcast(false) end) end
   local entry=self.CurrentCharacter and self:CurrentCharacter()
   local catalog=self:RecipeVendorCatalog(key)
   local T=C_TradeSkillUI

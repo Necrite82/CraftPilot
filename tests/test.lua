@@ -1117,6 +1117,7 @@ assert(loadfile("tests/features_020.lua"))(CP,createdFrames)
 assert(loadfile("tests/features_021.lua"))(CP,createdFrames)
 assert(loadfile("tests/features_022.lua"))(CP,createdFrames)
 assert(loadfile("tests/design_20.lua"))(CP,createdFrames)
+assert(loadfile("tests/endgame_21.lua"))(CP,createdFrames)
 
 -- Version gossip is bounded, sanitized and does not confuse lexical version ordering.
 assert(CP:IsNewerVersion("0.19.1-alpha","0.11.9-alpha"))

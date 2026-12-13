@@ -52,6 +52,10 @@ CraftPilot liest den aktuellen Skill, erlernte Rezepte, Reagenzien und Skillfarb
 
 Wenn die Schnittstelle keine vollständigen aktuellen Daten liefert, kennzeichnet CraftPilot Annahmen statt unverifizierte Tatsachen zu behaupten. Trainerstandorte sind Reisehilfen; ihr Angebot wird nicht live überprüft.
 
+## Herstellbare BiS-Teile
+
+`Data/BiSCrafts.lua` übernimmt aus GearPilots Rangliste (`GearPilotPro/Data/BiSRanks.lua`, berechnet aus den Daten von [WoWSims Forever](https://github.com/wowsims/forever), MIT) alle Teile, die ein Rezept des Katalogs herstellt: Talentbaum, Platz und die Ränge Pre-Raid und Raid. Neu erzeugen mit `python tools/bis/bis_crafts.py <Pfad zu BiSRanks.lua>`.
+
 ## Preise
 
 Auctionator wird ausschließlich über seine dokumentierte **externe API v1** angesprochen:

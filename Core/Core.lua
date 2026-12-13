@@ -150,7 +150,20 @@ function CP:ItemName(itemID)
   local name
   if C_Item then name = safe(C_Item.GetItemNameByID,itemID) end
   if not name then name = safe(GetItemInfo,itemID) end
-  return type(name) == "string" and name or ("Item #" .. tostring(itemID))
+  if type(name) == "string" then return name end
+  -- Not in the client's cache yet: ask for it (the window redraws once it arrives) and use the catalog's name.
+  if C_Item and type(C_Item.RequestLoadItemDataByID) == "function" then
+    self.marketRequested = self.marketRequested or {}
+    if not self.marketRequested[itemID] then
+      self.marketRequested[itemID] = true
+      safe(C_Item.RequestLoadItemDataByID,itemID)
+    end
+  end
+  for _,data in pairs(self.CatalogData or {}) do
+    local known = type(data) == "table" and type(data.items) == "table" and data.items[itemID]
+    if type(known) == "string" then return known end
+  end
+  return "Item #" .. tostring(itemID)
 end
 
 function CP:Price(itemID)

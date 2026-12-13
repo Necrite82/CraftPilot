@@ -66,6 +66,9 @@ Seit 2.0 hat das Fenster vier Bereiche als Reiter unten: **Skillen** (Jetzt, Rou
 - **Rezept-Wunschliste** mit Quellen (Lehrer, Händler, Favor, Quest, Bosse aus QuestieDB); Bosse zeigen dein Wunschrezept im Tooltip
 - **Raid-Vorrat**: Tränke, Fläschchen und Essen mit Zielmenge, Herstellen oder AH-Kauf im Vergleich, Reservierung und Einkaufsliste für Auctionator
 - **AH-Alarm** nach dem Scan: Wunschrezepte im AH und günstiger Raid-Vorrat
+- **Epische Rezepte** mit Materialweg: welcher Beruf welches Material herstellt, Abklingzeiten, Lernquelle und wer es in der Gilde kann
+- **Lange Cooldowns** (Mondstoff, Transmutationen) für alle Charaktere und die Gilde, **Schlüsselmaterialien** und das **Berufe-Netz**
+- **Gilde**: Berufe aller Mitglieder, „Wer kann …?“ über den Server auch ohne CraftPilot; mit CraftPilot zusätzlich Skill, Cooldowns und ganze Rezeptlisten (Teilen: alles, nur Cooldowns oder aus)
 
 **Gegenstände**
 - Jeder Gegenstand mit allen Rezepten, in denen er Zutat ist, und wer ihn herstellt – Rezeptkette, Preis, Vorrat, Drops; fehlende Rezepte deines Berufs mit Wegpunkt

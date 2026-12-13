@@ -41,6 +41,25 @@ function CP:QuestieItemVendors(item)
   local vendors=call(lib.Item.Get,item,"vendors")
   return type(vendors)=="table" and vendors or {}
 end
+-- 2.1: the quests before a quest, oldest first, each {id, name}; empty without QuestieDB.
+function CP:QuestieQuestChain(quest)
+  local lib=self:QuestieProvider()
+  if not lib or type(lib.Quest)~="table" or type(lib.Quest.Get)~="function" or type(quest)~="number" then return {} end
+  local chain,seen={},{[quest]=true}
+  local current=quest
+  for _=1,12 do
+    local before=call(lib.Quest.Get,current,"preQuestSingle")
+    if type(before)~="table" or not before[1] then before=call(lib.Quest.Get,current,"preQuestGroup") end
+    local id=type(before)=="table" and before[1]
+    if type(id)~="number" or seen[id] then break end
+    seen[id]=true
+    local name=call(lib.Quest.Get,id,"name")
+    table.insert(chain,1,{id=id,name=type(name)=="string" and name or ("#"..id)})
+    current=id
+  end
+  return chain
+end
+
 -- NPCs that drop an item (0.2.1, recipe sources): {id, name}; the zone comes from QuestieNpcZone.
 function CP:QuestieItemDrops(item)
   local lib=self:QuestieProvider()

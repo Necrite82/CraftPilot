@@ -431,6 +431,9 @@ U.areas={
   {key="basket",label=L("Korb"),pages={{"list",L("Einkaufen")},{"leftovers",L("Verwerten")}}},
   {key="book",label=L("Rezepte"),pages={{"collection",L("Sammlung")},{"trainers",L("Lehrer")},{"merchants",L("Händler")},
     {"tour",L("Lerntour")},{"spec",L("Spezialisierung")},{"gold",L("Gold")}}},
+  -- 2.1: what the professions are for at level 60, and who in the guild makes what.
+  {key="endgame",label=L("Endgame"),pages={{"epics",L("Epische Rezepte")},{"bis",L("BiS")},{"cooldowns",L("Cooldowns")},
+    {"keymats",L("Materialien")},{"guild",L("Gilde")},{"wishlist",L("Wunschliste")}}},
 }
 U.areaByKey={}
 for _,area in ipairs(U.areas) do U.areaByKey[area.key]=area end
@@ -1119,6 +1122,8 @@ local function setVisualCards(entries)
     -- Parts a card drew for an earlier page (value bars, metric panels, tables) go before it is reused.
     for _,row in ipairs(rawget(b,"barRows") or {}) do for _,part in pairs(row) do part:Hide() end end
     for _,p in ipairs(rawget(b,"metricPanels") or {}) do p:Hide() end
+    for _,t in ipairs(rawget(b,"reagentTiles") or {}) do t:Hide() end
+    for _,r in ipairs(rawget(b,"infoRows") or {}) do r.left:Hide();r.middle:Hide();r.right:Hide();r.line:Hide() end
     if rawget(b,"dataTable") then b.dataTable:Hide() end
     CP:CardControls(b,{},0,0)
     if rawget(b,"settingCheck") then b.settingCheck:Hide() end
@@ -2205,6 +2210,7 @@ local function renderAreaChrome(self,tab,inner)
   local area=tab=="area" and (self.db.ui.area or "skill") or nil
   local page=area and self:AreaPage(area)
   U.recipeToolbar:SetShown(area=="book" and page=="collection")
+  if self.ShowGuildSearch then self:ShowGuildSearch(false) end
   -- The item search belongs to the areas and the item pages, not to settings, help or the alts.
   U.itemSearch:SetShown((area~=nil and area~="book") or tab=="items")
   if not (type(U.itemSearch.HasFocus)=="function" and U.itemSearch:HasFocus()) then U.itemSearch:SetText(self.db.ui.itemQuery or "") end
@@ -2793,6 +2799,24 @@ function CP:RenderArea(key,prof,record,inner)
   elseif area=="basket" then
     showContent(106)
     setVisualCards(page=="leftovers" and self:LeftoverCards(key) or self:BasketCards())
+  elseif area=="endgame" then
+    if page=="guild" and self.ShowGuildSearch then
+      self:ShowGuildSearch(true)
+      showContent(140)
+      setVisualCards(self:GuildCards())
+      return
+    end
+    showContent(106)
+    local cards
+    if page=="keymats" then
+      -- key materials, then which profession needs which
+      cards=self:EndgameKeyMaterialCards()
+      for _,c in ipairs(self:EndgameNetworkCards()) do cards[#cards+1]=c end
+    else
+      cards=page=="cooldowns" and self:EndgameCooldownCards() or page=="bis" and self:EndgameBiSCards()
+        or page=="wishlist" and self:EndgameWishlistCards() or self:EndgameEpicCards()
+    end
+    setVisualCards(cards)
   else
     if page=="collection" then renderCollection(self,key);return end
     if page=="gold" then
