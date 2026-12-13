@@ -60,6 +60,7 @@ Our Discord **Pilot Addons** has a bug forum for every addon – no GitHub accou
 - **Craftable BiS:** crafted items among the best three of their slot, pre-raid and with raid loot, for your class or all classes – ranks from GearPilot's data (WoWSims Forever).
 - **Long cooldowns** like Mooncloth and transmutes for all your characters and guild members with CraftPilot, plus the **key materials** of the epics and which profession needs which.
 - **Guild:** every member with profession, specialization and skill, filtered by profession and sorted by skill or name, with their recipe list and a "Who can make …?" search. CraftPilot asks the server in the background who knows which recipe (from skill 200, not from the trainer), so this works for members without CraftPilot too; members with it share their exact skill, cooldowns and full list.
+  - *Note:* the WoW Forever server currently answers "Who can make …?" for Alchemy only. For the other professions CraftPilot shows the recipes of members who use CraftPilot, and picks the rest up by itself once the server reports them.
 - **Profit per craft** for your recipes – with bought materials and with your own.
 - **Raid stock:** flasks, potions and food with target amounts – craft (also on alts) or buy.
 - **Camping:** campfires, camp features and their buffs by level, with a shared shopping list.
@@ -164,6 +165,7 @@ Auf unserem Discord **Pilot Addons** hat jedes Addon ein eigenes Fehler-Forum �
 - **Herstellbare BiS-Teile:** hergestellte Teile unter den besten drei ihres Platzes, Pre-Raid und mit Raid-Beute, für deine Klasse oder alle Klassen – Ränge aus GearPilots Daten (WoWSims Forever).
 - **Lange Cooldowns** wie Mondstoff und Transmutationen für alle deine Charaktere und Gildenmitglieder mit CraftPilot, dazu die **Schlüsselmaterialien** der Epics und welcher Beruf welchen braucht.
 - **Gilde:** alle Mitglieder mit Beruf, Spezialisierung und Skill, filterbar nach Beruf und sortierbar nach Skill oder Name, mit ihrer Rezeptliste und der Suche „Wer kann …?“. CraftPilot fragt den Server im Hintergrund, wer welches Rezept kennt (ab Skill 200, nicht vom Lehrer) – das klappt auch bei Mitgliedern ohne CraftPilot; wer es hat, teilt genauen Skill, Cooldowns und die ganze Liste.
+  - *Hinweis:* Der Server von WoW Forever beantwortet „Wer kann …?“ zurzeit nur für Alchemie. Für die anderen Berufe zeigt CraftPilot Rezepte von Mitgliedern mit CraftPilot, und schaltet die übrigen von selbst frei, sobald der Server sie meldet.
 - **Gewinn je Herstellung** für deine Rezepte – mit gekauften und mit eigenen Materialien.
 - **Raid-Vorrat:** Fläschchen, Tränke und Essen mit Zielmengen – herstellen (auch auf Twinks) oder kaufen.
 - **Camping:** Lagerfeuer, Lager-Ausbauten und ihre Buffs nach Stufe, mit gemeinsamer Einkaufsliste.

@@ -1,6 +1,12 @@
 -- Original CraftPilot interface translations.
 local _,CP=...
 CP.English = {
+  ["Suche %d %%"]="Asking %d %%",
+  ["Gerade läuft die Abfrage: %d %% (%d von %d Rezepten)."]="The guild is being asked right now: %d %% (%d of %d recipes).",
+  ["Der Server beantwortet die Frage zurzeit nur für: %s. Für %s sieht CraftPilot Rezepte nur von Mitgliedern mit CraftPilot."]="The server currently answers only for: %s. For %s CraftPilot sees recipes only from members with CraftPilot.",
+  ["keinen Beruf"]="no profession",
+  ["unbekannt, der Server meldet es für diesen Beruf nicht"]="unknown, the server does not report it for this profession",
+  ["Unbekannt: der Server meldet es für diesen Beruf nicht"]="Unknown: the server does not report it for this profession",
   ["Gerade läuft die Abfrage: %d von %d Rezepten."]="The guild is being asked right now: %d of %d recipes.",
   ["Die Abfrage ist aktuell; sie läuft wieder, wenn Antworten älter als eine Woche sind."]="The answers are up to date; asking runs again once they are older than a week.",
   ["So entsteht die Gildenliste"]="How the guild list comes about",
