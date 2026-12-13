@@ -141,6 +141,9 @@ GetGuildRecipeInfoPostQuery=function() return 197,18560,1 end
 GetGuildRecipeMember=function() return "Liora","Liora","PRIEST",false end
 CP:GuildAsk("tailoring",18560)
 CP:GuildRecipeAnswer()
+-- and the server answers for Alchemy (nobody knows Arcanite here)
+GetGuildRecipeInfoPostQuery=function() return 171,17187,0 end
+CP:GuildRecipeAnswer()
 GetGuildRecipeInfoPostQuery,GetGuildRecipeMember=savedPost,savedMember
 local liora=CP:GuildMemberProfessions("Liora",{tailoring=true})
 assert(liora.tailoring.recipes[18560] and liora.tailoring.estimated and liora.tailoring.skill==230,"Without CraftPilot: recipes and a lower bound for the skill")
@@ -169,22 +172,20 @@ CP.db.ui.guildSort=nil
 CP.db.ui.guildFilter="tailoring"
 names=boardNames(CP:GuildCards())
 assert(#names==1 and names[1]:find("Liora",1,true),"Only tailors")
--- opening the board started the background scan of every crafting profession
-local tailoring={}
-for _,q in ipairs(asked) do if q[1]==197 then tailoring[q[2]]=true end end
--- Mooncloth (18560) is answered already and not asked again
-for _,id in ipairs(CP:GuildScanRecipes("tailoring")) do assert(tailoring[id] or id==18560,"The background scan asks every recipe worth knowing") end
-
--- 2.1.1: a profession the server does not answer for is not "nobody": after two silent questions it is skipped
-assert(CP:GuildSupport("tailoring")==true,"Tailoring answered (Liora)")
-assert(CP:GuildSupport("leatherworking")==false,"No answer for leatherworking in this test")
-local before=#asked
-CP:GuildAsk("leatherworking",19084)
-assert(#asked==before,"Skipped professions are not asked")
+-- 2.1.2: only recipes with a bit in the guild's recipe masks (guild = true in the catalog) can be asked;
+-- in WoW Forever those are the older Alchemy recipes. The background scan asks every one of them.
+local alchemy={}
+for _,q in ipairs(asked) do if q[1]==171 then alchemy[q[2]]=true end end
+local scanAlchemy=CP:GuildScanRecipes("alchemy")
+assert(#scanAlchemy>=20,"Alchemy recipes worth knowing that the server can answer")
+for _,id in ipairs(scanAlchemy) do assert(alchemy[id] or id==17187,"The background scan asks every one of them (Arcanite is answered already)") end
+assert(#CP:GuildScanRecipes("tailoring")==0,"Tailoring recipes have no bit and are not asked")
+for _,q in ipairs(asked) do assert(q[1]==171,"Nothing without a bit is ever asked") end
+assert(CP:GuildAskable("alchemy",17187) and not CP:GuildAskable("leatherworking",19084))
 local crafters,answered=CP:GuildCrafters("leatherworking",19084)
-assert(#crafters==0 and not answered,"and their recipes stay unknown, not \"nobody\"")
+assert(#crafters==0 and not answered,"Recipes without a bit stay unknown, not \"nobody\"")
 local yes,no=CP:GuildSupportNames()
-assert(#yes>=1 and #no>=1)
+assert(#yes==1 and yes[1]=="Alchemie" and #no>=5,"The board names the professions the server answers for")
 local percent=CP:GuildScanPercent()
 assert(percent==nil or (percent>=0 and percent<=100))
 CP.db.ui.guildFilter=nil
@@ -206,9 +207,7 @@ CP.db.ui.guildMember=nil
 -- "Who can make it?" asks the server too, for members without CraftPilot
 CP.db.ui.guildQuery="Lionheart"
 local found=CP:GuildCards()
-local askedSmith
-for _,q in ipairs(asked) do if q[1]==164 then askedSmith=true end end
-assert(askedSmith,"The server is asked with the profession's skill line")
+for _,q in ipairs(asked) do assert(q[1]~=164,"Blacksmithing recipes are not asked: the server cannot answer them") end
 local hit
 for _,c in ipairs(found) do if c.footer and c.footer:find("Lionheart Helm",1,true) then hit=c end end
 assert(hit and hit.detail:find("Gorbak",1,true),"Search shows who can make it")

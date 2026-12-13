@@ -126,6 +126,15 @@ local function dropProfession(key)
 end
 
 function CP:GuildSupport(key) return support[key] end
+
+-- 2.1.2: the server finds a recipe in the guild's recipe masks only when the game data gives it a bit there
+-- (SkillLineAbility.UniqueBit; the catalog marks those with guild = true). In WoW Forever that is true for the
+-- older Alchemy recipes only. Recipes without one are never asked: the answer would not come.
+function CP:GuildAskable(key,id)
+  local catalog=self:RecipeVendorCatalog(key)
+  local recipe=catalog and catalog.recipes[id]
+  return recipe~=nil and recipe.guild==true and support[key]~=false
+end
 local askNext
 -- One question at a time. A call while one is being sent only marks that another is due, so a timer that
 -- fires at once (or an answer inside the call) cannot nest the calls ever deeper.
@@ -178,6 +187,7 @@ end
 -- A recipe on screen goes to the front of the queue; the background scan waits behind it.
 function CP:GuildAsk(key,id,background)
   if not IsInGuild or not safe(IsInGuild) then return end
+  if not self:GuildAskable(key,id) then return end
   local known=answerTable()[id]
   local wait=background and SCAN_AGE or CACHE
   if known and now()-known.at<wait then return end
@@ -210,7 +220,7 @@ function CP:GuildScanRecipes(key)
       for _,source in ipairs(recipe.get or {}) do
         if source.kind~="trainer" and source.kind~="start" then trainer=false end
       end
-      if recipe.spec or ((recipe.learn or 0)>=200 and not trainer) then out[#out+1]=id end
+      if recipe.guild and (recipe.spec or (recipe.learn or 0)>=200 and not trainer) then out[#out+1]=id end
     end
   end
   table.sort(out)
@@ -257,7 +267,10 @@ function CP:GuildSupportNames()
   local yes,no={},{}
   for _,key in ipairs(CP.EndgameProfessions or {}) do
     local name=CP.EndgameProfessionName and CP.EndgameProfessionName(key) or key
-    if support[key]==true then yes[#yes+1]=name elseif support[key]==false then no[#no+1]=name end
+    local catalog=CP:RecipeVendorCatalog(key)
+    local any=false
+    for _,recipe in pairs(catalog and catalog.recipes or {}) do if recipe.guild then any=true;break end end
+    if any and support[key]~=false then yes[#yes+1]=name else no[#no+1]=name end
   end
   return yes,no
 end
@@ -735,7 +748,7 @@ function CP:GuildCards()
       if own and own.learned then table.insert(names,1,L("du")) end
       local color=(row.recipe.quality or 0)>=4 and "|cffa335ee" or (row.recipe.quality or 0)==3 and "|cff0070dd" or ""
       cards[#cards+1]={title=color..(row.recipe.makes and self:ItemName(row.recipe.makes) or row.recipe.name)..(color~="" and "|r" or ""),
-        detail=#names>0 and table.concat(names,", ") or (self:GuildSupport(row.key)==false and L("Unbekannt: der Server meldet es für diesen Beruf nicht")
+        detail=#names>0 and table.concat(names,", ") or (not self:GuildAskable(row.key,row.id) and L("Unbekannt: der Server meldet dieses Rezept nicht")
           or asked and L("Niemand in deiner Gilde") or L("Frage die Gilde …")),
         footer=(CP.EndgameProfessionName and CP.EndgameProfessionName(row.key) or row.key).."  ·  "..row.recipe.name,
         tooltipItem=row.recipe.makes,icon=D.professionIcons[row.key],showMarket=false}
