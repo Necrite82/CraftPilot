@@ -1,10 +1,12 @@
 local _,CP=...
 local locale=type(GetLocale)=="function" and GetLocale() or "enUS"
-CP.locale=locale=="deDE" and "deDE" or "enUS"
+-- German is the source language; both Spanish clients share Locales/esES.lua, every other client gets English.
+CP.locale=locale=="deDE" and "deDE" or (locale=="esES" or locale=="esMX") and "esES" or "enUS"
 CP.English={}
+CP.Spanish={}
 function CP.L(text)
   if CP.locale=="deDE" then return text end
-  return CP.English[text] or text
+  return CP.Spanish[text] or CP.English[text] or text
 end
 
 local L=CP.L

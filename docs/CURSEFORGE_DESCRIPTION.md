@@ -10,7 +10,7 @@ A fifth tab **Endgame** with six pages: **epic recipes** with the whole material
 2.0 brought the new window with tabs, the Basket as one shopping list and the reagents of 221 recipes from Blizzard's December hotfixes.
 
 ### 🌍 Languages
-English · German
+English · German · Spanish
 
 ### 💬 Feedback, bugs & ideas
 Our Discord **Pilot Addons** has a bug forum for every addon – no GitHub account needed. Or use **Report a bug** in the addon, or open an [issue on GitHub](https://github.com/Necrite82/CraftPilot/issues).
@@ -115,7 +115,7 @@ Ein fünfter Reiter **Endgame** mit sechs Seiten: **epische Rezepte** mit dem ga
 2.0 brachte das neue Fenster mit Reitern, den Korb als eine Einkaufsliste und die Materialien von 221 Rezepten aus Blizzards Dezember-Hotfixes.
 
 ### 🌍 Sprachen
-Deutsch · Englisch
+Deutsch · Englisch · Spanisch
 
 ### 💬 Feedback, Fehler & Ideen
 Auf unserem Discord **Pilot Addons** hat jedes Addon ein eigenes Fehler-Forum – auch ohne GitHub-Konto. Oder über **Fehler melden** im Addon, oder als [Issue auf GitHub](https://github.com/Necrite82/CraftPilot/issues).
