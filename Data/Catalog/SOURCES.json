@@ -1,35 +1,40 @@
 {
   "allthethings": {
-    "commit": "d4900e90ccd73c58d21f8c2638432092239e400a",
-    "files": 201,
-    "sha256": "51c69cb327046acd531b7ceb02878f9c8993805969211db9dedcdedde482ce6f"
+    "commit": "3e33091092fd2cb292429c7a74bad2d927144bdd",
+    "files": 192,
+    "sha256": "493afc00a42866f8cc5ba0c8fe9ceff86ea8d347ac43196eb6b028dc2667195b"
   },
   "classicdb": {
     "sha256": "4f92db520868ab4e566726f68b5b2e380ae781209beaf22237b4f7f04600d0c0",
     "source": "https://github.com/cmangos/classic-db"
   },
   "client": {
-    "build": "1.60.1.71346",
+    "build": "1.60.1.71427",
     "eraBuild": "1.15.9.71313",
     "source": "https://wago.tools",
     "tables": {
-      "AreaTable.csv.gz": "9aac5960ef4b8f3c01d9f46f399628ce7bb633ff865709d59fb59d9ce4cb43df",
+      "AreaTable.csv.gz": "a27b4d7e8fecd42b8841ab57738fc503417fb8fceeb8015be78755540de060bf",
       "Faction.csv.gz": "e2751652e3c5047fb872796e695f5eeb6688acdcd6816d3ccb9cd1df3d6fd538",
-      "Item.csv.gz": "6b1531b7bae6c08d7bc124c05d6b9fb7ddd7a9d90a3e3019e17ac2741af40bcd",
-      "ItemEffect.csv.gz": "91cb8d9389de3088660965501c1ca720050abd48655e3369efb55565dcee5b99",
-      "ItemSparse.csv.gz": "ee39b661e1d932df33a8833bb4fb515ebd393e1672e6881fca7bdb6b0ac024e7",
-      "ItemXItemEffect.csv.gz": "34545365043a710f0fc9a312fc547dec0162ac5b9ee97d5c58be1ff918bb7fd8",
+      "Item.csv.gz": "772779f4d929fdab41f71fb5912ecd13fb8ceff2db3f27991d8698a5d37841f1",
+      "ItemEffect.csv.gz": "be593c1f9fe1b2f1509450e46e2e41b2df014450dcd8b379a134484c7601ed90",
+      "ItemSparse.csv.gz": "1eea53e273798fed61eec3d60de80579a1469591afad049341d29fe3caadaa1d",
+      "ItemXItemEffect.csv.gz": "270bff63a4f7a90a83aee95febb7f5d03caca57b44ad1af268352d903c736379",
       "SkillLine.csv.gz": "f3867d43ab42d1f5278e6e5028d0151bc06e4ef8e5cbd790a20df6ee57aa654d",
       "SkillLineAbility.csv.gz": "01be997e6dbf1c4d897477a734d58c186d85a917ea1976cdfcd2cb07e715205e",
-      "Spell.csv.gz": "4504f2fd5cbf07b5ef0d36f3913a57148db701ee8893b7f7345de3343618fb8f",
-      "SpellCooldowns.csv.gz": "00bc60aef48ea9848db613a8ede607a36a92b5f20df5ebe6c550ba0f27380e4f",
-      "SpellDuration.csv.gz": "6c1f9c6888c769c771514794ca41cb51a6214a2349c37783067a64e919eddd46",
-      "SpellEffect.csv.gz": "5553a57fd5025121d21fed544e1f7e23c28babe13e8759287cacb32aae147a8c",
-      "SpellLevels.csv.gz": "44a0cee399e1203655a12709c7d5773975be90fa0545df4b41101043c901c229",
-      "SpellMisc.csv.gz": "d5b59a0d170e78bb465276a3788f52e0b3e5753fa6b3d018a4bf7d2eb8a771aa",
-      "SpellName.csv.gz": "974e658c82e1ff04caaa9d40980f4edbaaedac0bd3bd86049b1b4645b80e2fff",
-      "SpellReagents.csv.gz": "12f41a3abe439c23fece723807278d5a0794c7cfbbf5a42cd480c616b1997e7f",
+      "SkillLineAbility.hotfixes.json.gz": "c978c0f1770097e04a9cca75c9c10788c5a0c5f44c33daa2d1186f0e75fca269",
+      "Spell.csv.gz": "d15223d820256dd1f47ade4ff2c2833d03f066ac6da8769c31b8110366aab637",
+      "SpellCooldowns.csv.gz": "f749f4ad85500fe05f4c4b8742993cbc58adc9e6e5c7e57931db7ba9fa79f22b",
+      "SpellCooldowns.hotfixes.json.gz": "33f3fe088958ebd59f2f44e1c0dfb829d98ba2ea420e8f6b671908fbc89462a5",
+      "SpellDuration.csv.gz": "7960cf119cbc31cf204192db793fc38cd8c5e5b40839fc36a838c8b41be05e06",
+      "SpellEffect.csv.gz": "b1ffd5a2b41ddbb7092175a5620a29c6c43b9fbde7bee3c3a9a03b6bbb5c7cc4",
+      "SpellLevels.csv.gz": "f585622be3821757d6e71a96a0a3aefadbbba80925ab22097226ac70d76e8f2c",
+      "SpellLevels.hotfixes.json.gz": "b7d0d9535754907b669f331f7858c03aa85e7cc6a3fcfb9e2b9b0fb06f9209db",
+      "SpellMisc.csv.gz": "b8a858021c4804454d70497b12264eb26f5ae82833e663b8fbc68929e136d89c",
+      "SpellName.csv.gz": "6314e5a493de0539d4179a87b15b9a5cfe4c62f158f4cd62738ab6d7a562666b",
+      "SpellReagents.csv.gz": "d9e79924df54de5e92c323c4f919e3302b19f8004e31848b62121f2a8ddf3422",
+      "SpellReagents.hotfixes.json.gz": "3dc8cd145013629b8a40b8bc1d63a1ca1fcf1dce1f0db3626a227061aa18d150",
       "SpellTotems.csv.gz": "43be02451227ce8a588e95ce9f8804b818a4e02cb7c5b9db0126266e65227471",
+      "SpellTotems.hotfixes.json.gz": "19e2bbdab41a88ee031135645c588e5e7275bb3caf1d92da76c1d115e004e41c",
       "TotemCategory.csv.gz": "ba854281b52d07468935aed2384c7dbd7f663fc272dbc12d68028968270ca5ac",
       "era-SkillLineAbility.csv.gz": "5bb0ddce9943379976192bbb3cd6a438db47fd1abc2f642d89de500de19a02b3",
       "era-SpellEffect.csv.gz": "7f61c558042e0f95045dfcdd54f8bd8df8f33fb1e4e05aa0887871c3ffb7b0d1",
@@ -37,12 +42,12 @@
     }
   },
   "questiedb": {
-    "asset": "QuestieDB-1.1.13-Forever.zip",
+    "asset": "QuestieDB-1.1.14-Forever.zip",
     "files": {
       "questiedb-Forever.toc.gz": {
-        "bytes": 18062643,
+        "bytes": 18311151,
         "from": "QuestieDB/QuestieDB_Forever.toc",
-        "sha256": "67734fe4ee5f5f07beea2a382f66faca23d17654fc58417f4471472334190749"
+        "sha256": "9848e4bf6fa58231d676dc45b17785858e1744b0e96422f283e7e84edac271cb"
       },
       "questiedb-areaIdToUiMapId.lua.gz": {
         "bytes": 59485,
@@ -50,31 +55,31 @@
         "sha256": "805544d9e6234876c6cc1047fc0fbde1c034a46bb418d5f5b19384b8f615206b"
       }
     },
-    "sha256": "1ca5cf60cc62e85edf01d2c29a432a956d761dff00f59a25165abec1043a4c05",
-    "tag": "v1.1.13"
+    "sha256": "f91074895699ef38252c2a25d20097171a3a66e6332c77d272fe077c08bfed6a",
+    "tag": "v1.1.14"
   },
   "summary": {
     "alchemy": {
-      "recipes": 185,
-      "skipped": 16,
+      "recipes": 186,
+      "skipped": 15,
       "sources": {
         "drop": 81,
         "quest": 15,
         "start": 3,
         "trainer": 28,
-        "trainer?": 16,
+        "trainer?": 17,
         "vendor": 110
       }
     },
     "blacksmithing": {
       "recipes": 463,
-      "skipped": 20,
+      "skipped": 19,
       "sources": {
         "drop": 207,
         "quest": 35,
         "start": 5,
         "trainer": 77,
-        "trainer?": 23,
+        "trainer?": 12,
         "vendor": 209
       }
     },
@@ -91,25 +96,25 @@
     },
     "enchanting": {
       "recipes": 237,
-      "skipped": 11,
+      "skipped": 10,
       "sources": {
         "drop": 92,
         "quest": 3,
         "start": 5,
         "trainer": 61,
-        "trainer?": 2,
-        "vendor": 155
+        "trainer?": 3,
+        "vendor": 161
       }
     },
     "engineering": {
       "recipes": 259,
-      "skipped": 21,
+      "skipped": 20,
       "sources": {
-        "drop": 83,
+        "drop": 84,
         "quest": 21,
         "start": 3,
         "trainer": 72,
-        "trainer?": 17,
+        "trainer?": 18,
         "vendor": 109
       }
     },
@@ -142,15 +147,15 @@
       }
     },
     "leatherworking": {
-      "recipes": 546,
-      "skipped": 25,
+      "recipes": 547,
+      "skipped": 24,
       "sources": {
-        "drop": 213,
+        "drop": 225,
         "quest": 23,
         "start": 6,
         "trainer": 68,
-        "trainer?": 1,
-        "vendor": 358
+        "trainer?": 2,
+        "vendor": 359
       }
     },
     "mining": {
@@ -174,14 +179,14 @@
     },
     "tailoring": {
       "recipes": 441,
-      "skipped": 15,
+      "skipped": 14,
       "sources": {
-        "drop": 182,
+        "drop": 194,
         "quest": 8,
         "start": 5,
         "trainer": 76,
-        "trainer?": 18,
-        "vendor": 362
+        "trainer?": 21,
+        "vendor": 363
       }
     }
   }
