@@ -15,7 +15,7 @@ by your own auction house prices, with shopping, trainers, alts and crafting in 
 
 ---
 
-**Status:** 1.6.0 · WoW Forever 1.60.x (Interface 16001) · English and German
+**Status:** 1.6.0 · WoW Forever 1.60.x (Interface 16001) · English, German and Spanish
 
 > **Questions, ideas and bugs:** in-game via "Report bug", on [Discord](https://discord.gg/DpsBkHtQS) or as a [GitHub issue](https://github.com/Necrite82/CraftPilot/issues).
 

@@ -1188,6 +1188,44 @@ for _,locale in ipairs({"enUS","enGB","frFR"}) do
 end
 print("PASS: camping coverage, native-data precedence, all toggle sliders and English/fallback UI rendering")
 
+-- Both Spanish clients share one table that covers every English key with the same placeholders.
+do
+  local priorLocale=GetLocale
+  for _,locale in ipairs({"esES","esMX"}) do
+    GetLocale=function() return locale end
+    CraftPilotProDB={}
+    local translated={}
+    for line in io.lines("CraftPilotPro.toc") do
+      if line:match("%.lua$") then assert(loadfile((line:gsub("\\","/"))))("CraftPilot",translated) end
+    end
+    translated:Initialize()
+    assert(translated.locale=="esES" and translated.L("Einstellungen")=="Opciones")
+    for german,english in pairs(translated.English) do
+      local spanish=translated.Spanish[german]
+      assert(spanish and spanish~="","Missing Spanish: "..german)
+      local function placeholders(s)
+        local values={};for value in s:gmatch("%%[%d%.]*[sdif%%]") do values[#values+1]=value end
+        return table.concat(values,",")
+      end
+      assert(placeholders(german)==placeholders(spanish),"Spanish format mismatch: "..german)
+    end
+    for german in pairs(translated.Spanish) do assert(translated.English[german],"Spanish key without English: "..german) end
+    for _,key in ipairs(translated.Data.order) do
+      translated.db.view=key
+      for _,tab in ipairs({"now","stages","mats","plan","trainers","camping","economy","audit","settings"}) do translated:OpenTab(tab) end
+    end
+  end
+  GetLocale=function() return "deDE" end
+  CraftPilotProDB={}
+  local german={}
+  for line in io.lines("CraftPilotPro.toc") do
+    if line:match("%.lua$") then assert(loadfile((line:gsub("\\","/"))))("CraftPilot",german) end
+  end
+  assert(german.locale=="deDE" and german.L("Einstellungen")=="Einstellungen" and next(german.Spanish)==nil)
+  GetLocale=priorLocale
+end
+print("PASS: Spanish UI for esES and esMX, German stays the source")
+
 -- Generated trainer list (QuestieDB positions, CMaNGOS ranks) plus hand-kept additions.
 do
   local profs,seen,generated,manual={}, {},0,0

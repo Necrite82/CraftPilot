@@ -15,7 +15,7 @@ nach deinen eigenen Auktionshauspreisen, mit Einkauf, Lehrern, Twinks und Herste
 
 ---
 
-**Stand:** 1.6.0 · WoW Forever 1.60.x (Interface 16001) · Deutsch und Englisch
+**Stand:** 1.6.0 · WoW Forever 1.60.x (Interface 16001) · Deutsch, Englisch und Spanisch
 
 > **Fragen, Ideen und Fehler:** im Spiel über „Fehler melden“, im [Discord](https://discord.gg/DpsBkHtQS) oder als [GitHub-Issue](https://github.com/Necrite82/CraftPilot/issues).
 
