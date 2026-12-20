@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.1.4
+
+- Datenaktualisierung: Alchemy, Blacksmithing, Enchanting, Engineering, Leatherworking, Tailoring, Cooking, FirstAid.
+
 ## 2.1.3
 
 - Spanische Übersetzung (esES/esMX).
