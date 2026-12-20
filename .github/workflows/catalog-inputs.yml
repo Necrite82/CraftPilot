@@ -10,7 +10,9 @@ on:
       - tools/catalog/fetch_inputs.py
       - .github/workflows/catalog-inputs.yml
   schedule:
-    - cron: '23 4 * * *'   # daily, 04:23 UTC (05:23 / 06:23 German time)
+    # twice a day: GitHub drops a scheduled run now and then, the second one catches up
+    - cron: '23 4 * * *'
+    - cron: '47 15 * * *'
   workflow_dispatch:
     inputs:
       build:

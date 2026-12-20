@@ -64,7 +64,7 @@ def main():
     ap.add_argument('--build')
     ap.add_argument('--out', type=Path, default=ROOT / 'Data' / 'Maps' / 'MapOverlays.lua')
     args = ap.parse_args()
-    build = args.build or newest(json.loads(get(BUILDS)), ('wowf', 'wow_classic_beta'), '1.6')
+    build = args.build or newest(json.loads(get(BUILDS)), ('wowf',), '1.6')
     print(f'Forever build {build}')
     links = table('UiMapXMapArt', build)
     overlays = table('WorldMapOverlay', build)

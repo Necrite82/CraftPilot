@@ -214,7 +214,8 @@ def main():
     builds = json.loads(get(BUILDS))
     forever = {k: [b['version'] for b in v[:5]] for k, v in builds.items() if k in ('wowf', 'wow_classic_beta')}
     print('wago.tools Forever branches:', json.dumps(forever))
-    build = args.build or newest(builds, ('wowf', 'wow_classic_beta'), '1.6')
+    # Only the live client: the beta is ahead of what players have, and the hotfix list is the live one.
+    build = args.build or newest(builds, ('wowf',), '1.6')
     era = args.era_build or newest(builds, ('wow_classic_era',), '1.15')
     print(f'Forever build {build}, Classic Era build {era}')
 

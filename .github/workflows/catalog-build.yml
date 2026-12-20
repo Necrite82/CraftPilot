@@ -1,25 +1,31 @@
-name: Catalog build (own recipe catalog)
+name: Data update
 
-# Builds CraftPilot's own recipe catalog and camp data (Data/Catalog) from the client tables on the `catalog-inputs`
-# branch, CMaNGOS classic-db, QuestieDB and AllTheThings, compares it with the catalog in main and proposes the
-# changes as one pull request into main (branch data/catalog). Nothing is merged automatically.
+# Every day after "Catalog inputs": rebuilds CraftPilot's recipe catalog and camp data (Data/Catalog) from the client
+# tables on the `catalog-inputs` branch, CMaNGOS classic-db, QuestieDB and AllTheThings, and the trainer list and
+# gathering zones (ThirdParty) from the newest QuestieDB and CMaNGOS. A real change becomes the pull request data/auto.
+# When the tests pass and nothing large changed at once (tools/data_release.py plausible), it is merged and released as
+# a patch version to GitHub and CurseForge. Anything doubtful stays an open pull request for a review.
+#
+# Workflows a GITHUB_TOKEN push starts do not run, so this workflow starts the "lua" check on the branch and the
+# release on main itself (workflow_dispatch is the exception GitHub allows).
 on:
-  push:
-    branches: [main]
-    paths:
-      - tools/catalog/**
-      - .github/workflows/catalog-build.yml
   workflow_run:
     workflows: ['Catalog inputs (client tables)']
     types: [completed]
   workflow_dispatch:
+    inputs:
+      release:
+        description: Merge and release a plausible change
+        type: boolean
+        default: true
 
 permissions:
   contents: write
   pull-requests: write
+  actions: write
 
 concurrency:
-  group: catalog-build
+  group: data-update
   cancel-in-progress: false
 
 jobs:
@@ -47,40 +53,104 @@ jobs:
           curl -sSfL -o "$RUNNER_TEMP/classicdb.sql.gz" "$url"
           echo "$sha  $RUNNER_TEMP/classicdb.sql.gz" | sha256sum -c -
 
-      - name: Build and compare
+      - name: Rebuild every data file
         run: |
           set -e
           cp -r Data/Catalog "$RUNNER_TEMP/previous"
           python3 tools/catalog/build_catalog.py --inputs "$RUNNER_TEMP/inputs" --classicdb "$RUNNER_TEMP/classicdb.sql.gz"
           python3 tools/catalog/build_camp.py --inputs "$RUNNER_TEMP/inputs"
+          python3 tools/sync_data.py --update --report "$RUNNER_TEMP/sync.md"
           python3 tools/catalog/compare_catalog.py --theirs "$RUNNER_TEMP/previous" --label bisher --out "$RUNNER_TEMP/changes.md" > /dev/null
-          for version in 5.1 5.4; do for file in Data/Catalog/*.lua; do "luac$version" -p "$file"; done; "lua$version" tests/test.lua > /dev/null; done
 
-      - name: Open or update the pull request
+      - name: What changed
+        id: changes
+        run: |
+          set +e
+          python3 tools/data_release.py summary > "$RUNNER_TEMP/summary.md"
+          code=$?
+          set -e
+          if [ "$code" = 3 ]; then echo "Data unchanged"; echo "changed=false" >> "$GITHUB_OUTPUT"; exit 0; fi
+          [ "$code" = 0 ]
+          cat "$RUNNER_TEMP/summary.md"
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+          if python3 tools/data_release.py plausible > "$RUNNER_TEMP/review.txt"; then
+            echo "plausible=true" >> "$GITHUB_OUTPUT"
+          elif [ -s "$RUNNER_TEMP/review.txt" ]; then
+            cat "$RUNNER_TEMP/review.txt"
+            echo "plausible=false" >> "$GITHUB_OUTPUT"
+            echo "::warning title=Data update needs a review::$(head -1 "$RUNNER_TEMP/review.txt")"
+          else
+            exit 1
+          fi
+
+      - name: Check
+        if: steps.changes.outputs.changed == 'true'
+        run: |
+          for version in 5.1 5.4; do
+            for file in Data/Catalog/*.lua ThirdParty/*/*.lua; do "luac$version" -p "$file"; done
+            "lua$version" tests/test.lua > /dev/null
+          done
+
+      - name: Pull request
+        if: steps.changes.outputs.changed == 'true'
+        id: pr
         env:
           GH_TOKEN: ${{ github.token }}
+          PLAUSIBLE: ${{ steps.changes.outputs.plausible }}
         run: |
           set -e
-          if git diff --quiet -- Data/Catalog && [ -z "$(git ls-files --others --exclude-standard Data/Catalog)" ]; then
-            echo "Catalog unchanged"; exit 0
-          fi
-          build=$(python3 -c "import json;print(json.load(open('Data/Catalog/SOURCES.json'))['client']['build'])")
-          branch="data/catalog"
+          version=$(python3 tools/data_release.py release)
+          branch=data/auto
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git switch -c "$branch"
-          git add -A Data/Catalog
-          git commit -qm "Eigener Katalog: Client-Build $build"
+          git switch -C "$branch"
+          git add -A Data/Catalog ThirdParty/Trainers ThirdParty/Gathering CraftPilotPro.toc Core/Updates.lua CHANGELOG.md docs dist
+          git commit -qm "Daten aktualisiert ($version)"
           git push -q --force -u origin "$branch"
           {
-            echo "Eigener Rezeptkatalog für Client-Build **$build**, neu erzeugt aus den Client-Tabellen (Zweig \`catalog-inputs\`), CMaNGOS, QuestieDB und AllTheThings."
+            echo "Automatische Datenaktualisierung für CraftPilot $version."
             echo
+            cat "$RUNNER_TEMP/summary.md"
+            echo
+            if [ "$PLAUSIBLE" = "true" ]; then
+              echo "Plausibel: wird nach dem lua-Check gemergt und veröffentlicht."
+            else
+              echo "**Zur Durchsicht** – ungewöhnlich große Änderung:"
+              sed 's/^/- /' "$RUNNER_TEMP/review.txt"
+              echo
+              echo "Wenn sie stimmt: mergen und danach den Workflow „Release“ auf main starten."
+            fi
+            echo
+            if [ -f "$RUNNER_TEMP/sync.md" ]; then cat "$RUNNER_TEMP/sync.md"; echo; fi
             head -c 50000 "$RUNNER_TEMP/changes.md"
             echo
-            echo "Automatisch erzeugt von \`.github/workflows/catalog-build.yml\`. Vor dem Mergen Tests abwarten und Stichproben im Spiel prüfen."
+            echo "Erzeugt von \`.github/workflows/catalog-build.yml\`."
           } > "$RUNNER_TEMP/body.md"
           if gh pr view "$branch" --json state -q .state 2>/dev/null | grep -q OPEN; then
-            gh pr edit "$branch" --body-file "$RUNNER_TEMP/body.md"
+            gh pr edit "$branch" --title "Daten aktualisiert ($version)" --body-file "$RUNNER_TEMP/body.md"
           else
-            gh pr create --head "$branch" --base main --title "Eigener Katalog: Client-Build $build" --body-file "$RUNNER_TEMP/body.md"
+            gh pr create --head "$branch" --base main --title "Daten aktualisiert ($version)" --body-file "$RUNNER_TEMP/body.md"
           fi
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+      - name: Merge and release
+        if: steps.changes.outputs.changed == 'true' && steps.changes.outputs.plausible == 'true' && (github.event_name == 'workflow_run' || inputs.release)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ steps.pr.outputs.sha }}
+        run: |
+          set -e
+          gh workflow run lua.yml --ref data/auto
+          # find the run for exactly this commit (older runs on the branch stay in the list), then wait for it
+          id=""
+          for i in $(seq 1 30); do
+            sleep 10
+            id=$(gh run list --workflow lua.yml --branch data/auto --event workflow_dispatch --limit 20 \
+              --json databaseId,headSha -q "map(select(.headSha == \"$SHA\"))[0].databaseId // empty")
+            [ -n "$id" ] && break
+          done
+          [ -n "$id" ] || { echo "lua check did not start"; exit 1; }
+          echo "lua check: run $id"
+          gh run watch "$id" --exit-status --interval 15 > /dev/null || { echo "lua check failed (run $id)"; exit 1; }
+          gh pr merge data/auto --squash --delete-branch
+          gh workflow run release.yml --ref main

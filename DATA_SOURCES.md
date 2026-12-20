@@ -20,10 +20,7 @@ Frühere Versionen (auf CurseForge bis 0.1.0) enthielten einen Schnappschuss des
 ## Automatische Aktualisierung
 
 - [catalog-inputs.yml](.github/workflows/catalog-inputs.yml) holt täglich die Client-Tabellen, das QuestieDB-Releasepaket und die AllTheThings-Daten in den Zweig `catalog-inputs` (nur wenn sich etwas geändert hat).
-- [catalog-build.yml](.github/workflows/catalog-build.yml) baut daraus den Katalog neu, prüft Syntax und Tests und schlägt Änderungen als ein einziger Pull Request `data/catalog` nach `dev` vor.
-- [data-sync.yml](.github/workflows/data-sync.yml) hält Lehrerliste und Sammelgebiete aktuell (`tools/sync_data.py`).
-
-Übernommen wird nichts automatisch.
+- [catalog-build.yml](.github/workflows/catalog-build.yml) baut daraus den Katalog neu und aktualisiert Lehrerliste und Sammelgebiete (`tools/sync_data.py`). Änderungen laufen über den Pull Request `data/auto`: Bestehen die Tests und ist nichts Ungewöhnliches dabei (`tools/data_release.py`), wird er gemergt und als Patch-Version veröffentlicht, sonst wartet er auf eine Durchsicht.
 
 ## QuestieDB als Voraussetzung
 
