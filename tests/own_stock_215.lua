@@ -4,7 +4,7 @@ local db=CP.db
 local saved={avail=CP.ItemAvailability,plan=CP.AvailableForPlan,price=CP.PriceDetails,profs=db.professions,recipes=db.recipes,plans=db.plans,
   mode=db.mode,cache=CP.pathCache,level=UnitLevel,owns=CP.OwnsProfession,own=CP.OwnStock,missing=CP.BasketMissing,raw=CP.RawItemCount,
   bank=CP.BankCount,mail=CP.OwnMail,list=db.manualShopping,since=db.manualSince,hidden=db.basketHidden,render=CP.Render,round=CP.shopRound,
-  knownOnly=db.ui.knownRecipesOnly,alts=db.ui.includeAlts,stale=CP.pathCaches,projects=db.projects,raid=db.raidStock,capture=db.lastCapture}
+  knownOnly=db.ui.knownRecipesOnly,reliable=db.ui.preferReliableSkill,alts=db.ui.includeAlts,stale=CP.pathCaches,projects=db.projects,raid=db.raidStock,capture=db.lastCapture}
 local WOOL,POTION,BANDAGE=2592,1244433,3278
 local stock={[WOOL]=70}
 UnitLevel=function() return 60 end
@@ -52,6 +52,44 @@ for _,key in ipairs({"leatherworking","tailoring","engineering"}) do
   local long=CP:CheapestPath(key,1,300)
   assert(long.reached==300,key.." ends at "..long.reached)
 end
+
+-- Not only wool: in every crafting profession, at several skills, each known recipe whose materials lie in the bags
+-- beats the recipes whose materials would have to be bought.
+db.ui.preferReliableSkill=false -- with it green has to be another quarter cheaper
+local checked,professions,dear,failed=0,0,0,{}
+for _,key in ipairs({"alchemy","blacksmithing","cooking","enchanting","engineering","firstaid","leatherworking","tailoring"}) do
+  local before=checked
+  for _,skill in ipairs({40,90,140,190,240,280}) do
+    db.professions={[key]={skill=skill,cap=300}};db.recipes={[key]={}}
+    local usable={}
+    for id,r in pairs(CP:Catalog(key).recipes) do
+      local chance=CP:CatalogSkillChance(r,skill)
+      if (r.learn or 1)<=skill and chance>0 and next(r.mats or {}) and not CP:LongCooldown(r) and not r.unavailable and not r.twin then
+        local mats={};for item,n in pairs(r.mats) do mats[#mats+1]={item,n} end
+        db.recipes[key][id]={learned=true,name=r.name,mats=mats,difficulty=CP:ReferenceDifficulty(r.colors,skill),snapshotSkill=skill}
+        usable[#usable+1]=id
+      end
+    end
+    for _,id in ipairs(usable) do
+      stock={};for item,n in pairs(CP:Catalog(key).recipes[id].mats) do stock[item]=n*40 end
+      CP.pathCache=nil;CP:InvalidateReservations()
+      local found=CP:CheapestPath(key,skill,skill+1)
+      local first=found and found.segments[1]
+      checked=checked+1
+      -- Another recipe may win when the same stock makes it too. Buying wins only where the own materials for the
+      -- point are worth more than fifty times as much: nobody burns a pile of rare bars to save a few copper.
+      local value,recipe=0,CP:Catalog(key).recipes[id]
+      for item,n in pairs(recipe.mats) do value=value+n*CP:PriceDetails(item).price end
+      value=value/CP:RecipeChanceAt(key,id,recipe,skill)
+      if first and first.cost>=1 and value>=first.cost*50 then dear=dear+1
+      elseif not first or first.cost>=1 then failed[#failed+1]=key.." "..skill.." "..id.." -> "..tostring(first and first.id).." costs "..tostring(first and first.cost) end
+    end
+  end
+  assert(checked>before,"No recipe checked for "..key);professions=professions+1
+end
+assert(#failed==0,#failed.." of "..checked..": "..table.concat(failed,"; ",1,math.min(5,#failed)))
+print("Info: own stock first in "..professions.." professions, "..checked.." cases, "..dear.." too dear to burn")
+stock={}
 assert(CP:LongCooldown({cooldown=86400}) and not CP:LongCooldown({cooldown=3}) and not CP:LongCooldown({}))
 
 -- Shopping round: fetching letters buys nothing, vendor and auction house add up.
@@ -73,5 +111,5 @@ CP.ItemAvailability,CP.AvailableForPlan,CP.PriceDetails,db.professions,db.recipe
   CP.BankCount,CP.OwnMail,db.manualShopping,db.manualSince,db.basketHidden,CP.Render,db.ui.knownRecipesOnly,db.ui.includeAlts,db.projects,db.raidStock=
   saved.avail,saved.plan,saved.price,saved.profs,saved.recipes,saved.plans,saved.mode,saved.level,saved.owns,saved.raw,saved.bank,saved.mail,
   saved.list,saved.since,saved.hidden,saved.render,saved.knownOnly,saved.alts,saved.projects,saved.raid
-db.lastCapture=saved.capture;CP.pathCache=nil;CP.basketUndo=nil;CP:InvalidateReservations()
+db.lastCapture=saved.capture;db.ui.preferReliableSkill=saved.reliable;CP.pathCache=nil;CP.basketUndo=nil;CP:InvalidateReservations()
 print("PASS: 2.1.5 own stock first, whole skill paths, shopping round with letters")
