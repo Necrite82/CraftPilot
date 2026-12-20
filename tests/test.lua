@@ -1,4 +1,13 @@
 -- Pure Lua smoke tests for CraftPilot (no WoW client required).
+-- They run on frozen copies of the generated data, so a daily data update cannot break them.
+-- tests/shipped_data.lua checks the real files.
+shippedfile=loadfile
+function loadfile(path,...)
+  local frozen="tests/fixtures/data/"..path
+  local file=io.open(frozen,"r")
+  if file then file:close();path=frozen end
+  return shippedfile(path,...)
+end
 local unpackValues=unpack or table.unpack
 function GetLocale() return "deDE" end
 local methods = {}
@@ -1247,3 +1256,5 @@ do
   assert(seen["cooking:Stephen Ryback"] and seen["fishing:Lumak"] and seen["firstaid:Shaina Fuller"])
 end
 print("PASS: generated trainers for all twelve professions with hand-kept additions and no duplicates")
+
+assert(loadfile("tests/shipped_data.lua"))()
