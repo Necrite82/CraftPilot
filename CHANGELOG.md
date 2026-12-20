@@ -6,6 +6,12 @@
 - In der eigenen Liste gibt es dazu „Liste leeren“ und „Gekauftes entfernen“. Der Korb zeigt jede Änderung sofort.
 - **„Plan leeren“ repariert:** Im neuen Fenster kam die Rückfrage nie an, der Plan ließ sich nicht löschen.
 - **Keine falsche Verkaufsmeldung mehr:** Wer beim offenen Händlerfenster etwas herstellt, isst oder benutzt, bekommt keine Meldung „verkauft“ mehr. Gemeldet wird nur, was wirklich im Rückkauf liegt und deinem Plan danach fehlt.
+- **Twinks werden nicht mehr vergessen:** Beim Ausloggen und bei jedem Reload hat CraftPilot die Taschen des Charakters als leer gespeichert. Jetzt bleibt der letzte echte Stand, und er zählt auch nach Wochen noch (Einstellung „Twink-Bestände einplanen bis“). Melde dich einmal mit jedem Twink an, dann stimmt alles wieder.
+- **Dein Briefkasten zählt mit:** Was dort liegt, ist in allen Plänen verrechnet, auch frisch Ersteigertes und Post, die du an einen Twink geschickt hast.
+- **Die ganze Bank:** alle neun Bankfächer und alle Gegenstände, nicht nur Zutaten schon geöffneter Berufe.
+- **Aufgeräumter Tooltip:** links der Ort, rechts die Menge – Tasche, Bank, Briefkasten und jeder Twink in einer eigenen Zeile, darunter was deine Pläne brauchen und was noch fehlt.
+- **Materialliste des Skillwegs:** zeigt jetzt auch, was schon komplett in deinen Taschen liegt, mit eigenen Spalten für Bedarf, Tasche, Bank, Post, Twink und Kaufen.
+- **Der Plan läuft mit:** Nach jedem Herstellen, Skillpunkt oder Einkauf rechnet CraftPilot den Skillweg von selbst neu, ab deinem jetzigen Skill und mit deinem jetzigen Vorrat. Deine eigene Rezeptwahl bleibt.
 - **Einkaufsrunde:** zählt Käufe im Auktionshaus sofort, auch wenn sie noch in der Post liegen, und kennt jetzt auch deine eigene Liste.
 - **Projekte, Raid-Vorrat und Camping** halten ihre Gegenstände jetzt überall fest: „Verwerten“ schlägt sie nicht mehr zum Verkauf vor, Markierungen, Warnungen, Tooltips und die Bankhilfe kennen sie.
 - Ein Skillziel im Projekt zählte seine Materialien nicht mehr, sobald man die Planseite einmal geöffnet hatte.

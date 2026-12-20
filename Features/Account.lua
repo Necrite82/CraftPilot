@@ -111,14 +111,16 @@ function CP:SnapshotMail()
   local n=safe(GetInboxNumItems) or 0
   local attachments=_G.ATTACHMENTS_MAX_RECEIVE or 16
   for i=1,n do
-    for j=1,attachments do
+    local _,_,_,_,_,cod=safe(GetInboxHeaderInfo,i)
+    -- cash on delivery is not yours before you pay
+    for j=1,(tonumber(cod) or 0)>0 and 0 or attachments do
       local _,itemID,_,count=safe(GetInboxItem,i,j)
       if type(itemID)=="number" and type(count)=="number" and count>0 then mail[itemID]=(mail[itemID] or 0)+count end
     end
   end
   entry.mail=mail
   entry.mailScanned=now()
-  self.altIndex=nil
+  self.altIndex=nil;self.availabilityCache=nil;self.tooltipCache=nil
 end
 
 -- Items in this character's bags that a twink on the same realm and faction still needs for its plans.
@@ -186,6 +188,7 @@ function CP:LetterSent()
       for id,n in pairs(letter.items) do
         local left=((c.needs or {})[id] or 0)-n
         if c.needs then c.needs[id]=left>0 and left or nil end
+        self:AddMail(c,id,n) -- on its way: it does not disappear until that character opens the mailbox
       end
     end
   end

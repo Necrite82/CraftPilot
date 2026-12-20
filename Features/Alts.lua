@@ -46,10 +46,11 @@ end
 
 -- Count every item in the given containers. Works with C_Container and the older global API.
 function CP:ScanContainers(bags)
-  local counts={}
+  local counts,readable={},0
   local api=_G.C_Container
   for _,bag in ipairs(bags) do
     local slots=api and safe(api.GetContainerNumSlots,bag) or safe(_G.GetContainerNumSlots,bag) or 0
+    if type(slots)=="number" then readable=readable+slots end
     for slot=1,(type(slots)=="number" and slots or 0) do
       local id,count
       if api and type(api.GetContainerItemInfo)=="function" then
@@ -62,7 +63,7 @@ function CP:ScanContainers(bags)
       if type(id)=="number" and type(count)=="number" and count>0 then counts[id]=(counts[id] or 0)+count end
     end
   end
-  return counts
+  return counts,readable
 end
 
 local function bagList()
@@ -73,16 +74,32 @@ local function bagList()
 end
 
 local function bankList()
+  local index=_G.Enum and Enum.BagIndex
+  if type(index)=="table" and type(index.CharacterBankTab_1)=="number" then
+    -- Forever's client: the bank is made of up to nine tabs, and -1 is the key ring.
+    local list={}
+    for tab=1,9 do list[#list+1]=index["CharacterBankTab_"..tab] end
+    if type(_G.BANK_CONTAINER)=="number" and _G.BANK_CONTAINER~=index.Keyring and _G.BANK_CONTAINER<index.CharacterBankTab_1 then
+      list[#list+1]=_G.BANK_CONTAINER
+    end
+    return list
+  end
   local list={type(_G.BANK_CONTAINER)=="number" and _G.BANK_CONTAINER or -1}
   local first=(tonumber(_G.NUM_BAG_SLOTS) or 4)+1
   for bag=first,first+(tonumber(_G.NUM_BANKBAGSLOTS) or 6)-1 do list[#list+1]=bag end
   return list
 end
 
-function CP:SnapshotCharacterBags()
+-- At logout, on a reload and early at login the client hands out empty bags. Taking that for real wiped the stock
+-- of every character, so an empty result only counts while playing and when the slots can be read.
+function CP:SnapshotCharacterBags(changing)
   local entry=self:CurrentCharacter();if not entry then return end
-  entry.bags=self:ScanContainers(bagList())
-  entry.updated=now()
+  local counts,readable=self:ScanContainers(bagList())
+  if next(counts) or readable>0 and not changing then
+    entry.bags=counts
+    entry.updated=now()
+    self.availabilityCache=nil
+  end
   entry.level=safe(UnitLevel,"player") or entry.level
   local profs={}
   entry.learned=type(entry.learned)=="table" and entry.learned or {}
@@ -102,19 +119,55 @@ end
 function CP:SnapshotCharacterBank()
   if not self.bankIsOpen then return end
   local entry=self:CurrentCharacter();if not entry then return end
-  entry.bank=self:ScanContainers(bankList())
+  local counts,readable=self:ScanContainers(bankList())
+  if readable==0 then return end
+  entry.bank=counts
   entry.bankScanned=now()
+  self.availabilityCache=nil
+end
+
+-- Letters are sent back or deleted after a month; older mailbox stock is not there any more.
+local function mailOf(c)
+  if c.mailScanned and now()-c.mailScanned>30*86400 then return {} end
+  return c.mail or {}
+end
+-- What waits in this character's own mailbox, and whether the mailbox was ever read.
+function CP:OwnMail(itemID)
+  local me=self:CurrentCharacter()
+  if not me then return 0,false end
+  return mailOf(me)[itemID] or 0,me.mailScanned~=nil
+end
+-- Something is on its way to a character: a letter from you or an auction you won.
+function CP:AddMail(c,itemID,count)
+  if not c or type(itemID)~="number" or type(count)~="number" or count<=0 then return end
+  c.mail=type(c.mail)=="table" and c.mail or {}
+  c.mail[itemID]=(c.mail[itemID] or 0)+count
+  c.mailScanned=c.mailScanned or now()
+  self.altIndex=nil;self.availabilityCache=nil;self.tooltipCache=nil
+end
+-- One place for every view: where an item lies.
+function CP:StockOf(itemID)
+  local bags=self:RawItemCount(itemID,false)
+  local bank,_,known=self:BankCount(itemID)
+  local mail,mailKnown=self:OwnMail(itemID)
+  local out={bags=bags,bank=bank,bankKnown=known==true,mail=mail,mailKnown=mailKnown,alts={},total=bags+bank+mail}
+  for _,a in ipairs(self:AltStock(itemID)) do
+    out.alts[#out.alts+1]=a
+    if a.reachable then out.total=out.total+a.count end
+  end
+  return out
 end
 
 -- Other characters holding an item: {name, realm, faction, bags, bank, count, reachable}.
 -- 1.3.0: how old a twink's stock is, and whether it still counts for planning (Settings: "Twink-Bestände
--- einplanen bis"; 0 = always). Older stock is still shown, only no longer planned with.
+-- einplanen bis"; 0 = always, the default: a twink nobody plays does not use anything up). Older stock is still
+-- shown, only no longer planned with.
 local function ageDays(c)
   local t=type(time)=="function" and time() or 0
   return c.updated and math.max(0,math.floor((t-c.updated)/86400)) or nil
 end
 function CP:AltStockCounts(c)
-  local limit=tonumber(self.db and self.db.ui.altMaxAge) or 14
+  local limit=tonumber(self.db and self.db.ui.altMaxAge) or 0
   if limit<=0 then return true end
   local age=ageDays(c)
   return age==nil or age<=limit
@@ -126,7 +179,7 @@ function CP:AltStock(itemID)
     if key~=self.characterKey then
       local bags=(c.bags or {})[itemID] or 0
       local bank=(c.bank or {})[itemID] or 0
-      local mail=(c.mail or {})[itemID] or 0
+      local mail=mailOf(c)[itemID] or 0
       if bags+bank+mail>0 then
         local counts=self:AltStockCounts(c)
         out[#out+1]={name=c.name or key,realm=c.realm,faction=c.faction,bags=bags,bank=bank,mail=mail,count=bags+bank+mail,
@@ -151,7 +204,7 @@ function CP:AltReachable(itemID)
     local me=self:CurrentCharacter()
     for key,c in pairs(self.account.characters) do
       if key~=self.characterKey and me and c.realm==me.realm and c.faction==me.faction and self:AltStockCounts(c) then
-        for _,store in ipairs({c.bags or {},c.bank or {},c.mail or {}}) do
+        for _,store in ipairs({c.bags or {},c.bank or {},mailOf(c)}) do
           for id,n in pairs(store) do index[id]=(index[id] or 0)+n end
         end
       end
@@ -203,16 +256,17 @@ local pending=false
 frame:SetScript("OnEvent",function(_,event)
   if event=="PLAYER_LOGIN" then
     CP:InitializeAlts()
-    CP:SnapshotCharacterBags()
+    CP:SnapshotCharacterBags(true)
   elseif not CP.account then
     return
   elseif event=="BAG_UPDATE_DELAYED" then
     if pending then return end
     pending=true
-    local function run() pending=false;CP:SnapshotCharacterBags() end
-    if C_Timer and type(C_Timer.After)=="function" then C_Timer.After(2,run) else run() end
+    -- the bank as well while it is open: moving things around in it changes containers too
+    local function run() pending=false;CP:SnapshotCharacterBags();CP:SnapshotCharacterBank() end
+    if C_Timer and type(C_Timer.After)=="function" then C_Timer.After(.5,run) else run() end
   elseif event=="PLAYER_LOGOUT" then
-    CP:SnapshotCharacterBags()
+    CP:SnapshotCharacterBags(true)
   else
     -- Bank events arrive before or after Core sets bankIsOpen; scan on the next frame.
     if C_Timer and type(C_Timer.After)=="function" then C_Timer.After(0,function() CP:SnapshotCharacterBank() end)

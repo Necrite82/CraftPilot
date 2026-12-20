@@ -66,8 +66,9 @@ assert(purchase and purchase.id==CP.currentRecommendation.id and purchase.quanti
   "The next step adds deficits for the recommended quantity")
 CP.AddCostDeficits=addDeficits
 local overview=CP.recipeDetail.overview
-assert(overview:IsShown() and overview.readouts[2].value.displayText=="2 / 1 / 1")
-assert(overview.readouts[3].value.displayText=="3 Einheiten")
+assert(overview:IsShown() and overview.readouts[2].value.displayText=="2" and overview.readouts[3].value.displayText=="1"
+  and overview.readouts[4].value.displayText=="0" and overview.readouts[5].value.displayText=="1")
+assert(overview.readouts[6].value.displayText=="3 Einheiten")
 assert(overview.note.displayText:find("Bankstand gespeichert",1,true))
 local showTooltip=CP.ShowCraftTooltip
 local hoverRecipe

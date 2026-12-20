@@ -74,10 +74,9 @@ function CP:PlanPageCards(key,page)
   local rows,missingRows={},{}
   for _,m in ipairs(c.materials) do
     if m.missing>0 then missingRows[#missingRows+1]=m end
-    if m.missing>0 or m.fromBank>0 or m.alts>0 then
-      m.showPickup=true
-      rows[#rows+1]=m
-    end
+    -- everything the plan uses, also what already lies in your bags
+    m.showPickup=true
+    rows[#rows+1]=m
   end
   if #rows==0 then cards[#cards+1]={title=L("Alles für diesen Plan vorhanden"),detail=L("Keine zusätzlichen Materialkäufe erkannt. Unbekannte Angaben unter Details beachten."),color="green"}
   else

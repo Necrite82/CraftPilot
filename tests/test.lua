@@ -75,7 +75,9 @@ local bankOwned={ [2589]=5, [2840]=0 }
 function time() return 1794140000 end
 C_Item={
   GetItemCount=function(id,withBank)
-    return (owned[id] or 0)+(withBank and (bankOwned[id] or 0) or 0)
+    -- this client only knows the bank while it is open, unless bankKnownAway is set
+    local reads=withBank and (bankKnownAway or testedAddon and testedAddon.bankIsOpen)
+    return (owned[id] or 0)+(reads and (bankOwned[id] or 0) or 0)
   end,
   GetItemNameByID=function(id) return "Item "..id end,
 }
@@ -119,6 +121,7 @@ fixtureQuestie={RequireContract=function(v) return v==1 end,
  Support={Get=function() return {private={areaIdToUiMapId=table.concat(zoneText)}} end}}
 LibQuestieDB=fixtureQuestie
 local CP={}
+testedAddon=CP
 -- Load the same file order as the game client, including the full UI module.
 for line in io.lines("CraftPilotPro.toc") do
   if line:match("%.lua$") then assert(loadfile((line:gsub("\\","/"))))("CraftPilot",CP) end
@@ -190,6 +193,10 @@ CP.bankIsOpen=false
 bankOwned[2589]=0 -- The saved bank snapshot must not silently change.
 assert(CP:ItemCount(2589)==7)
 assert(CP:BankStatus():find("zuletzt erfasst"))
+-- A client that knows the bank from anywhere is believed.
+bankOwned[2589]=9;bankKnownAway=true;CP:InvalidateReservations()
+assert(CP:ItemCount(2589)==11)
+bankOwned[2589]=0;bankKnownAway=nil;CP:InvalidateReservations()
 assert(CP:Options("tailoring")[1].cost==0)
 CP.db.includeBank=false
 assert(CP:ItemCount(2589)==2)
@@ -1105,6 +1112,7 @@ assert(loadfile("tests/projects.lua"))(CP)
 assert(loadfile("tests/review_145.lua"))(CP)
 assert(loadfile("tests/basket.lua"))(CP)
 assert(loadfile("tests/fixes_215.lua"))(CP)
+assert(loadfile("tests/stock_215.lua"))(CP)
 assert(loadfile("tests/price_scan.lua"))(CP)
 assert(loadfile("tests/map_view.lua"))(CP,createdFrames)
 assert(loadfile("tests/secondary_plan.lua"))(CP)

@@ -148,7 +148,7 @@ function CP:RouteBuildPending(key) return self.routeBuildJob and self.routeBuild
 function CP:CancelRouteBuild(key)
   if self.routeBuildJob and (not key or self.routeBuildJob.key==key) then self.routeBuildJob=nil end
 end
-function CP:RequestRouteBuild(key,done)
+function CP:RequestRouteBuild(key,done,quiet)
   if not self:CanDeferRouteBuild() then
     local ok,route=self:BuildRouteForCurrentPlan(key);if ok and done then done(route) end;return ok,route
   end
@@ -173,10 +173,13 @@ function CP:RequestRouteBuild(key,done)
     if self.db~=job.db or self.db.plans[key]~=p or p.start~=job.first or p.target~=job.last
       or mapToken(p.preferences)~=mapToken(job.preferences) or mapToken(p.materialPreferences)~=mapToken(job.materials)
       or self:PlanFingerprint(key)~=job.fingerprint or self:RouteInputSignature(key)~=job.inputs then
+      -- the plan follows you by itself: try again once things calm down, without a word
+      if quiet then self:FollowPlansSoon();return end
       self:Say(L("Plan oder Bestände während der Berechnung geändert · bitte neu planen."));self:Render();return
     end
+    if not route and quiet then self.followFailed=self.followFailed or {};self.followFailed[key]=self:PlanFingerprint(key);return end
     if not route then self:Say(err or L("Plan konnte nicht neu bewertet werden."));self:Render();return end
-    p.autoRoute=route;p.autoMode=true;self:InvalidateReservations();self:StampPlan(key)
+    p.autoRoute=route;p.autoMode=true;p.completedCrafts=0;self:InvalidateReservations();self:StampPlan(key)
     self:Render();self:RefreshCostWindow();if done then done(route) end
   end
   C_Timer.After(0,resume)

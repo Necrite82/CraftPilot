@@ -80,6 +80,12 @@ function CP:BankCount(itemID)
     if type(time)=="function" then bank.scannedAt=time() end
     return value,true,true
   end
+  -- Away from the bank the client usually still knows the number. Otherwise the last visit counts, where every slot
+  -- was read: an item that was not there is known to be missing, not unknown.
+  local live=self:RawItemCount(itemID,true)-self:RawItemCount(itemID,false)
+  if live>0 then return live,true,true end
+  local me=self.CurrentCharacter and self:CurrentCharacter()
+  if me and me.bankScanned and me.bankScanned>=(bank.scannedAt or 0)-5 then return (me.bank or {})[itemID] or 0,false,true end
   local cached=bank.items[itemID]
   return type(cached)=="number" and math.max(0,cached) or 0,false,
     type(cached)=="number"
@@ -107,11 +113,13 @@ function CP:ItemAvailabilityUncached(itemID)
   local bags=self:RawItemCount(itemID,false)
   -- Twinks on the same realm and faction can mail their stock; counted unless switched off.
   local alts=self.AltReachable and self:AltReachable(itemID) or 0
+  -- Your own mailbox counts too, as read at the last visit.
+  local mail=self.OwnMail and self:OwnMail(itemID) or 0
   if self.db and self.db.includeBank then
     local bank,live,known=self:BankCount(itemID)
-    return bags+bank+alts,bags,bank,live,known,alts
+    return bags+bank+mail+alts,bags,bank,live,known,alts,mail
   end
-  return bags+alts,bags,0,false,true,alts
+  return bags+mail+alts,bags,0,false,true,alts,mail
 end
 
 function CP:ItemCount(itemID)
@@ -638,6 +646,8 @@ function CP:PlanFor(key)
   if type(p.crafts)~="table" then p.crafts={} end
   if type(p.autoMode)~="boolean" then p.autoMode=false end
   p.start=clampSkill(p.start)
+  -- a range nobody has planned yet starts where you are now; one set by hand moves once your skill has grown since
+  if not (p.rangeSet and current<=(tonumber(p.rangeSet) or 0)) and not p.autoRoute and not next(p.crafts) and current>p.start then p.start=clampSkill(current) end
   p.target=clampSkill(p.target)
   if p.start>=p.target then p.target=math.min(300,p.start+1) end
   if p.start>=p.target then p.start=299;p.target=300 end
@@ -653,6 +663,7 @@ function CP:SetPlanRange(key,first,last)
   p.autoRoute=nil
   p.autoMode=false
   self:InvalidateReservations();self:StampPlan(key)
+  p.rangeSet=(self.db.professions[key] or {}).skill or 1
   return true
 end
 
@@ -677,6 +688,7 @@ function CP:ClearPlanCraft(key,recipeID)
   else p.crafts={};p.preferences=nil;p.materialPreferences=nil end
   p.autoMode=false
   p.autoRoute=nil
+  if type(recipeID)~="number" then p.rangeSet=nil end
   self:InvalidateReservations();self:StampPlan(key)
 end
 
@@ -744,7 +756,7 @@ function CP:PlanShopping(key)
   local noPrice=0
   local unknownBank=0
   for id,required in pairs(aggregate) do
-    local total,bag,bank,live,known,reserved=self:AvailableForPlan(id,key)
+    local total,bag,bank,live,known,reserved,mail,alts=self:AvailableForPlan(id,key)
     local missing=math.max(0,required-total)
     local price=self:Price(id)
     local estimate=missing>0 and price and price*missing or nil
@@ -752,7 +764,7 @@ function CP:PlanShopping(key)
     if missing>0 and not price then noPrice=noPrice+1 end
     if self.db.includeBank and not known then unknownBank=unknownBank+1 end
     materials[#materials+1]={
-      id=id,name=self:ItemName(id),required=required,bag=bag,bank=bank,
+      id=id,name=self:ItemName(id),required=required,bag=bag,bank=bank,mail=mail,altStock=alts,
       reserved=reserved,bankKnown=known,bankLive=live,missing=missing,price=price,
       cost=estimate
     }
@@ -808,6 +820,7 @@ function CP:Refresh(capture)
     else self:Render() end
   end
   if self.UpdateCompanion then self:UpdateCompanion() end
+  self:FollowPlansSoon()
   self:RefreshCostWindow()
   if self.RefreshPersonalShopping then self:RefreshPersonalShopping() end
 end
@@ -926,6 +939,11 @@ events:SetScript("OnEvent",function(_,event,...)
     end
   elseif event=="UNIT_SPELLCAST_SUCCEEDED" then
     if CP.db and CP:RecordPlannedCraft(...) then schedule(true) end
+    -- any recipe, planned or not: it used materials and may have brought a skill point
+    local unit,_,spell=...
+    if CP.db and unit=="player" and type(spell)=="number" then
+      for _,recipes in pairs(CP.db.recipes) do if recipes[spell] then CP:FollowPlansSoon();break end end
+    end
   elseif event=="BANKFRAME_OPENED" then
     CP.bankIsOpen=true
     CP:SnapshotBankMaterials()

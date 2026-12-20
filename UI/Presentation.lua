@@ -170,18 +170,19 @@ function CP:PurchaseEstimate(amount,complete)
 end
 
 function CP:DrawRecipeOverview(parent,cost,width,quantity)
-  local bag,bank,twink,missing=0,0,0,0
+  local bag,bank,mail,twink,missing=0,0,0,0,0
   local savedBank=false
   for _,mat in ipairs(cost.materials) do
     bag=bag+(mat.fromBags or 0)
     bank=bank+(mat.fromBank or 0)
+    mail=mail+(mat.fromMail or 0)
     twink=twink+(mat.alts or 0)
     missing=missing+(mat.missing or 0)
     savedBank=savedBank or ((mat.fromBank or 0)>0 and not mat.bankLive)
   end
   local rows={
     {L("Geschätzter Zukauf"),self:PurchaseEstimate(cost.buy,cost.cashComplete)},
-    {L("Tasche / Bank / Twink"),string.format("%d / %d / %d",bag,bank,twink)},
+    {L("Tasche"),tostring(bag)},{L("Bank"),tostring(bank)},{L("Briefkasten"),tostring(mail)},{L("Twinks"),tostring(twink)},
     {L("Zu kaufen"),missing==1 and L("1 Einheit") or string.format(L("%d Einheiten"),missing)},
   }
   if not rawget(parent,"readouts") then
@@ -243,6 +244,7 @@ function CP:ShowCraftTooltip(owner,key,id,item)
   local tip=GameTooltip;if not tip then return end
   tip:SetOwner(owner,"ANCHOR_RIGHT");tip:ClearLines()
   local shown=false
+  self.tooltipMuted=true
   if id and C_TradeSkillUI and type(C_TradeSkillUI.GetRecipeOutputItemData)=="function" and type(tip.SetHyperlink)=="function" then
     local ok,data=pcall(C_TradeSkillUI.GetRecipeOutputItemData,id)
     if ok and type(data)=="table" and type(data.hyperlink)=="string" then shown=pcall(tip.SetHyperlink,tip,data.hyperlink) end
@@ -250,15 +252,20 @@ function CP:ShowCraftTooltip(owner,key,id,item)
   if not shown and id and type(tip.SetSpellByID)=="function" then shown=pcall(tip.SetSpellByID,tip,id) end
   item=item or (id and self:RecipeMarketOutput(key,id))
   if not shown and item and type(tip.SetItemByID)=="function" then shown=pcall(tip.SetItemByID,tip,item) end
+  self.tooltipMuted=nil
   if not shown then tip:AddLine(id and self:RecipeName(key,id) or self:ItemName(item)) end
   tip:AddLine(" ");tip:AddLine("CraftPilot",1,.8,.35)
+  local stock=item and self:TooltipLines(item)
+  if stock then self:WriteLines(tip,stock) end
   if id then
     local c=self:CostCalculation("recipe",key,id,self:RequestedRecipeQuantity(key,id))
     tip:AddDoubleLine(L("Zukauf / Herstellung"),self:DisplayMoney(c.buy),.8,.85,.9,1,.8,.35)
     if c.fee>0 or c.feeUnknown then tip:AddDoubleLine(L("Lernen · einmalig"),c.feeUnknown and L("unbekannt") or self:DisplayMoney(c.fee)) end
-    tip:AddLine(" ");tip:AddDoubleLine(L("Material"),L("Bedarf · Tasche · Bank · Kaufen"),1,.8,.35,1,.8,.35)
+    tip:AddLine(" ");tip:AddDoubleLine(L("Material"),L("vorhanden / nötig"),1,.8,.35,1,.8,.35)
     for _,mat in ipairs(c.materials) do
-      tip:AddDoubleLine(self:ItemName(mat.id),string.format("%d · %d · %s · %d",mat.quantity,mat.bag,mat.bankKnown and tostring(mat.bank) or "?",mat.missing),.8,.85,.9,.8,.85,.9)
+      local enough=mat.missing==0
+      tip:AddDoubleLine(self:ItemName(mat.id),string.format("%d / %d",mat.quantity-mat.missing,mat.quantity),.8,.85,.9,
+        enough and .55 or .96,enough and .85 or .50,enough and .67 or .42)
     end
   end
   if item then
@@ -281,8 +288,8 @@ function CP:DrawMaterialTable(parent,rows,width,outputs,planSummary)
   parent.tableHeaders=rawget(parent,"tableHeaders") or {};parent.tableRows=rawget(parent,"tableRows") or {}
   local columns
   if outputs then columns={{L("Ergebnis"),.43},{L("AH / Stück"),.19},{L("AH netto / Stück"),.19},{L("Händler / Stück"),.19}}
-  elseif planSummary then columns={{L("Material"),.44},{L("Tasche"),.14},{L("Bank"),.14},{L("Twink"),.14},{L("Kaufen"),.14}}
-  else columns={{L("Material"),.37},{L("Bedarf"),.09},{L("Tasche"),.09},{L("Bank"),.09},{L("Kaufen"),.09},{L("AH/St."),.135},{L("Zukauf"),.135}} end
+  elseif planSummary then columns={{L("Material"),.34},{L("Bedarf"),.11},{L("Tasche"),.11},{L("Bank"),.11},{L("Post"),.11},{L("Twink"),.11},{L("Kaufen"),.11}}
+  else columns={{L("Material"),.29},{L("Bedarf"),.08},{L("Tasche"),.08},{L("Bank"),.08},{L("Post"),.08},{L("Twink"),.08},{L("Kaufen"),.08},{L("AH/St."),.115},{L("Zukauf"),.115}} end
   local headerY=4
   if planSummary then
     parent.planTitle=rawget(parent,"planTitle") or self:DisplayLabel(parent,"GameFontNormal",10,8,width-20,"")
@@ -313,9 +320,10 @@ function CP:DrawMaterialTable(parent,rows,width,outputs,planSummary)
     r.itemID=mat.id;r.recipeKey=mat.key;r.recipeID=mat.recipeID
     local m=self:ItemMarket(mat.id)
     local values=outputs and {mat.name or self:ItemName(mat.id),self:DisplayMoney(m.auction),self:DisplayMoney(not m.bound and m.net or nil),self:DisplayMoney(m.vendor)}
-      or {mat.name or self:ItemName(mat.id),mat.quantity or mat.required or 0,mat.bag or 0,mat.bankKnown and mat.bank or "?",mat.missing or 0,self:DisplayMoney(m.auction),mat.missing==0 and self:DisplayMoney(0) or self:DisplayMoney(mat.buy or mat.cost)}
+      or {mat.name or self:ItemName(mat.id),mat.quantity or mat.required or 0,mat.bag or 0,mat.bankKnown and mat.bank or "?",mat.mail or 0,mat.altStock or 0,mat.missing or 0,self:DisplayMoney(m.auction),mat.missing==0 and self:DisplayMoney(0) or self:DisplayMoney(mat.buy or mat.cost)}
     if planSummary then
-      values={values[1],mat.fromBags,mat.fromBank,mat.alts,mat.missing}
+      -- what is there, not only the share this plan takes: a full bag must not look empty
+      values={values[1],mat.quantity or 0,mat.bag or 0,mat.bankKnown and mat.bank or "?",mat.mail or 0,mat.altStock or 0,mat.missing}
     end
     if C_Item and type(C_Item.GetItemIconByID)=="function" then
       local ok,icon=pcall(C_Item.GetItemIconByID,mat.id)
@@ -326,10 +334,11 @@ function CP:DrawMaterialTable(parent,rows,width,outputs,planSummary)
       local t=r.cells[j] or self:DisplayLabel(r,"GameFontHighlightSmall",0,0,50,"");r.cells[j]=t
       t:ClearAllPoints();t:SetPoint("TOPLEFT",r,"TOPLEFT",x,-9);t:SetWidth(width*c[2]-8);t:SetJustifyH(j==1 and "LEFT" or "RIGHT");t:SetText(tostring(values[j]))
       t:SetTextColor(1,1,1)
-      if not outputs and j==5 then
+      if not outputs and j>=3 and j<=6 and (values[j]==0 or values[j]=="0") then t:SetTextColor(.45,.47,.5) end
+      if not outputs and j==7 then
         if mat.missing>0 then t:SetTextColor(.937,.816,.541) else t:SetTextColor(.553,.847,.667) end
       end
-      if ((not outputs and j==6) or (outputs and j==2)) and m.auction and not m.fresh then t:SetTextColor(1,.65,.3) end
+      if ((not outputs and j==8) or (outputs and j==2)) and m.auction and not m.fresh then t:SetTextColor(1,.65,.3) end
       t:Show();x=x+width*c[2]
     end
     for j=#columns+1,#r.cells do r.cells[j]:Hide() end
@@ -347,13 +356,9 @@ function CP:DrawMaterialTable(parent,rows,width,outputs,planSummary)
       if #notes>0 then pickup=table.concat(notes," · ").."\n" end
     elseif mat.showPickup then
       local bank=mat.fromBank>0 and not mat.bankLive and L(" · Bankstand gespeichert") or ""
-      pickup=string.format(L("%d aus Tasche · %d von Bank · %d vom Twink · %d kaufen"),
-        mat.fromBags,mat.fromBank,mat.alts,mat.missing)..bank
-      if mat.alts>0 then
-        local alt=self:AltPickupText(mat.id,mat.alts)
-        if alt~="" then pickup=pickup.." · "..alt end
-      end
-      pickup=pickup.."\n"
+      if mat.alts>0 then pickup=self:AltPickupText(mat.id,mat.alts) end
+      pickup=pickup..bank
+      if pickup~="" then pickup=pickup:gsub("^ · ","").."\n" end
     end
     r.note:SetText(pickup..reserved..m.advice)
     -- Whole pixels: fractional heights made some row borders look doubled.

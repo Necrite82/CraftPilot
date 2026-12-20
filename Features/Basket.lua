@@ -102,8 +102,8 @@ function CP:Basket(all)
   for id,n in pairs(self:PersonalShopping()) do add(id,tonumber(n),"manual") end
   for id in pairs(hidden) do if not wanted[id] then hidden[id]=nil end end
   for _,row in ipairs(rows) do
-    local _,bag,bank,_,_,alts=self:ItemAvailability(row.id)
-    row.bag,row.bank,row.alts=bag or 0,bank or 0,alts or 0
+    local _,bag,bank,_,_,alts,mail=self:ItemAvailability(row.id)
+    row.bag,row.bank,row.alts,row.mail=bag or 0,bank or 0,alts or 0,mail or 0
     local price=self:PriceDetails(row.id).price
     row.price=price;row.cost=price and price*row.missing or nil
     row.name=self:ItemName(row.id)
@@ -147,7 +147,7 @@ function CP:BasketCards()
   local cost,unpriced,count=self:BasketTotals(rows)
   local estimate=count==0 and L("Nichts zu kaufen") or (self:FormatCostMoney(cost)..(unpriced>0 and string.format(L(" · %d ohne Preis"),unpriced) or ""))
   local cards={{title=string.format(L("Einkaufskorb · %d Gegenstände"),count),
-    detail=L("Alles, was deine Pläne, Ziele und deine eigene Liste noch brauchen. Vorrat in Taschen, Bank und bei Twinks ist verrechnet, jeder Gegenstand zählt nur einmal."),
+    detail=L("Alles, was deine Pläne, Ziele und deine eigene Liste noch brauchen. Vorrat in Taschen, Bank, Briefkasten und bei Twinks ist verrechnet, jeder Gegenstand zählt nur einmal."),
     footer=L("Geschätzter Zukauf: ")..estimate,color="gold",
     buttons={{label=L("An Auctionator"),action=function() CP:ExportToAuctionator("all");CP:Render() end},
       {label=L("Einkaufsrunde"),action=function() CP:StartShoppingRound() end},
@@ -189,6 +189,7 @@ function CP:BasketCards()
     local have={}
     if row.bag>0 then have[#have+1]=L("Tasche ")..row.bag end
     if row.bank>0 then have[#have+1]=L("Bank ")..row.bank end
+    if row.mail>0 then have[#have+1]=L("Briefkasten ")..row.mail end
     if row.alts>0 then have[#have+1]=L("Twinks ")..row.alts end
     cards[#cards+1]={grid=true,showMarket=false,tooltipItem=row.id,icon=itemIcon(row.id),
       title=string.format("%d× %s",row.missing,row.name),

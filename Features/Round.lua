@@ -130,7 +130,10 @@ frame:SetScript("OnEvent",function(_,event)
   if not CP.db then return end
   if event=="COMMODITY_PURCHASE_SUCCEEDED" or event=="COMMODITY_PURCHASE_FAILED" then
     local order=CP.commodityOrder;CP.commodityOrder=nil
-    if order and event=="COMMODITY_PURCHASE_SUCCEEDED" then CP:RoundPurchase(order.item,order.quantity) end
+    if order and event=="COMMODITY_PURCHASE_SUCCEEDED" then
+      if CP.AddMail then CP:AddMail(CP:CurrentCharacter(),order.item,order.quantity) end
+      CP:RoundPurchase(order.item,order.quantity)
+    end
   elseif event=="AUCTION_HOUSE_SHOW" then
     if not CP.commodityHooked and type(hooksecurefunc)=="function" and C_AuctionHouse and C_AuctionHouse.ConfirmCommoditiesPurchase then
       CP.commodityHooked=true

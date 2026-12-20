@@ -1626,7 +1626,7 @@ local function renderDetail(key,entry)
       d.matRows[i]=row
     end
     row.itemID=mat.id
-    local values={CP:ItemName(mat.id),mat.quantity,mat.bag+(mat.bankKnown and mat.bank or 0)+CP:AltReachable(mat.id),mat.missing}
+    local values={CP:ItemName(mat.id),mat.quantity,(mat.bag or 0)+(mat.bankKnown and mat.bank or 0)+(mat.mail or 0)+(mat.altStock or 0),mat.missing}
     x=0
     for j,c in ipairs(cols) do
       local cell=row.cells[j];cell:ClearAllPoints();cell:SetPoint("TOPLEFT",row,"TOPLEFT",x,-5);cell:SetWidth(inner*c[2]-6);cell:SetJustifyH(c[3]);cell:SetWordWrap(false)
@@ -2465,8 +2465,8 @@ local function renderPlan(self,key,prof,record,inner)
     local manual=self:PersonalShopping()
     local rows={}
     for id,n in pairs(manual) do
-      local _,bag,bank,live,known=self:ItemAvailability(id);local price=self:PriceDetails(id)
-      rows[#rows+1]={id=id,quantity=n,bag=bag,bank=bank,bankKnown=known,missing=n,buy=price.price and price.price*n}
+      local _,bag,bank,live,known,alts,mail=self:ItemAvailability(id);local price=self:PriceDetails(id)
+      rows[#rows+1]={id=id,quantity=n,bag=bag,bank=bank,mail=mail,altStock=alts,bankKnown=known,missing=n,buy=price.price and price.price*n}
     end
     if #rows>0 then
       cards[#cards+1]={sectionHeader=true,title=L("Persönliche Einkaufsliste"),

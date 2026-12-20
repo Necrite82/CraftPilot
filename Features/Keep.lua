@@ -454,6 +454,32 @@ function CP:ShowMerchantHelper()
 end
 
 -- Item tooltips -----------------------------------------------------------------------------------------------------
+-- A line is {left, r, g, b, right, r, g, b}: the place on the left, the amount on the right.
+local function amount(lines,label,n,unknown,soft)
+  local shade=soft and {.62,.72,.62} or {.80,.83,.88}
+  local value=unknown and "?" or tostring(n)
+  local bright=not unknown and n>0
+  lines[#lines+1]={label,shade[1],shade[2],shade[3],value,bright and 1 or .48,bright and 1 or .50,bright and 1 or .53}
+end
+function CP:StockLines(item)
+  local lines,stock={},self:StockOf(item)
+  amount(lines,L("Tasche"),stock.bags)
+  amount(lines,L("Bank"),stock.bank,not stock.bankKnown)
+  amount(lines,L("Briefkasten"),stock.mail,not stock.mailKnown)
+  for i,a in ipairs(stock.alts) do
+    if i>4 then amount(lines,string.format(L("+%d weitere"),#stock.alts-4),0,false,true);lines[#lines][5]="";break end
+    local where={}
+    if a.bags>0 then where[#where+1]=L("Tasche") end
+    if a.bank>0 then where[#where+1]=L("Bank") end
+    if a.mail>0 then where[#where+1]=L("Briefkasten") end
+    local label=a.name.." ("..table.concat(where,", ")..")"
+    if (a.ageDays or 0)>=2 then label=label.." · "..string.format(L("vor %d Tagen"),a.ageDays) end
+    if not a.reachable then label=label.." · "..L("nicht eingeplant") end
+    amount(lines,label,a.count,false,true)
+  end
+  return lines,stock
+end
+
 -- Plan need, keep-for-later, twink stock and the price limit, on every item tooltip. Cached briefly because
 -- tooltips refresh many times per second.
 function CP:TooltipLines(item)
@@ -475,17 +501,14 @@ function CP:TooltipLines(item)
   local need=cache.need[item] or 0
   local keep=self:KeepEntry(key,item)
   if keep and not keep.enough then lines[#lines+1]={"|cffffd200"..L("Nicht verkaufen")..":|r "..string.format(L("%d für deinen Plan (ab Skill %d)"),keep.need,keep.uses[1] and keep.uses[1].at or 0),1,1,1} end
-  if need>0 then
-    local have=self:ItemAvailability(item)
-    lines[#lines+1]={string.format(L("Für deinen Plan: %d nötig, %d fehlen"),need,math.max(0,need-have)),.8,.85,.95}
+  if need>0 or keep or self:IsCraftItem(item) then
+    for _,line in ipairs(self:StockLines(item)) do lines[#lines+1]=line end
   end
-  if need>0 or keep then
-    for i,a in ipairs(self:AltStock(item)) do
-      if i<=2 and a.reachable then
-        local where=a.bank>0 and L("Bank") or ((a.mail or 0)>0 and L("Post") or L("Taschen"))
-        lines[#lines+1]={string.format("%s: %d (%s)",a.name,a.count,where),.6,.8,.6}
-      end
-    end
+  if need>0 then
+    local missing=math.max(0,need-self:ItemAvailability(item))
+    lines[#lines+1]={L("Deine Pläne brauchen"),.94,.82,.54,tostring(need),.94,.82,.54}
+    if missing>0 then lines[#lines+1]={L("Fehlt noch"),.96,.50,.42,tostring(missing),.96,.50,.42}
+    else lines[#lines+1]={L("Reicht für deine Pläne"),.55,.85,.67} end
   end
   if self.IsWatched and self:IsWatched(item) then lines[#lines+1]={"|cffffd200"..L("Auf deiner Merkliste").."|r",1,1,1} end
   local verdict,vc
@@ -501,10 +524,18 @@ function CP:TooltipLines(item)
 end
 
 function CP:AddTooltipLines(tooltip,item)
+  if self.tooltipMuted then return end -- CraftPilot's own tooltips write the block themselves, once
   local lines=self:TooltipLines(item)
   if not lines or not tooltip or type(tooltip.AddLine)~="function" then return end
+  tooltip:AddLine(" ")
   tooltip:AddLine("CraftPilot",.88,.69,.31)
-  for _,l in ipairs(lines) do tooltip:AddLine(l[1],l[2],l[3],l[4]) end
+  self:WriteLines(tooltip,lines)
+end
+function CP:WriteLines(tooltip,lines)
+  for _,l in ipairs(lines) do
+    if l[5] and type(tooltip.AddDoubleLine)=="function" then tooltip:AddDoubleLine(l[1],l[5],l[2],l[3],l[4],l[6],l[7],l[8])
+    else tooltip:AddLine(l[1]..(l[5] and l[5]~="" and ": "..l[5] or ""),l[2],l[3],l[4]) end
+  end
 end
 
 local function itemFromTooltip(tooltip)

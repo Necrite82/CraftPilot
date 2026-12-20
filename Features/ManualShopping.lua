@@ -41,8 +41,8 @@ end
 function CP:RemoveBoughtItems()
   local list,kept,count=self:PersonalShopping(),{},0
   for id,n in pairs(list) do
-    local _,bag,bank=self:ItemAvailability(id)
-    if (bag or 0)+(bank or 0)>=n then count=count+1 else kept[id]=n end
+    local _,bag,bank,_,_,_,mail=self:ItemAvailability(id)
+    if (bag or 0)+(bank or 0)+(mail or 0)>=n then count=count+1 else kept[id]=n end
   end
   if count>0 then self.basketUndo={list=list};self.db.manualShopping=kept end
   self:Say(count>0 and string.format(L("%d gekaufte Gegenstände von deiner Liste genommen."),count) or L("Auf deiner Liste ist noch nichts vollständig gekauft."))
@@ -93,9 +93,9 @@ function CP:RefreshPersonalShopping()
   local f=self.personalShoppingWindow;if not f or not f:IsShown() then return end
   local rows={};local total,unknown=0,0
   for id,n in pairs(self:PersonalShopping()) do
-    local _,bag,bank,live,known=self:ItemAvailability(id);local p=self:PriceDetails(id)
+    local _,bag,bank,live,known,alts,mail=self:ItemAvailability(id);local p=self:PriceDetails(id)
     local cost=p.price and p.price*n
-    rows[#rows+1]={id=id,quantity=n,bag=bag,bank=bank,bankKnown=known,missing=n,buy=cost}
+    rows[#rows+1]={id=id,quantity=n,bag=bag,bank=bank,mail=mail,altStock=alts,bankKnown=known,missing=n,buy=cost}
     if cost then total=total+cost else unknown=unknown+1 end
   end
   table.sort(rows,function(a,b) return CP:ItemName(a.id)<CP:ItemName(b.id) end)

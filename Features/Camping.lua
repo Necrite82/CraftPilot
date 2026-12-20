@@ -214,13 +214,13 @@ function CP:CampingShopping()
     end
   end
   for id,quantity in pairs(aggregate) do
-    local stock,bag,bank,live,known,reserved=self:AvailableForPlan(id,"camping")
+    local stock,bag,bank,live,known,reserved,mail,alts=self:AvailableForPlan(id,"camping")
     local missing=math.max(0,quantity-stock)
     local price=self:Price(id)
     if missing>0 then
       if price then result.cost=result.cost+price*missing else result.noPrice=result.noPrice+1 end
     end
-    result.materials[#result.materials+1]={id=id,quantity=quantity,missing=missing,bag=bag,bank=bank,
+    result.materials[#result.materials+1]={id=id,quantity=quantity,missing=missing,bag=bag,bank=bank,mail=mail,altStock=alts,
       reserved=reserved,bankLive=live,bankKnown=known,price=price}
   end
   table.sort(result.materials,function(a,b) return a.id<b.id end)

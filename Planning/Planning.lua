@@ -90,11 +90,11 @@ function CP:ReservationLedger()
   return result
 end
 function CP:AvailableForPlan(id,owner)
-  local total,bag,bank,live,known=self:ItemAvailability(id)
+  local total,bag,bank,live,known,alts,mail=self:ItemAvailability(id)
   local ledger=self:ReservationLedger()
   local own=(ledger.allocated[owner] or {})[id] or 0
   local other=math.min(total,math.max(0,(ledger.total[id] or 0)-own))
-  return math.max(0,total-other),bag,bank,live,known,other
+  return math.max(0,total-other),bag,bank,live,known,other,mail,alts
 end
 function CP:PrioritizePlan(owner)
   local order={owner}
@@ -148,7 +148,41 @@ function CP:PlanNeedsReview(owner)
   if not previous then self:StampPlan(owner);return false end
   return previous~=self:PlanFingerprint(owner)
 end
-function CP:ReevaluatePlan(owner,background)
+-- A plan follows you: after a craft, a skill point, shopping or a trip to the bank it is calculated anew from the
+-- skill and the stock you have now. Your own choice of recipes stays. It waits until a few quiet seconds have
+-- passed, so a row of crafts is one calculation, and never runs in combat.
+local FOLLOW_AFTER=2.5
+function CP:FollowPlansSoon()
+  if not self.db or not self:CanDeferRouteBuild() then return end
+  local token={};self.followToken=token
+  C_Timer.After(FOLLOW_AFTER,function() if CP.followToken==token then CP.followToken=nil;CP:FollowPlans() end end)
+end
+function CP:FollowPlans()
+  if not self.db or not self:CanDeferRouteBuild() or self.routeBuildJob then return false end
+  if type(InCombatLockdown)=="function" and InCombatLockdown() then self:FollowPlansSoon();return false end
+  for _,owner in ipairs(self:ReservationOrder()) do
+    local plan=self.Data.professions[owner] and self.db.plans[owner]
+    if type(plan)=="table" and plan.autoMode and plan.autoRoute then
+      local skill=(self.db.professions[owner] or {}).skill or 0
+      if skill>(plan.start or 1) or self:PlanNeedsReview(owner) then
+        local mark=self:PlanFingerprint(owner)
+        if not (self.followFailed and self.followFailed[owner]==mark) then
+          local last=plan.target
+          if not self:ReevaluatePlan(owner,true,true) then
+            self.followFailed=self.followFailed or {};self.followFailed[owner]=mark
+          elseif plan.completed then
+            plan.completed=nil
+            self:Say(string.format(L("%s: Zielskill %d erreicht, der Plan ist fertig."),self.Data.professions[owner].name,last))
+            self:Render()
+          end
+          return true
+        end
+      end
+    end
+  end
+  return false
+end
+function CP:ReevaluatePlan(owner,background,quiet)
   if owner~="camping" and owner~="raid" and owner~="project" then
     local plan=self:PlanFor(owner)
     if plan and plan.autoMode then
@@ -157,7 +191,8 @@ function CP:ReevaluatePlan(owner,background)
       else
         plan.start=math.max(plan.start or 1,1,current)
         local ok,reason
-        if background then ok,reason=self:RequestRouteBuild(owner) else ok,reason=self:BuildRouteForCurrentPlan(owner) end
+        if background then ok,reason=self:RequestRouteBuild(owner,quiet and function() CP:FollowPlansSoon() end or nil,quiet) else ok,reason=self:BuildRouteForCurrentPlan(owner) end
+        if not ok and quiet then return false end
         if not ok then self:Say(reason or L("Plan konnte nicht neu bewertet werden."));return false end
         plan.completedCrafts=0
         if self:RouteBuildPending(owner) then return true end

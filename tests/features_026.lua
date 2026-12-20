@@ -120,10 +120,15 @@ CP.keepCache=nil;CP.tooltipCache=nil
 CP.PlanRequirements=function(_,owner) return owner=="engineering" and {[70010]=6} or {},0,{} end
 CP.db.view="engineering";CP.db.ui.tooltips=nil
 local lines=CP:TooltipLines(70010)
-assert(lines and lines[1][1]:find("Nicht verkaufen",1,true) and lines[2][1]:find("6 nötig",1,true))
+assert(lines and lines[1][1]:find("Nicht verkaufen",1,true) and lines[2][1]=="Tasche" and lines[3][1]=="Bank" and lines[4][1]=="Briefkasten")
+local need;for _,l in ipairs(lines) do if l[1]=="Deine Pläne brauchen" then need=l[5] end end
+assert(need=="6","The need stands on its own line, the number on the right")
 local added={}
 CP:AddTooltipLines({AddLine=function(_,text) added[#added+1]=text end},70010)
-assert(added[1]=="CraftPilot" and #added==3)
+assert(added[2]=="CraftPilot" and #added==#lines+2)
+local pairsShown={}
+CP:AddTooltipLines({AddLine=function() end,AddDoubleLine=function(_,left,right) pairsShown[left]=right end},70010)
+assert(pairsShown.Tasche and pairsShown.Bank and pairsShown.Briefkasten,"Place on the left, amount on the right")
 assert(CP:TooltipLines(99999)==nil)
 CP.db.ui.tooltips=false;CP.tooltipCache=nil
 assert(CP:TooltipLines(70010)==nil,"Tooltips can be switched off")
