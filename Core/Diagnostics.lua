@@ -1,5 +1,5 @@
 -- Bounded local diagnostics. Reports leave the game only through a user-copied link.
-local _,CP=...
+local addonName,CP=...
 local L=CP.L
 local function safeText(value,limit)
   if type(issecretvalue)=="function" and issecretvalue(value) then return "[restricted]" end
@@ -154,7 +154,7 @@ function CP:InitializeDiagnostics()
   local events=CreateFrame("Frame")
   for _,event in ipairs({"ADDON_ACTION_BLOCKED","ADDON_ACTION_FORBIDDEN"}) do pcall(events.RegisterEvent,events,event) end
   events:SetScript("OnEvent",function(_,event,addon,func)
-    if addon=="CraftPilot" then CP:CaptureDiagnostic(event..": CraftPilot",safeText(func,500),true) end
+    if addon==addonName then CP:CaptureDiagnostic(event..": "..addonName,safeText(func,500),true) end
   end)
   if EventRegistry and type(EventRegistry.RegisterCallback)=="function" then
     EventRegistry:RegisterCallback("BugGrabber.BugGrabbed",function() CP:ImportBugGrabberDiagnostics() end,self)

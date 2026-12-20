@@ -63,16 +63,31 @@ function CP:ReadyCooldownText(key)
 end
 
 -- Plans of every character: what they still miss, for the mailbox on another character.
-function CP:SnapshotNeeds()
+function CP:SnapshotNeeds(leaving)
   local entry=self.CurrentCharacter and self:CurrentCharacter()
   if not entry or not self.db then return end
+  if leaving and entry.bags and not self.leavingNeeds then
+    -- At logout the client already reports empty bags. Raid stock and projects would believe that everything has to
+    -- be made anew, so the whole calculation counts with the last snapshot.
+    local own=rawget(self,"RawItemCount")
+    self.leavingNeeds=true
+    self.RawItemCount=function(_,id,bank) return (entry.bags[id] or 0)+(bank and entry.bank and entry.bank[id] or 0) end
+    self:InvalidateReservations()
+    local ok,problem=pcall(self.SnapshotNeeds,self,true)
+    self.RawItemCount=own;self.leavingNeeds=nil
+    self:InvalidateReservations()
+    if not ok then error(problem,0) end
+    return
+  end
   local needs={}
-  for owner in pairs(self.db.plans) do
-    local required=self:PlanRequirements(owner)
-    for id,n in pairs(required) do
-      local have=self:RawItemCount(id,false)+(self:BankCount(id))
-      if n>have then needs[id]=(needs[id] or 0)+(n-have) end
-    end
+  -- all plans together against the stock once, or an item two plans need would be counted as there twice
+  local total={}
+  for _,owner in ipairs(self:PlanOwners()) do
+    for id,n in pairs((self:PlanRequirements(owner))) do total[id]=(total[id] or 0)+n end
+  end
+  for id,n in pairs(total) do
+    local have=self:RawItemCount(id,false)+(self:BankCount(id))+(self:OwnMail(id))
+    if n>have then needs[id]=n-have end
   end
   -- 1.1.0: what the current recommendation wants from twinks counts too, so the twink's mailbox can pack it.
   for _,m in ipairs(self.currentRecommendation and self.currentRecommendation.fromAlts or {}) do
@@ -85,8 +100,13 @@ end
 -- What the current plans need that lies in the bank and not in the bags.
 function CP:BankPickups()
   local need={}
-  for owner in pairs(self.db.plans) do
+  for _,owner in ipairs(self:PlanOwners()) do
     for id,n in pairs((self:PlanRequirements(owner))) do need[id]=(need[id] or 0)+n end
+  end
+  -- finished things you keep there on purpose stay there
+  for item in pairs(self.RaidStock and self:RaidStock() or {}) do need[item]=nil end
+  for _,project in ipairs(type(self.db.projects)=="table" and self.db.projects or {}) do
+    for _,step in ipairs(project.steps or {}) do if step.type=="item" and step.method~="buy" then need[step.item]=nil end end
   end
   local rec=self.currentRecommendation
   for _,m in ipairs(rec and rec.materials or {}) do need[m.id]=math.max(need[m.id] or 0,m.required or m.quantity) end
@@ -109,14 +129,16 @@ function CP:SnapshotMail()
   local n=safe(GetInboxNumItems) or 0
   local attachments=_G.ATTACHMENTS_MAX_RECEIVE or 16
   for i=1,n do
-    for j=1,attachments do
+    local _,_,_,_,_,cod=safe(GetInboxHeaderInfo,i)
+    -- cash on delivery is not yours before you pay
+    for j=1,(tonumber(cod) or 0)>0 and 0 or attachments do
       local _,itemID,_,count=safe(GetInboxItem,i,j)
       if type(itemID)=="number" and type(count)=="number" and count>0 then mail[itemID]=(mail[itemID] or 0)+count end
     end
   end
   entry.mail=mail
   entry.mailScanned=now()
-  self.altIndex=nil
+  self.altIndex=nil;self.availabilityCache=nil;self.tooltipCache=nil
 end
 
 -- Items in this character's bags that a twink on the same realm and faction still needs for its plans.
@@ -166,6 +188,32 @@ function CP:PrepareMail(name,items)
   return true
 end
 
+-- What a letter to one of your characters carries. Sent, it is no longer missing there.
+function CP:NoteLetter(recipient)
+  local letter={name=type(recipient)=="string" and recipient:lower():gsub("%-.*$","") or "",items={}}
+  for i=1,_G.ATTACHMENTS_MAX_SEND or 12 do
+    local _,id,_,count=safe(GetSendMailItem,i)
+    if type(id)=="number" then letter.items[id]=(letter.items[id] or 0)+(tonumber(count) or 1) end
+  end
+  self.letter=letter
+end
+function CP:LetterSent()
+  local letter=self.letter;self.letter=nil
+  if not letter then return end
+  local me=self.CurrentCharacter and self:CurrentCharacter()
+  for _,c in pairs(self.account and self.account.characters or {}) do
+    if me and c~=me and c.realm==me.realm and type(c.name)=="string" and c.name:lower()==letter.name then
+      for id,n in pairs(letter.items) do
+        local left=((c.needs or {})[id] or 0)-n
+        if c.needs then c.needs[id]=left>0 and left or nil end
+        self:AddMail(c,id,n) -- on its way: it does not disappear until that character opens the mailbox
+      end
+    end
+  end
+  if self.MailHelper and self.MailHelper:IsShown() then self:ShowMailHelper() end
+end
+
+local function stamp() return type(GetTime)=="function" and GetTime() or 0 end
 local function sendMailOpen()
   local f=_G.SendMailFrame or _G.MailFrame
   return type(_G.SendMailNameEditBox)=="table" and (not f or type(f.IsShown)~="function" or f:IsShown())
@@ -238,8 +286,20 @@ end
 function CP:AttachMailItems(items,done)
   local api=_G.C_Container
   if not (api and type(ClickSendMailItemButton)=="function") then return false end
-  local queue={}
-  for _,it in ipairs(items or {}) do if (it.count or 0)>0 then queue[#queue+1]={id=it.id,left=it.count} end end
+  if self.mailPacking and stamp()-(self.mailPackedAt or 0)<3 then return true end -- a double click, still at it
+  -- what is in the letter already is not packed a second time
+  local inside={}
+  for i=1,_G.ATTACHMENTS_MAX_SEND or 12 do
+    local id=attachedID(i)
+    if id then local _,_,_,n=GetSendMailItem(i);inside[id]=(inside[id] or 0)+(tonumber(n) or 1) end
+  end
+  local queue,packed={},0
+  for _,it in ipairs(items or {}) do
+    local have=math.min(it.count or 0,inside[it.id] or 0)
+    if have>0 then inside[it.id]=inside[it.id]-have;packed=packed+1 end
+    if (it.count or 0)-have>0 then queue[#queue+1]={id=it.id,left=it.count-have} end
+  end
+  if #queue==0 and packed>0 then return true end
   if #queue==0 or freeSlots()==0 then return false end
   local attached,pending,skipped=0,nil,{}
   local function finish(reason,short)
@@ -252,6 +312,7 @@ function CP:AttachMailItems(items,done)
   end
   local step
   step=function()
+    CP.mailPackedAt=stamp()
     -- Check the previous move first.
     if pending then
       local got=attachedID(pending.index)
@@ -497,7 +558,7 @@ end
 
 -- Events --------------------------------------------------------------------------------------------------------
 local frame=CreateFrame("Frame")
-for _,event in ipairs({"PLAYER_LOGIN","PLAYER_MONEY","MAIL_SHOW","MAIL_INBOX_UPDATE","MAIL_CLOSED","BANKFRAME_OPENED","BANKFRAME_CLOSED","PLAYER_LOGOUT"}) do
+for _,event in ipairs({"PLAYER_LOGIN","PLAYER_MONEY","MAIL_SHOW","MAIL_INBOX_UPDATE","MAIL_SEND_SUCCESS","MAIL_CLOSED","BAG_UPDATE_DELAYED","BANKFRAME_OPENED","BANKFRAME_CLOSED","PLAYER_LOGOUT"}) do
   pcall(frame.RegisterEvent,frame,event)
 end
 local announced=false
@@ -517,7 +578,18 @@ frame:SetScript("OnEvent",function(_,event)
     CP:TrackMoney()
   elseif event=="MAIL_SHOW" or event=="MAIL_INBOX_UPDATE" then
     CP:SnapshotMail()
-    if event=="MAIL_SHOW" then CP:ShowMailHelper() end
+    if event=="MAIL_SHOW" then
+      if not CP.sendMailHooked and type(hooksecurefunc)=="function" and type(SendMail)=="function" then
+        CP.sendMailHooked=true
+        hooksecurefunc("SendMail",function(recipient) CP:NoteLetter(recipient) end)
+      end
+      CP:ShowMailHelper()
+    end
+  elseif event=="MAIL_SEND_SUCCESS" then
+    CP:LetterSent()
+  elseif event=="BAG_UPDATE_DELAYED" then
+    -- the bank panel follows what you take out
+    if CP.BankHelper and CP.BankHelper:IsShown() then CP:ShowBankHelper() end
   elseif event=="MAIL_CLOSED" then
     if CP.MailHelper then CP.MailHelper:Hide() end
   elseif event=="BANKFRAME_OPENED" then
@@ -527,7 +599,7 @@ frame:SetScript("OnEvent",function(_,event)
     if CP.BankHelper then CP.BankHelper:Hide() end
     CP:SnapshotNeeds()
   elseif event=="PLAYER_LOGOUT" then
-    CP:SnapshotNeeds()
+    CP:SnapshotNeeds(true)
   end
 end)
 

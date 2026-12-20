@@ -143,8 +143,6 @@ end
 function CP:ActivateRecipeRow(key,entry)
   -- 1.4.3: a merchant recipe card opens the map with every vendor that sells it ("Klick: alle Angebote").
   if entry.merchantBrowse then
-    self.db.ui.selectedVendorRecipe=entry.id;self.db.ui.selectedVendorKey=key
-    self:Render()
     if self.ShowRecipeVendorMap then self:ShowRecipeVendorMap(key,entry) end
     return
   end
@@ -154,7 +152,7 @@ function CP:ActivateRecipeRow(key,entry)
   else
     self.db.ui.selectedVendorRecipe=nil
     self.db.ui.selectedVendorKey=nil
-    self.db.ui.selectedRecipes[key]=entry.id
+    self:PickRecipe(key,entry.id)
     self:OpenLearnedRecipe(key,entry.id)
   end
   self:Render()

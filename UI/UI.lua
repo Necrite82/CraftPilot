@@ -480,7 +480,8 @@ U.itemSearch:SetSize(260,24);U.itemSearch:SetAutoFocus(false);U.itemSearch:Hide(
 U.itemSearch:SetScript("OnTextChanged",function(self,user)
   if not user then return end
   CP.db.ui.itemQuery=self:GetText();CP.db.ui.itemSelected=nil
-  if CP:NewDesign() and CP.db.ui.tab~="items" then CP.db.ui.itemPage="search";CP.db.ui.tab="items" end
+  CP.db.ui.itemPage="search" -- typing searches, whatever item page is open
+  if CP:NewDesign() then CP.db.ui.tab="items" end
   if CP.itemSearchTimer and CP.itemSearchTimer.Cancel then CP.itemSearchTimer:Cancel() end
   if C_Timer and type(C_Timer.NewTimer)=="function" then CP.itemSearchTimer=C_Timer.NewTimer(.25,function() CP:Render() end) else CP:Render() end
 end)
@@ -1126,6 +1127,7 @@ local function setVisualCards(entries)
     for _,r in ipairs(rawget(b,"infoRows") or {}) do r.left:Hide();r.middle:Hide();r.right:Hide();r.line:Hide() end
     if rawget(b,"dataTable") then b.dataTable:Hide() end
     CP:CardControls(b,{},0,0)
+    if rawget(b,"removeButton") then b.removeButton:Hide() end
     if rawget(b,"settingCheck") then b.settingCheck:Hide() end
     b.craftAction=entry.action
     b.craftRightAction=entry.rightAction
@@ -1262,6 +1264,21 @@ local function setVisualCards(entries)
         b.settingSlider:SetScript("OnEnter",item and function() CP:ShowCraftTooltip(b,entry.recipeKey or CP.db.view,entry.recipeID,item) end or nil)
         b.settingSlider:SetScript("OnLeave",function() if GameTooltip then GameTooltip:Hide() end end)
       end
+    end
+    if entry.remove then
+      local x=rawget(b,"removeButton")
+      if not x then
+        x=CreateFrame("Button",nil,b,"UIPanelCloseButton");b.removeButton=x
+        x:SetSize(24,24);x:SetPoint("TOPRIGHT",b,"TOPRIGHT",-2,-2)
+        x:SetScript("OnEnter",function()
+          if GameTooltip and x.tip then GameTooltip:SetOwner(x,"ANCHOR_RIGHT");GameTooltip:SetText(x.tip,1,1,1,1,true);GameTooltip:Show() end
+        end)
+        x:SetScript("OnLeave",function() if GameTooltip then GameTooltip:Hide() end end)
+      end
+      x.tip=entry.removeTip
+      x:SetScript("OnClick",function() if GameTooltip then GameTooltip:Hide() end;entry.remove() end)
+      x:Show()
+      b.titleLabel:SetWidth((b:GetWidth() or W-110)-94)
     end
     if entry.grid then
       gridRow=math.max(gridRow,cardHeight);gridCol=gridCol+1
@@ -1422,6 +1439,11 @@ local function hideDetail()
 end
 
 local function renderDetail(key,entry)
+  local mark=key..":"..tostring(entry and entry.id)
+  if U.detailMark~=mark then
+    U.detailMark=mark
+    if type(U.detailScroll.SetVerticalScroll)=="function" then U.detailScroll:SetVerticalScroll(0) end
+  end
   hideDetail()
   local d=U.detail
   local w=(U.detailScroll:GetWidth() or 300)
@@ -1542,6 +1564,7 @@ local function renderDetail(key,entry)
   if not qtyInput then
     qtyInput=CreateFrame("EditBox",nil,qtyBox,"InputBoxTemplate");qtyInput:SetSize(46,22);qtyInput:SetAutoFocus(false);qtyInput:SetNumeric(true)
     qtyInput:SetScript("OnEditFocusLost",function(box)
+      if CP.redrawing then return end -- only hidden for a moment, still being typed
       local n=tonumber(box:GetText());local k,r=box.recipeKey,box.recipeID
       if n and n==CP:RecipeQuantityOverride(k,r) then return end
       if CP:SetRecipeQuantity(k,r,n or -1) then CP:Render() else box:SetText(tostring(CP:RequestedRecipeQuantity(k,r)));CP:Say(L("Menge 1–9999 eingeben.")) end
@@ -1610,7 +1633,7 @@ local function renderDetail(key,entry)
       d.matRows[i]=row
     end
     row.itemID=mat.id
-    local values={CP:ItemName(mat.id),mat.quantity,mat.bag+(mat.bankKnown and mat.bank or 0)+CP:AltReachable(mat.id),mat.missing}
+    local values={CP:ItemName(mat.id),mat.quantity,(mat.bag or 0)+(mat.bankKnown and mat.bank or 0)+(mat.mail or 0)+(mat.altStock or 0),mat.missing}
     x=0
     for j,c in ipairs(cols) do
       local cell=row.cells[j];cell:ClearAllPoints();cell:SetPoint("TOPLEFT",row,"TOPLEFT",x,-5);cell:SetWidth(inner*c[2]-6);cell:SetJustifyH(c[3]);cell:SetWordWrap(false)
@@ -2212,7 +2235,9 @@ local function renderAreaChrome(self,tab,inner)
   U.recipeToolbar:SetShown(area=="book" and page=="collection")
   if self.ShowGuildSearch then self:ShowGuildSearch(false) end
   -- The item search belongs to the areas and the item pages, not to settings, help or the alts.
-  U.itemSearch:SetShown((area~=nil and area~="book") or tab=="items")
+  -- Six pages of Endgame leave no room for it in a narrow window.
+  local room=area~="endgame" or (type(frame.GetWidth)=="function" and (frame:GetWidth() or W) or W)>=870
+  U.itemSearch:SetShown((area~=nil and area~="book" and room) or tab=="items")
   if not (type(U.itemSearch.HasFocus)=="function" and U.itemSearch:HasFocus()) then U.itemSearch:SetText(self.db.ui.itemQuery or "") end
   local count=self:BasketCount()
   local selected=0
@@ -2250,13 +2275,24 @@ local function recipeEntries(self,key,chosen,options,current)
   local ui=self.db.ui
   local offers=self:VendorRecipeOptions(key)
   for _,entry in ipairs(self:TrainerOffersCached(key)) do offers[#offers+1]=entry end
-  if ui.allRecipes then return self:AllRecipeOptions(key,options,offers),"all" end
-  if ui.vendorOnly then return offers,"unlearned" end
+  -- The column headers sort the whole list, not only the learned part of it.
+  local function sorted(list)
+    if ui.recipeSort~="name" and ui.recipeSort~="chance" then return list end
+    local place={};for i,entry in ipairs(list) do place[entry]=i end
+    table.sort(list,function(a,b)
+      if ui.recipeSort=="chance" and (a.chance or 0)~=(b.chance or 0) then return (a.chance or 0)>(b.chance or 0) end
+      if (a.name or "")~=(b.name or "") then return (a.name or "")<(b.name or "") end
+      return place[a]<place[b]
+    end)
+    return list
+  end
+  if ui.allRecipes then return sorted(self:AllRecipeOptions(key,options,offers)),"all" end
+  if ui.vendorOnly then return sorted(offers),"unlearned" end
   local overview={}
   for _,entry in ipairs(offers) do if entry.trainerRecipe and entry.comparison.cashSaving and entry.comparison.cashSaving>0 then overview[#overview+1]=entry end end
   if current then for _,entry in ipairs(options) do overview[#overview+1]=entry end end
   for _,entry in ipairs(offers) do if not (entry.trainerRecipe and entry.comparison.cashSaving and entry.comparison.cashSaving>0) then overview[#overview+1]=entry end end
-  return overview,"useful"
+  return sorted(overview),"useful"
 end
 
 local function renderNow(self,key,prof,record,inner)
@@ -2269,7 +2305,7 @@ local function renderNow(self,key,prof,record,inner)
     setVisualCards({
       {title=GOLD..L("AKTUELL")..RESET.."  ·  Skill "..skill,
         detail=current and current[3] or L("Für diesen Beruf ist noch keine geprüfte Sammelroute hinterlegt."),
-        footer=L("Unter Plan & Einkauf stehen die nächsten Sammelgebiete."),
+        footer=L("Unter Route stehen die nächsten Sammelgebiete."),
         icon=key=="herbalism" and "Interface\\Icons\\INV_Misc_Herb_07" or "Interface\\Icons\\INV_Ore_Copper_01",color="gold"},
       {title=L("Sammelweg statt Rezeptmenge"),
         detail=L("Sammeln ergibt keine feste Menge für garantierte Skillpunkte."),
@@ -2331,7 +2367,7 @@ local function renderNow(self,key,prof,record,inner)
   for _,item in ipairs(U.filterItems) do item.selectionMarker:SetShown(item.viewKey==viewKey) end
   U.countText:SetText(string.format(#entries==1 and L("%d Rezept") or L("%d Rezepte"),#entries))
   local active=setRecipeList(key,entries,chosen)
-  if not active and #entries>0 and not (self.db.ui.selectedVendorKey==key and self.db.ui.selectedVendorRecipe) then active=chosen end
+  if not active and chosen and (#entries>0 or chosen.outside) then active=chosen end
   if #entries==0 then
     local row=listRow(1)
     row.craftRecipe=nil
@@ -2380,7 +2416,7 @@ local function renderPlan(self,key,prof,record,inner)
   end
   if gatheringOnly then
     showContent(y)
-    setVisualCards({{title=L("Sammelberuf · kein Rezept-Einkaufsplan"),detail=L("Die Etappen oben zeigen Sammelgebiete; Lehrer stehen unter Lehrer & Händler."),color="blue"}})
+    setVisualCards({{title=L("Sammelberuf · kein Rezept-Einkaufsplan"),detail=L("Die Etappen oben zeigen Sammelgebiete; Lehrer stehen unter Rezepte."),color="blue"}})
     return
   end
   if not ({shopping=true,crafts=true,leftovers=true,details=true,projects=true})[ui.planPage] then ui.planPage="shopping" end
@@ -2449,11 +2485,13 @@ local function renderPlan(self,key,prof,record,inner)
     local manual=self:PersonalShopping()
     local rows={}
     for id,n in pairs(manual) do
-      local _,bag,bank,live,known=self:ItemAvailability(id);local price=self:PriceDetails(id)
-      rows[#rows+1]={id=id,quantity=n,bag=bag,bank=bank,bankKnown=known,missing=n,buy=price.price and price.price*n}
+      local _,bag,bank,live,known,alts,mail=self:ItemAvailability(id);local price=self:PriceDetails(id)
+      rows[#rows+1]={id=id,quantity=n,bag=bag,bank=bank,mail=mail,altStock=alts,bankKnown=known,missing=n,buy=price.price and price.price*n}
     end
     if #rows>0 then
-      cards[#cards+1]={sectionHeader=true,title=L("Persönliche Einkaufsliste")}
+      cards[#cards+1]={sectionHeader=true,title=L("Persönliche Einkaufsliste"),
+        buttons={{label=self.pendingListClear and L("Bestätigen?") or L("Leeren"),action=function() CP:ClearPersonalShopping() end},
+          {label=L("Bearbeiten"),action=function() CP:OpenPersonalShopping() end}}}
       cards[#cards+1]={materialTable=rows}
     else
       cards[#cards+1]={title=L("Persönliche Einkaufsliste"),detail=L("Noch nichts hinzugefügt"),color="blue",
@@ -2652,7 +2690,63 @@ function CP:RenderRecommendation(key,inner)
   return height
 end
 
+-- A redraw hides and shows the fields, and a hidden field loses the keyboard: whoever is typing would suddenly press
+-- key bindings. The field that had it gets it back with its text and cursor.
+--
+-- A click on something else is the end of typing: the field takes the number over before the button acts on it. The
+-- game keeps the cursor in the field on such a click, so this listens to the mouse. Redrawing waits for the click
+-- itself, a button redrawn under the pressed mouse would miss it.
+function CP:LeaveField()
+  local box=type(GetCurrentKeyBoardFocus)=="function" and GetCurrentKeyBoardFocus() or nil
+  if not box or type(box.GetParent)~="function" or type(box.ClearFocus)~="function" then return false end
+  if type(IsShiftKeyDown)=="function" and IsShiftKeyDown() then return false end -- an item is being linked into it
+  if type(box.IsMouseOver)=="function" and box:IsMouseOver() then return false end
+  local parent,ours=box,false
+  for _=1,12 do
+    parent=type(parent)=="table" and type(parent.GetParent)=="function" and parent:GetParent() or nil
+    if not parent then break end
+    if parent==self.frame or parent==self.costWindow then ours=true;break end
+  end
+  if not ours then return false end
+  self.holdRender=true
+  pcall(box.ClearFocus,box)
+  self.holdRender=nil
+  if self.renderHeld then
+    local function catchUp()
+      if not CP.renderHeld then return end
+      if type(IsMouseButtonDown)=="function" and IsMouseButtonDown() then C_Timer.After(.1,catchUp) else CP:Render() end
+    end
+    if C_Timer and type(C_Timer.After)=="function" then C_Timer.After(.15,catchUp) else self:Render() end
+  end
+  return true
+end
+local mouse=CreateFrame("Frame")
+pcall(mouse.RegisterEvent,mouse,"GLOBAL_MOUSE_DOWN")
+mouse:SetScript("OnEvent",function() if CP.db and CP.frame and CP.frame:IsShown() or CP.costWindow and CP.costWindow:IsShown() then CP:LeaveField() end end)
+
 function CP:Render()
+  if self.holdRender then self.renderHeld=true;return end
+  self.renderHeld=nil
+  if self.redrawing then return self:Redraw() end
+  local box=type(GetCurrentKeyBoardFocus)=="function" and GetCurrentKeyBoardFocus() or nil
+  local text,cursor,recipe
+  if box then
+    recipe=rawget(box,"recipeID")
+    local ok,value=pcall(box.GetText,box);text=ok and value or nil
+    ok,value=pcall(box.GetCursorPosition,box);cursor=ok and value or nil
+  end
+  self.redrawing=true
+  local ok,problem=pcall(self.Redraw,self)
+  self.redrawing=nil
+  -- the same field, but for another recipe by now: what was typed does not belong there
+  if box and text and recipe==rawget(box,"recipeID") and type(box.IsVisible)=="function" and box:IsVisible() and not box:HasFocus() then
+    if box:GetText()~=text then box:SetText(text) end
+    box:SetFocus()
+    if cursor then pcall(box.SetCursorPosition,box,cursor) end
+  end
+  if not ok then error(problem,0) end
+end
+function CP:Redraw()
   self:InvalidateReservations();self.marketUseCache=nil;self.unlockCache=nil;self.routeAdvice=nil;self.trainerOfferCache=nil
   if not self.db then return end
   self:RestoreWindowPosition()
@@ -2664,14 +2758,18 @@ function CP:Render()
   local tab=ui.tab or "now"
   if tab=="stages" then tab="plan" elseif tab=="mats" then tab="now" end
   ui.tab=tab
-  local context=key..":"..tab..":"..tostring(ui.campingPage)..":"..tostring(ui.campingAll)..":"..tostring(ui.vendorOnly)..":"..tostring(ui.allRecipes)..":"..tostring(ui.planPage)..":"..tostring(ui.vendorBrowser)..":"..tostring(ui.vendorQuery)..":"..tostring(ui.vendorSort)..":"..tostring(ui.trainerPage)..":"..tostring(ui.recipeSort)
+  local inArea=tab=="area" and (ui.area or "skill")
+  local areaPage=inArea and self:AreaPage(inArea)
+  -- the plan pages read planPage; set it before the comparison, or the scroll position resets one redraw late
+  if inArea=="skill" and areaPage~="now" then ui.planPage=areaPage end
+  local context=key..":"..tab..":"..tostring(inArea)..":"..tostring(areaPage)..":"..tostring(ui.endgamePage)..":"..tostring(ui.itemPage)..":"..tostring(ui.itemSelected)..":"..tostring(ui.campingPage)..":"..tostring(ui.campingAll)..":"..tostring(ui.vendorOnly)..":"..tostring(ui.allRecipes)..":"..tostring(ui.planPage)..":"..tostring(ui.vendorBrowser)..":"..tostring(ui.vendorQuery)..":"..tostring(ui.vendorSort)..":"..tostring(ui.trainerPage)..":"..tostring(ui.recipeSort)
   if tab=="recipes" then
     local view=self:CollectionView(key)
     context=context..":"..view.query..":"..(ui.collectFilter or "all")..":"..tostring(view.onlyZone)..":"..view.knownPage..":"..view.missingPage
   end
   resetContentScroll=context~=lastContentContext
   lastContentContext=context
-  if tab~="plan" then self.pendingPlanClear=nil end
+  if tab~="plan" and inArea~="skill" then self.pendingPlanClear=nil end
   if tab~="settings" then self.pendingSettingsReset=nil end
   local inner=width()-36
 

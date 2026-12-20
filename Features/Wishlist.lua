@@ -212,7 +212,8 @@ function CP:WishedRecipeItems()
     local catalog=self:RecipeVendorCatalog(key)
     for id in pairs(list) do
       local recipe=catalog and catalog.recipes[id]
-      if recipe and recipe.item then out[recipe.item]={key=key,id=id} end
+      local own=(self.db.recipes[key] or {})[id]
+      if recipe and recipe.item and not (own and own.learned) then out[recipe.item]={key=key,id=id} end
     end
   end
   self.wishItems=out

@@ -25,12 +25,26 @@ local function producerIndex()
 end
 function CP:ResetRawMaterialIndex() producers=nil end
 function CP:ItemProducers(item) return producerIndex()[item] or {} end
+-- Anything a recipe uses or makes.
+local craftItems
+function CP:IsCraftItem(item)
+  if not craftItems then
+    craftItems={}
+    for _,data in pairs(CP.CatalogData or {}) do
+      for _,recipe in pairs(type(data)=="table" and type(data.recipes)=="table" and data.recipes or {}) do
+        if type(recipe)=="table" then
+          if type(recipe.makes)=="number" then craftItems[recipe.makes]=true end
+          for mat in pairs(type(recipe.mats)=="table" and recipe.mats or {}) do craftItems[mat]=true end
+        end
+      end
+    end
+  end
+  return craftItems[item]==true
+end
 
 -- What this character can use: bags, bank (if counted), own mailbox and twinks that can mail it.
 function CP:RawStock(itemID)
-  local total=self:ItemAvailability(itemID) or 0
-  local me=self.CurrentCharacter and self:CurrentCharacter()
-  return total+((me and me.mail or {})[itemID] or 0)
+  return (self:ItemAvailability(itemID)) or 0
 end
 
 -- Who can make it: this character, else a twink with the profession high enough, else nobody known.

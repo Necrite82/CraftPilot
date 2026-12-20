@@ -1,14 +1,13 @@
 -- 1.0.0: raw materials one step back (ore in stock for missing bars).
 local CP=...
 local saved={avail=CP.ItemAvailability,mining=CP.db.professions.mining,current=CP.CurrentCharacter,alts=CP.AltProfessions}
-local stock={[3858]=21}
+local stock={[3858]=23} -- bags, bank and mailbox together
 CP.ItemAvailability=function(_,id) return stock[id] or 0 end
-CP.CurrentCharacter=function() return {mail={[3858]=2}} end
 CP.AltProfessions=function() return {} end
 CP:ResetRawMaterialIndex()
 CP.db.professions.mining={skill=200,cap=225}
 local options=CP:RawMaterialOptions(3860)
-assert(#options>=1 and options[1].id==10097 and options[1].count==23,"21 ore in stock + 2 in the mailbox make 23 Mithril bars")
+assert(#options>=1 and options[1].id==10097 and options[1].count==23,"23 ore make 23 Mithril bars")
 assert(options[1].who=="me")
 local text=CP:RawMaterialText(3860)
 assert(text and text:find("23",1,true),"Hint names the count")

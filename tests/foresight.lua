@@ -10,6 +10,15 @@ CP.RecipesMaking=function(_,item) return item==97201 and {{key="engineering",id=
 CP.PriceDetails=function(_,id) return {price=({[97301]=5,[97302]=3,[97303]=1,[97201]=9})[id],ageDays=0} end
 local have=0;CP.ItemAvailability=function(_,id) return id==97201 and have or 0,0,0,true,true end
 CP:InitializeSkillPolicy();CP:InvalidateReservations()
+-- The cheapest path looks ahead as well: ten times X first saves buying it for the next step.
+do
+  local function first() CP.pathCache=nil;CP:InvalidateReservations();return CP:CheapestPath("engineering",50,70) end
+  CP.db.ui.planAhead=false;local short=first();assert(short.segments[1].id==97102 and short.reached==70)
+  CP.db.ui.planAhead=true;local ahead=first();assert(ahead.segments[1].id==97101 and ahead.total<short.total*.7,"Looks ahead")
+  have=20;assert(first().segments[1].id==97102,"Nothing to look ahead for when X is there");have=0
+end
+-- The rest is about the planner that works without path prices.
+local hints=CP.PathHints;CP.PathHints=function() end
 CP.db.ui.planAhead=false
 local direct=assert(CP:GenerateAutomaticRoute("engineering",50,70));assert(direct.price==90 and direct.steps[1].id==97102)
 CP.db.ui.planAhead=true
@@ -83,6 +92,7 @@ CP.db.recipes.engineering[97101].snapshotSkill=55
 CP.db.ui.yellowPoints=3
 assert(not CP:SkillPolicyAllows("engineering",97101,nil,55,.7),"Unknown colour boundaries must retain their first observation instead of restarting the budget on every capture")
 CP.routeAdvice=nil
+CP.PathHints=hints
 CP.db,CP.Catalog,CP.RecipesMaking,CP.PriceDetails,CP.ItemAvailability=db,cat,making,price,stock
 CP.unlockCache=nil;CP.marketUseCache=nil;CP:InvalidateReservations()
 print("PASS: colour budgets from transitions, early X versus cheaper Y, whole-route savings, user overrides, existing stock, yellow rounding, saved-route advice and cancellable deferred builds")

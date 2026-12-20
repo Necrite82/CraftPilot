@@ -21,9 +21,12 @@ local function planCrafts(self,key)
     for _,s in ipairs(route.steps or {}) do
       out[#out+1]={id=s.id,name=s.name,first=s.first,crafts=s.crafts,output=s.output,yield=s.yield or 1,mats=s.mats or {}}
     end
-    for _,s in ipairs(route.intermediates or {}) do
-      out[#out+1]={id=s.id,name=s.name,first=s.skill or 0,crafts=s.count,output=s.output,yield=s.yield or 1,mats=s.mats or {},intermediate=true}
-    end
+    -- that list counts every craft of the route, the steps themselves as well
+    local steps={}
+    for _,s in ipairs(route.steps or {}) do steps[s.id]=(steps[s.id] or 0)+(s.crafts or 0) end
+    for _,s in ipairs(route.intermediates or {}) do if (s.count or 0)-(steps[s.id] or 0)>0 then
+      out[#out+1]={id=s.id,name=s.name,first=s.skill or 0,crafts=s.count-(steps[s.id] or 0),output=s.output,yield=s.yield or 1,mats=s.mats or {},intermediate=true}
+    end end
   else
     local path=self.CheapestPath and self:CheapestPath(key)
     local catalog=self:RecipeVendorCatalog(key)
@@ -73,7 +76,11 @@ function CP:KeepList(key)
         end
         entry.made=entry.made+made
         entry.need=math.max(entry.need,need)
-        for _,u in ipairs(uses) do entry.uses[#entry.uses+1]=u end
+        for _,u in ipairs(uses) do
+          local there=false
+          for _,old in ipairs(entry.uses) do if old.id==u.id and old.at==u.at then there=true end end
+          if not there then entry.uses[#entry.uses+1]=u end
+        end
       end
     end
   end
@@ -302,9 +309,9 @@ function CP:Leftovers(key)
   for id,r in pairs(catalog and catalog.recipes or {}) do if type(r.makes)=="number" then products[r.makes]=true end end
   for _,native in pairs(self.db.recipes[key] or {}) do if native.learned and type(native.outputItemID)=="number" then products[native.outputItemID]=true end end
   local keep={}
-  for owner in pairs(self.db.plans) do
+  for _,owner in ipairs(self:PlanOwners()) do
     for item,n in pairs((self:PlanRequirements(owner))) do keep[item]=(keep[item] or 0)+n end
-    for _,e in ipairs(self:KeepList(owner)) do keep[e.item]=math.max(keep[e.item] or 0,e.need) end
+    for _,e in ipairs(self.db.plans[owner] and self:KeepList(owner) or {}) do keep[e.item]=math.max(keep[e.item] or 0,e.need) end
   end
   local enchanter
   for _,c in ipairs(self:AltProfessions("enchanting")) do enchanter=enchanter or c.name end
@@ -366,8 +373,22 @@ function CP:MissingForPlans()
   return out
 end
 
+-- name, price, stack size, stock (nil: unlimited). The current client only has the table version.
+function CP:MerchantItem(index)
+  local api=_G.C_MerchantFrame
+  if api and type(api.GetItemInfo)=="function" then
+    local info=safe(api.GetItemInfo,index)
+    if type(info)=="table" then
+      local left=info.numAvailable
+      return info.name,info.price,info.stackCount,type(left)=="number" and left>=0 and left or nil
+    end
+  end
+  local name,_,price,stack,left=safe(GetMerchantItemInfo,index)
+  return name,price,stack,type(left)=="number" and left>=0 and left or nil
+end
 function CP:MerchantOffers()
   local missing=self:MissingForPlans()
+  for id in pairs(self:BasketHidden()) do missing[id]=nil end -- taken off the basket: do not buy
   local out={}
   local n=safe(GetMerchantNumItems) or 0
   for i=1,n do
@@ -377,7 +398,7 @@ function CP:MerchantOffers()
       item=type(link)=="string" and tonumber(link:match("item:(%d+)"))
     end
     if item and missing[item] then
-      local name,_,price,stack,available=safe(GetMerchantItemInfo,i)
+      local name,price,stack,available=self:MerchantItem(i)
       stack=math.max(1,tonumber(stack) or 1)
       local count=missing[item]
       if type(available)=="number" and available>=0 then count=math.min(count,available*stack) end
@@ -392,12 +413,13 @@ function CP:MerchantOffers()
 end
 
 -- Buy exactly the missing amount of one offer: presold stacks one purchase each, the rest in max-stack chunks.
-function CP:BuyMerchantOffer(o)
+-- spent: what the same click has bought already, the purse is only told later.
+function CP:BuyMerchantOffer(o,spent)
   if type(BuyMerchantItem)~="function" then return false end
-  local money=safe(GetMoney) or math.huge
+  local money=(safe(GetMoney) or math.huge)-(spent or 0)
   if o.cost>money then self:Say(L("Nicht genug Gold."));return false end
   if o.stack>1 then
-    for _=1,o.purchases do safe(BuyMerchantItem,o.index,1) end
+    for _=1,o.purchases do safe(BuyMerchantItem,o.index) end -- one bundle each
   else
     local left=o.count
     local max=math.max(1,tonumber(safe(GetMerchantItemMaxStack,o.index)) or 20)
@@ -444,7 +466,8 @@ function CP:ShowMerchantHelper()
   f.all:ClearAllPoints();f.all:SetPoint("TOPLEFT",f,"TOPLEFT",10,-(y+4))
   f.all:SetText(L("Alles kaufen: ")..self:FormatCostMoney(total))
   f.all:SetScript("OnClick",function()
-    for _,o in ipairs(CP:MerchantOffers()) do CP:BuyMerchantOffer(o) end
+    local spent=0
+    for _,o in ipairs(CP:MerchantOffers()) do if CP:BuyMerchantOffer(o,spent) then spent=spent+o.cost end end
     if C_Timer and C_Timer.After then C_Timer.After(.5,function() CP:ShowMerchantHelper() end) end
   end)
   f.all:SetShown(#offers>1)
@@ -453,6 +476,32 @@ function CP:ShowMerchantHelper()
 end
 
 -- Item tooltips -----------------------------------------------------------------------------------------------------
+-- A line is {left, r, g, b, right, r, g, b}: the place on the left, the amount on the right.
+local function amount(lines,label,n,unknown,soft)
+  local shade=soft and {.62,.72,.62} or {.80,.83,.88}
+  local value=unknown and "?" or tostring(n)
+  local bright=not unknown and n>0
+  lines[#lines+1]={label,shade[1],shade[2],shade[3],value,bright and 1 or .48,bright and 1 or .50,bright and 1 or .53}
+end
+function CP:StockLines(item)
+  local lines,stock={},self:StockOf(item)
+  amount(lines,L("Tasche"),stock.bags)
+  amount(lines,L("Bank"),stock.bank,not stock.bankKnown)
+  amount(lines,L("Briefkasten"),stock.mail,not stock.mailKnown)
+  for i,a in ipairs(stock.alts) do
+    if i>4 then amount(lines,string.format(L("+%d weitere"),#stock.alts-4),0,false,true);lines[#lines][5]="";break end
+    local where={}
+    if a.bags>0 then where[#where+1]=L("Tasche") end
+    if a.bank>0 then where[#where+1]=L("Bank") end
+    if a.mail>0 then where[#where+1]=L("Briefkasten") end
+    local label=a.name.." ("..table.concat(where,", ")..")"
+    if (a.ageDays or 0)>=2 then label=label.." · "..string.format(L("vor %d Tagen"),a.ageDays) end
+    if not a.reachable then label=label.." · "..L("nicht eingeplant") end
+    amount(lines,label,a.count,false,true)
+  end
+  return lines,stock
+end
+
 -- Plan need, keep-for-later, twink stock and the price limit, on every item tooltip. Cached briefly because
 -- tooltips refresh many times per second.
 function CP:TooltipLines(item)
@@ -467,24 +516,21 @@ function CP:TooltipLines(item)
   -- 1.4.3: what all plans need is the same for every item: summed once per cache, not again for each tooltip.
   if not cache.need then
     cache.need={}
-    for owner in pairs(self.db.plans) do
+    for _,owner in ipairs(self:PlanOwners()) do
       for id,n in pairs((self:PlanRequirements(owner))) do cache.need[id]=(cache.need[id] or 0)+n end
     end
   end
   local need=cache.need[item] or 0
   local keep=self:KeepEntry(key,item)
   if keep and not keep.enough then lines[#lines+1]={"|cffffd200"..L("Nicht verkaufen")..":|r "..string.format(L("%d für deinen Plan (ab Skill %d)"),keep.need,keep.uses[1] and keep.uses[1].at or 0),1,1,1} end
-  if need>0 then
-    local have=self:ItemAvailability(item)
-    lines[#lines+1]={string.format(L("Für deinen Plan: %d nötig, %d fehlen"),need,math.max(0,need-have)),.8,.85,.95}
+  if need>0 or keep or self:IsCraftItem(item) then
+    for _,line in ipairs(self:StockLines(item)) do lines[#lines+1]=line end
   end
-  if need>0 or keep then
-    for i,a in ipairs(self:AltStock(item)) do
-      if i<=2 and a.reachable then
-        local where=a.bank>0 and L("Bank") or ((a.mail or 0)>0 and L("Post") or L("Taschen"))
-        lines[#lines+1]={string.format("%s: %d (%s)",a.name,a.count,where),.6,.8,.6}
-      end
-    end
+  if need>0 then
+    local missing=math.max(0,need-self:ItemAvailability(item))
+    lines[#lines+1]={L("Deine Pläne brauchen"),.94,.82,.54,tostring(need),.94,.82,.54}
+    if missing>0 then lines[#lines+1]={L("Fehlt noch"),.96,.50,.42,tostring(missing),.96,.50,.42}
+    else lines[#lines+1]={L("Reicht für deine Pläne"),.55,.85,.67} end
   end
   if self.IsWatched and self:IsWatched(item) then lines[#lines+1]={"|cffffd200"..L("Auf deiner Merkliste").."|r",1,1,1} end
   local verdict,vc
@@ -500,10 +546,18 @@ function CP:TooltipLines(item)
 end
 
 function CP:AddTooltipLines(tooltip,item)
+  if self.tooltipMuted then return end -- CraftPilot's own tooltips write the block themselves, once
   local lines=self:TooltipLines(item)
   if not lines or not tooltip or type(tooltip.AddLine)~="function" then return end
+  tooltip:AddLine(" ")
   tooltip:AddLine("CraftPilot",.88,.69,.31)
-  for _,l in ipairs(lines) do tooltip:AddLine(l[1],l[2],l[3],l[4]) end
+  self:WriteLines(tooltip,lines)
+end
+function CP:WriteLines(tooltip,lines)
+  for _,l in ipairs(lines) do
+    if l[5] and type(tooltip.AddDoubleLine)=="function" then tooltip:AddDoubleLine(l[1],l[5],l[2],l[3],l[4],l[6],l[7],l[8])
+    else tooltip:AddLine(l[1]..(l[5] and l[5]~="" and ": "..l[5] or ""),l[2],l[3],l[4]) end
+  end
 end
 
 local function itemFromTooltip(tooltip)

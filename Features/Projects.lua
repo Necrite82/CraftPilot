@@ -33,8 +33,11 @@ function CP:DeleteProject(id)
   self:InvalidateReservations()
 end
 function CP:AddProjectSkill(project,key,target)
-  project.steps[#project.steps+1]={type="skill",key=key,target=target}
   self:InvalidateReservations()
+  for _,s in ipairs(project.steps) do
+    if s.type=="skill" and s.key==key then s.target=math.max(s.target,target);return end
+  end
+  project.steps[#project.steps+1]={type="skill",key=key,target=target}
 end
 -- Item step: which recipe makes it (own learned first, else any), how many.
 function CP:AddProjectItem(project,item,count,key,id)
@@ -106,7 +109,10 @@ local function showProjectDialog(self,title,detail,quantity,apply)
     self:StyleActionButton(f.cancel)
     f.cancel:SetText(L("Abbrechen"))
     f.cancel:SetPoint("LEFT",f.button,"RIGHT",8,0)
-    f:SetScript("OnHide",function() f.box:ClearFocus();f.apply=nil end)
+    f:SetScript("OnHide",function()
+      -- closed with the main window: without this it would come back empty-handed
+      f:Hide();f.box:ClearFocus();f.apply=nil
+    end)
     if type(UISpecialFrames)=="table" then table.insert(UISpecialFrames,"CraftPilotProProjectDialog") end
     self.projectDialog=f
   end
@@ -224,10 +230,27 @@ local function projectStatus(self,project,pool)
       st.current=p and p.skill or 0
       st.done=st.current>=s.target
       st.text=string.format(L("%s auf %d (jetzt %d)"),profName(s.key),s.target,st.current)
-      if not st.done and not self.db.plans[s.key] then
-        local path=self.CheapestPath and self:CheapestPath(s.key,nil,s.target)
-        for id,q in pairs(path and path.quantities or {}) do
-          local n=math.ceil(q);takeStock(self,pool,id,n);need(id,n)
+      -- A plan of its own already counts these materials; an empty one (made by just looking at the page) does not.
+      local plan=self.db.plans[s.key]
+      if not st.done and not (plan and (plan.autoRoute or next(plan.crafts or {}))) then
+        -- Counted with the plain stock: the reservations are only being added up here.
+        local busy=self.pathStockBusy;self.pathStockBusy=true
+        local ok,path=pcall(self.CheapestPath,self,s.key,nil,s.target)
+        self.pathStockBusy=busy
+        local shares=pool.shares;local share=shares and (shares[s.key] or {}) or {}
+        if shares then shares[s.key]=share end
+        local function hold(id,n) need(id,n);if n>0 then share[id]=(share[id] or 0)+n end end
+        for id,q in pairs(ok and path and (path.needs or path.quantities) or {}) do
+          local n=math.ceil(q-1e-6)
+          local stock=takeStock(self,pool,id,n)
+          local maker=n>stock and ownMaker(self,id)
+          if maker then
+            -- not bought finished, you make it: bolts from cloth, bars from ore
+            hold(id,stock)
+            local subMats,subYield=recipeMats(self,maker.key,maker.id)
+            local subCrafts=math.ceil((n-stock)/subYield)
+            for sub,m in pairs(subMats) do takeStock(self,pool,sub,m*subCrafts);hold(sub,m*subCrafts) end
+          else hold(id,n) end
         end
       end
     else
@@ -282,9 +305,11 @@ end
 -- Requirements for the shared reservation (Planning.lua, owner "project"): all projects together.
 function CP:ProjectRequirements()
   local req,pool={},projectPool(self)
+  pool.shares={} -- what the skill goals hold, per profession (Planning.lua gives it back to that profession)
   for _,p in ipairs(self:Projects()) do
     for id,n in pairs(projectStatus(self,p,pool).required) do req[id]=(req[id] or 0)+n end
   end
+  self.projectSkillNeeds=pool.shares
   return req
 end
 

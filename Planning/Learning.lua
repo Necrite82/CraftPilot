@@ -91,7 +91,7 @@ function CP:PlanLearning(key,id,skill)
   local recipe=catalog and catalog.recipes[id]
   local native=(self.db.recipes[key] or {})[id]
   if not recipe or (native and native.learned) then return nil end
-  local fee,unknown,_,_,_,source,vendor=self:RecipeAcquisitionCost(key,id,key,skill)
+  local fee,unknown,_,_,_,source,vendor=self:PlanLearningCost(key,id,key,skill)
   local acquisition={source=source,fee=fee,unknown=unknown,vendor=vendor,at=skill,tools=recipe.tools}
   acquisition.target=self:LearnTarget(key,id,skill,acquisition)
   return acquisition
@@ -120,7 +120,8 @@ function CP:LearnTourStops(key)
     if not s.learned then
       local target=self:LearnTarget(key,s.id,s.first)
       if target then
-        local place=target.kind=="trainer" and "trainer" or (target.kind=="ah" and "ah" or (target.location and (target.location.name..":"..tostring(target.location.map))))
+        -- one stop per teacher: not every trainer teaches everything
+        local place=target.kind=="trainer" and ("trainer:"..tostring(target.name)) or target.kind=="book" and "book" or (target.kind=="ah" and "ah" or (target.location and (target.location.name..":"..tostring(target.location.map))))
         local stop=byPlace[place]
         if not stop then
           stop={kind=target.kind,name=target.name,location=target.location,recipes={},seen={},cost=0}
@@ -133,9 +134,9 @@ function CP:LearnTourStops(key)
       end
     end
   end
-  local order={trainer=1,vendor=2,ah=3}
+  local order={book=0,start=0,trainer=1,vendor=2,ah=3}
   table.sort(stops,function(a,b)
-    if a.kind~=b.kind then return order[a.kind]<order[b.kind] end
+    if a.kind~=b.kind then return (order[a.kind] or 9)<(order[b.kind] or 9) end
     local am=a.location and a.location.map==map or false
     local bm=b.location and b.location.map==map or false
     if am~=bm then return am end
@@ -308,7 +309,7 @@ function CP:SpecHint(key)
   for _,s in ipairs(specs) do if s.known then return nil end end
   local first=specs[1]
   if not first or skill<(first.skill or 0)-25 then return nil end
-  return string.format(L("Spezialisierung ab Skill %d und Stufe %d möglich: siehe Lehrer & Händler, Bereich Spezialisierung."),first.skill or 0,first.level or 0)
+  return string.format(L("Spezialisierung ab Skill %d und Stufe %d möglich: siehe Rezepte › Spezialisierung."),first.skill or 0,first.level or 0)
 end
 
 function CP:SpecCards(key)

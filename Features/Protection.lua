@@ -22,9 +22,10 @@ local function reservedText(self,item)
 end
 
 -- One warning per item and action within a few seconds, shown in the error frame and the chat.
-function CP:WarnReserved(action,item)
+-- leaving: how many go; as long as the plan keeps enough nothing is said.
+function CP:WarnReserved(action,item,leaving)
   local use=reservedText(self,item)
-  if not use then return false end
+  if not use or not self:ReservedShort(item,leaving) then return false end
   self.protectionWarned=self.protectionWarned or {}
   local marker=action..":"..item
   if self.protectionWarned[marker] and clock()-self.protectionWarned[marker]<5 then return true end
@@ -60,11 +61,13 @@ function CP:CheckMailAttachments()
   local box=_G.SendMailNameEditBox
   local recipient=box and type(box.GetText)=="function" and safe(box.GetText,box)
   if type(recipient)~="string" or recipient=="" or self:IsOwnCharacter(recipient) then return end
+  local leaving={}
   for i=1,(tonumber(_G.ATTACHMENTS_MAX_SEND) or 12) do
-    local _,item=safe(GetSendMailItem,i)
+    local _,item,_,count=safe(GetSendMailItem,i)
     item=plain(item)
-    if type(item)=="number" then self:WarnReserved("mail",item) end
+    if type(item)=="number" then leaving[item]=(leaving[item] or 0)+(tonumber((plain(count))) or 1) end
   end
+  for item,n in pairs(leaving) do self:WarnReserved("mail",item,n) end
 end
 
 local cursorLock={}
@@ -77,19 +80,21 @@ frame:SetScript("OnEvent",function(_,event,a,b,c,d)
   if event=="DELETE_ITEM_CONFIRM" then
     local kind,item=safe(GetCursorInfo)
     item=plain(item)
-    if plain(kind)=="item" and type(item)=="number" then CP:WarnReserved("destroy",item) end
+    if plain(kind)=="item" and type(item)=="number" then CP:WarnReserved("destroy",item,cursorLock.item==item and cursorLock.count or 1) end
   elseif event=="UNIT_SPELLCAST_SENT" then
     if plain(a)=="player" and plain(d)==DISENCHANT then
       CP.disenchantSent=clock()
-      if cursorLock.item and clock()-cursorLock.at<2 then CP:WarnReserved("disenchant",cursorLock.item) end
+      if cursorLock.item and clock()-cursorLock.at<2 then CP:WarnReserved("disenchant",cursorLock.item,1) end
     end
   elseif event=="ITEM_LOCK_CHANGED" then
     local bag,slot=plain(a),plain(b)
     if type(bag)~="number" or type(slot)~="number" then return end
     local item=CP.ButtonItem and CP:ButtonItem({bagID=bag,slotID=slot})
     if not item then return end
+    local info=C_Container and safe(C_Container.GetContainerItemInfo,bag,slot)
     cursorLock.item,cursorLock.at=item,clock()
-    if CP.disenchantSent and clock()-CP.disenchantSent<2 then CP:WarnReserved("disenchant",item) end
+    cursorLock.count=type(info)=="table" and tonumber((plain(info.stackCount))) or 1
+    if CP.disenchantSent and clock()-CP.disenchantSent<2 then CP:WarnReserved("disenchant",item,1) end
   elseif event=="MAIL_SEND_INFO_UPDATE" then
     CP:CheckMailAttachments()
   elseif event=="MAIL_SHOW" then

@@ -1,24 +1,30 @@
 -- Shopping round at the auction house: the missing materials one by one, each with the price limit, and the
--- bought amount counted from the bags. Auctionator searches; buying stays with the player.
+-- bought amount. Purchases arrive by mail, so they count when the auction house confirms them, and from the bags
+-- as well (vendors, trades, mail fetched in between). Auctionator searches; buying stays with the player.
 local _,CP=...
 local L=CP.L
 
 function CP:ShoppingRoundItems()
   local out={}
-  for id,n in pairs(self:MissingForPlans()) do out[#out+1]={id=id,need=n,name=self:ItemName(id)} end
+  -- the same items as the basket: every shown source, the personal list too, without what was taken off
+  for id,n in pairs(self:BasketMissing()) do out[#out+1]={id=id,need=n,name=self:ItemName(id)} end
   table.sort(out,function(a,b) return a.name<b.name end)
   return out
 end
 
+-- Bags, bank and own mailbox together: fetching a letter or going to the bank buys nothing.
+function CP:OwnStock(item)
+  return self:RawItemCount(item,false)+(self:BankCount(item))+(self:OwnMail(item))
+end
 function CP:RoundRemaining(e)
-  return math.max(0,e.need-(self:RawItemCount(e.id,false)-e.start))
+  return math.max(0,e.need-(e.bought or 0)-math.max(0,self:OwnStock(e.id)-e.start))
 end
 
 function CP:StartShoppingRound()
   local items=self:ShoppingRoundItems()
-  if #items==0 then self:Say(L("Für deine Pläne fehlt nichts."));return false end
-  for _,e in ipairs(items) do e.start=self:RawItemCount(e.id,false) end
-  self.shopRound={items=items,index=1}
+  if #items==0 then self:Say(L("Der Korb ist leer"));return false end
+  for _,e in ipairs(items) do e.start=self:OwnStock(e.id) end
+  self.shopRound,self.roundHidden={items=items,index=1},nil
   self:SearchRoundItem()
   self:ShowRoundPanel()
   return true
@@ -43,9 +49,19 @@ function CP:AdvanceRound(step)
   self:ShowRoundPanel()
 end
 
+-- A commodity purchase: the quantity is known when it is confirmed, the result comes as an event.
+function CP:RoundPurchase(item,quantity,inMail)
+  local round=self.shopRound;if not round or type(item)~="number" or type(quantity)~="number" then return end
+  for _,e in ipairs(round.items) do
+    -- with a known mailbox the purchase is already counted there
+    if e.id==item and not inMail then e.bought=(e.bought or 0)+quantity end
+  end
+  self:CheckRound()
+end
+
 -- After a purchase: a finished item moves the round on by itself.
 function CP:CheckRound()
-  local round=self.shopRound;if not round then return end
+  local round=self.shopRound;if not round or self.roundHidden then return end
   local e=round.items[round.index]
   if e and self:RoundRemaining(e)==0 then
     self:Say(string.format(L("%s erledigt."),e.name))
@@ -72,6 +88,8 @@ function CP:ShowRoundPanel()
     f.item=f:CreateFontString(nil,"OVERLAY","GameFontHighlight");f.item:SetPoint("TOPLEFT",f,"TOPLEFT",10,-30);f.item:SetWidth(270);f.item:SetJustifyH("LEFT")
     f.info=f:CreateFontString(nil,"OVERLAY","GameFontHighlightSmall");f.info:SetPoint("TOPLEFT",f,"TOPLEFT",10,-50);f.info:SetWidth(270);f.info:SetJustifyH("LEFT")
     f.close=CreateFrame("Button",nil,f,"UIPanelCloseButton");f.close:SetPoint("TOPRIGHT",f,"TOPRIGHT",2,2)
+    -- stays away until the auction house is opened again or a new round starts
+    f.close:SetScript("OnClick",function() CP.roundHidden=true;f:Hide() end)
     f.start=button(f,270,L("Einkaufsrunde starten"),function() CP:StartShoppingRound() end)
     f.search=button(f,86,L("Suchen"),function() CP:SearchRoundItem() end)
     f.back=button(f,86,L("Zurück"),function() CP:AdvanceRound(-1) end)
@@ -89,7 +107,7 @@ function CP:ShowRoundPanel()
     local items=self:ShoppingRoundItems()
     if #items==0 then f:Hide();return end
     f.title:SetText(L("CraftPilot · Einkaufsrunde"))
-    f.item:SetText(string.format(L("%d Materialien fehlen für deine Pläne"),#items))
+    f.item:SetText(string.format(L("%d Gegenstände stehen in deinem Korb"),#items))
     local names={};for i,e in ipairs(items) do if i<=3 then names[#names+1]=e.need.."× "..e.name end end
     f.info:SetText(table.concat(names,", ")..(#items>3 and " …" or ""))
     f.start:ClearAllPoints();f.start:SetPoint("BOTTOMLEFT",f,"BOTTOMLEFT",10,10);f.start:Show()
@@ -114,10 +132,22 @@ function CP:ShowRoundPanel()
 end
 
 local frame=CreateFrame("Frame")
-for _,event in ipairs({"AUCTION_HOUSE_SHOW","AUCTION_HOUSE_CLOSED","BAG_UPDATE_DELAYED"}) do pcall(frame.RegisterEvent,frame,event) end
+for _,event in ipairs({"AUCTION_HOUSE_SHOW","AUCTION_HOUSE_CLOSED","BAG_UPDATE_DELAYED","COMMODITY_PURCHASE_SUCCEEDED","COMMODITY_PURCHASE_FAILED"}) do pcall(frame.RegisterEvent,frame,event) end
 frame:SetScript("OnEvent",function(_,event)
   if not CP.db then return end
-  if event=="AUCTION_HOUSE_SHOW" then
+  if event=="COMMODITY_PURCHASE_SUCCEEDED" or event=="COMMODITY_PURCHASE_FAILED" then
+    local order=CP.commodityOrder;CP.commodityOrder=nil
+    if order and event=="COMMODITY_PURCHASE_SUCCEEDED" then
+      local me=CP:CurrentCharacter()
+      if me then CP:AddMail(me,order.item,order.quantity) end
+      CP:RoundPurchase(order.item,order.quantity,me~=nil)
+    end
+  elseif event=="AUCTION_HOUSE_SHOW" then
+    CP.roundHidden=nil
+    if not CP.commodityHooked and type(hooksecurefunc)=="function" and C_AuctionHouse and C_AuctionHouse.ConfirmCommoditiesPurchase then
+      CP.commodityHooked=true
+      hooksecurefunc(C_AuctionHouse,"ConfirmCommoditiesPurchase",function(item,quantity) CP.commodityOrder={item=item,quantity=quantity} end)
+    end
     if C_Timer and C_Timer.After then C_Timer.After(.3,function() CP:ShowRoundPanel() end) else CP:ShowRoundPanel() end
   elseif event=="AUCTION_HOUSE_CLOSED" then
     if CP.RoundPanel then CP.RoundPanel:Hide() end

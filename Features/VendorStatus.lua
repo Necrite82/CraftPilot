@@ -91,9 +91,8 @@ local function scanMerchant()
       local link=GetMerchantItemLink(i);item=type(link)=="string" and tonumber(link:match("item:(%d+)"))
     end
     if item then
-      local available
-      if type(GetMerchantItemInfo)=="function" then available=select(5,GetMerchantItemInfo(i)) end
-      offers[#offers+1]={item=item,available=type(available)=="number" and available>=0 and available or nil}
+      local _,_,_,available=CP:MerchantItem(i)
+      offers[#offers+1]={item=item,available=available}
     end
   end
   CP:RecordMerchantRecipes(npc,offers)

@@ -23,27 +23,27 @@ local tableFrame=CreateFrame("Frame")
 local h=CP:DrawMaterialTable(tableFrame,fixture.materials,730)
 do
   local availability=CP.AvailableForPlan
-  CP.AvailableForPlan=function() return 12,4,6,false,true,0 end
+  CP.AvailableForPlan=function() return 14,4,6,false,true,0,1,3 end
   local c=CP:CalculateMaterialCosts({[2589]=15},0,false,"tailoring")
   local row=c.materials[1]
-  assert(row.fromBags==4 and row.fromBank==6 and row.alts==2 and row.missing==3 and not row.bankLive)
+  assert(row.fromBags==4 and row.fromBank==6 and row.fromMail==1 and row.alts==3 and row.missing==1 and not row.bankLive)
   local planTable=CreateFrame("Frame")
   local label="Geschätzter Zukauf"
   CP:DrawMaterialTable(planTable,c.materials,680,nil,{title="Berechneter Bedarf",label=label,total=CP:PurchaseEstimate(c.cash,true)})
   local shown=planTable.tableRows[1]
-  assert(planTable.tableHeaders[4].displayText=="Twink")
-  assert(shown.cells[2].displayText=="4" and shown.cells[3].displayText=="6"
-    and shown.cells[4].displayText=="2" and shown.cells[5].displayText=="3",
-    "The plan displays allocations, including the amount from alts")
+  assert(planTable.tableHeaders[2].displayText=="Bedarf" and planTable.tableHeaders[5].displayText=="Post" and planTable.tableHeaders[6].displayText=="Twink")
+  assert(shown.cells[2].displayText=="15" and shown.cells[3].displayText=="4" and shown.cells[4].displayText=="6"
+    and shown.cells[5].displayText=="1" and shown.cells[6].displayText=="3" and shown.cells[7].displayText=="1",
+    "The plan shows the need, the whole stock per place and what is left to buy")
   assert(shown.note.displayText:find("Bankstand gespeichert",1,true))
-  assert(planTable.planTotalLabel.displayText==label and planTable.planTotal.displayText==CP:FormatCostMoney(300))
+  assert(planTable.planTotalLabel.displayText==label and planTable.planTotal.displayText==CP:FormatCostMoney(100))
   CP:DrawMaterialTable(planTable,fixture.materials,680)
   assert(not planTable.planTitle:IsShown() and not planTable.planTotal:IsShown(),
     "Recycled tables hide the plan summary on the personal list")
   assert(CP:PurchaseEstimate(0,false)=="Preis unvollständig" and CP:PurchaseEstimate(300,false):find("^Ab "))
   CP.AvailableForPlan=availability
 end
-assert(tableFrame.tableHeaders[5].displayText=="Kaufen" and tableFrame.tableRows[1].cells[5].displayText=="5")
+assert(tableFrame.tableHeaders[7].displayText=="Kaufen" and tableFrame.tableRows[1].cells[7].displayText=="5")
 assert(tableFrame.tableRows[1].cells[3].displayText=="2" and tableFrame.tableRows[1].cells[4].displayText=="1")
 assert(h>tableFrame.tableRows[1].height)
 local lastX=-1
@@ -51,6 +51,7 @@ for _,header in ipairs(tableFrame.tableHeaders) do
  assert(header.point[4]>lastX);lastX=header.point[4]
  assert(header.point[4]+header.width<=738,"Material columns must fit the available width")
 end
+CP.frame:Hide()
 assert(CP:AddCostDeficits({kind="recipe",key="engineering",id=123,quantity=1}))
 assert(CP.db.manualShopping[91001]==5 and next(CP.db.plans)==nil,"Personal quantities must not mutate skill plans")
 assert(CP:AddCostDeficits({kind="recipe",key="engineering",id=123,quantity=1}))

@@ -72,7 +72,7 @@ function CP:RawItemCount(itemID, includeBank)
 end
 
 function CP:BankCount(itemID)
-  if not self.db then return 0,false end
+  if not self.db or not self.db.bank then return 0,false end
   local bank=self.db.bank
   if self.bankIsOpen then
     local value=math.max(0,self:RawItemCount(itemID,true)-self:RawItemCount(itemID,false))
@@ -80,6 +80,12 @@ function CP:BankCount(itemID)
     if type(time)=="function" then bank.scannedAt=time() end
     return value,true,true
   end
+  -- Away from the bank the client usually still knows the number. Otherwise the last visit counts, where every slot
+  -- was read: an item that was not there is known to be missing, not unknown.
+  local live=self:RawItemCount(itemID,true)-self:RawItemCount(itemID,false)
+  if live>0 then return live,true,true end
+  local me=self.CurrentCharacter and self:CurrentCharacter()
+  if me and me.bankScanned then return (me.bank or {})[itemID] or 0,false,true end
   local cached=bank.items[itemID]
   return type(cached)=="number" and math.max(0,cached) or 0,false,
     type(cached)=="number"
@@ -107,11 +113,13 @@ function CP:ItemAvailabilityUncached(itemID)
   local bags=self:RawItemCount(itemID,false)
   -- Twinks on the same realm and faction can mail their stock; counted unless switched off.
   local alts=self.AltReachable and self:AltReachable(itemID) or 0
+  -- Your own mailbox counts too, as read at the last visit.
+  local mail=self.OwnMail and self:OwnMail(itemID) or 0
   if self.db and self.db.includeBank then
     local bank,live,known=self:BankCount(itemID)
-    return bags+bank+alts,bags,bank,live,known,alts
+    return bags+bank+mail+alts,bags,bank,live,known,alts,mail
   end
-  return bags+alts,bags,0,false,true,alts
+  return bags+mail+alts,bags,0,false,true,alts,mail
 end
 
 function CP:ItemCount(itemID)
@@ -212,8 +220,26 @@ function CP:RefreshProfessionSkills()
   local found=legacyProfessionSkills()
   for key in pairs(D.professions) do
     local record=found[key] or nativeOwnedProfession(key)
-    if record then self.db.professions[key]=record end
+    if record then
+      self.db.professions[key]=record
+      if self.unseenProfessions then self.unseenProfessions[key]=nil end
+    elseif self.db.professions[key] and next(found) then self:ForgetProfession(key) end
   end
+end
+-- A dropped profession must not count as yours any more. The list can be incomplete right after login, so it has to
+-- be missing several times over more than a minute while other professions are reported.
+function CP:ForgetProfession(key)
+  local t=type(GetTime)=="function" and GetTime() or nil
+  if not t then return end
+  self.unseenProfessions=self.unseenProfessions or {}
+  local unseen=self.unseenProfessions[key]
+  if not unseen then self.unseenProfessions[key]={since=t,count=1};return end
+  unseen.count=unseen.count+1
+  if unseen.count<5 or t-unseen.since<60 then return end
+  self.unseenProfessions[key]=nil
+  self.db.professions[key]=nil
+  for _,recipe in pairs(self.db.recipes[key] or {}) do recipe.learned=false end
+  self.pathCache=nil
 end
 
 function CP:RankCharacterLevel(key,rank)
@@ -276,7 +302,9 @@ function CP:CaptureProfession()
   local skill=math.max(0,tonumber(info.skillLevel) or 0)
   local cap=math.max(0,tonumber(info.maxSkillLevel) or 0)
   self.db.professions[key] = {skill=skill,cap=cap,name=info.professionName or D.professions[key].name}
-  self.db.view=key
+  -- Follow the profession window when it opens or changes, not with every update of it: a profession picked in
+  -- CraftPilot stays picked.
+  if self.capturedProfession~=key then self.db.view=key;self.capturedProfession=key end
   local T=C_TradeSkillUI
   local ids=safe(T.GetAllRecipeIDs)
   local filtered=false
@@ -388,13 +416,28 @@ function CP:SortedOptions(profession)
   return items
 end
 
+-- A click on a recipe somewhere in the addon: show exactly this one.
+function CP:PickRecipe(key,id)
+  self.db.ui.selectedRecipes=self.db.ui.selectedRecipes or {}
+  self.db.ui.selectedRecipes[key]=id
+  self.db.ui.selectedVendorRecipe=nil;self.db.ui.selectedVendorKey=nil
+  self.pickedRecipe={key=key,id=id,skill=(self.db.professions[key] or {}).skill}
+end
 function CP:SelectedOption(profession)
   local list=self:SortedOptions(profession)
   local selected=self.db.ui.selectedRecipes[profession]
+  local picked=self.pickedRecipe
   if type(selected)=="number" then
     for _,entry in ipairs(list) do
       if entry.id==selected then return entry,list end
     end
+  end
+  -- A recipe opened on purpose that gives no points (grey, or the profession is at its cap) is shown as well, until
+  -- another one is picked or the skill changes.
+  local native=picked and picked.key==profession and picked.id==selected and (self.db.recipes[profession] or {})[selected]
+  if native and native.learned and picked.skill==(self.db.professions[profession] or {}).skill then
+    return {id=selected,name=native.name or self:RecipeName(profession,selected),icon=native.icon,outputItemID=native.outputItemID,
+      mats=type(native.mats)=="table" and native.mats or {},chance=0,difficulty=3,cost=0,missing=0,unknown=false,unknownItems={},outside=true},list
   end
   local step=self:ForwardRouteStep(profession)
   if step and step.forward and self.db.ui.recipeSort=="cost" then
@@ -636,6 +679,11 @@ function CP:PlanFor(key)
   if type(p.crafts)~="table" then p.crafts={} end
   if type(p.autoMode)~="boolean" then p.autoMode=false end
   p.start=clampSkill(p.start)
+  -- a range nobody has planned yet starts where you are now; one set by hand moves once your skill has grown since
+  if not (p.rangeSet and current<=(tonumber(p.rangeSet) or 0)) and not p.autoRoute and not next(p.crafts) and current>p.start then
+    p.start=clampSkill(current)
+    if p.target<=p.start then p.target=math.min(300,p.start+25) end
+  end
   p.target=clampSkill(p.target)
   if p.start>=p.target then p.target=math.min(300,p.start+1) end
   if p.start>=p.target then p.start=299;p.target=300 end
@@ -651,6 +699,7 @@ function CP:SetPlanRange(key,first,last)
   p.autoRoute=nil
   p.autoMode=false
   self:InvalidateReservations();self:StampPlan(key)
+  p.rangeSet=(self.db.professions[key] or {}).skill or 1
   return true
 end
 
@@ -675,6 +724,7 @@ function CP:ClearPlanCraft(key,recipeID)
   else p.crafts={};p.preferences=nil;p.materialPreferences=nil end
   p.autoMode=false
   p.autoRoute=nil
+  if type(recipeID)~="number" then p.rangeSet=nil end
   self:InvalidateReservations();self:StampPlan(key)
 end
 
@@ -742,7 +792,7 @@ function CP:PlanShopping(key)
   local noPrice=0
   local unknownBank=0
   for id,required in pairs(aggregate) do
-    local total,bag,bank,live,known,reserved=self:AvailableForPlan(id,key)
+    local total,bag,bank,live,known,reserved,mail,alts=self:AvailableForPlan(id,key)
     local missing=math.max(0,required-total)
     local price=self:Price(id)
     local estimate=missing>0 and price and price*missing or nil
@@ -750,7 +800,7 @@ function CP:PlanShopping(key)
     if missing>0 and not price then noPrice=noPrice+1 end
     if self.db.includeBank and not known then unknownBank=unknownBank+1 end
     materials[#materials+1]={
-      id=id,name=self:ItemName(id),required=required,bag=bag,bank=bank,
+      id=id,name=self:ItemName(id),required=required,bag=bag,bank=bank,mail=mail,altStock=alts,
       reserved=reserved,bankKnown=known,bankLive=live,missing=missing,price=price,
       cost=estimate
     }
@@ -806,6 +856,7 @@ function CP:Refresh(capture)
     else self:Render() end
   end
   if self.UpdateCompanion then self:UpdateCompanion() end
+  self:FollowPlansSoon()
   self:RefreshCostWindow()
   if self.RefreshPersonalShopping then self:RefreshPersonalShopping() end
 end
@@ -840,7 +891,7 @@ local function command(input)
   elseif text=="etappen" or text=="stages" then
     if CP.OpenTab then CP:OpenTab("stages") end
   elseif text=="plan" or text=="einkaufsliste" then
-    if CP.OpenTab then CP:OpenTab("plan") end
+    if CP.OpenPlan then CP:OpenPlan() end
   elseif text=="einkauf" or text=="shop" then
     CP:PrintPlanShopping(CP.db.view)
   elseif text=="autoplan" then
@@ -860,7 +911,6 @@ local function command(input)
     local id=tonumber(rest:match("item:(%d+)") or rest:match("^(%d+)$") or "")
     CP.db.ui.itemPage="search"
     if id then CP:OpenItemInDB(id) else CP.db.ui.itemQuery=rest;CP.db.ui.itemSelected=nil;CP:OpenTab("items") end
-    CP:Say(L("Discord: ")..CP.discordURL)
   elseif text=="speicher" or text=="memory" then
     CP:StartMemoryWatch(60)
   elseif text=="hilfe" or text=="help" then
@@ -880,7 +930,7 @@ local function command(input)
   elseif text=="sort cost" or text=="sort chance" or text=="sort missing" or text=="sort name" then
     CP.db.ui.recipeSort=text:sub(6);CP:Refresh(false)
   else
-    CP:Say(L("Hilfe im Addon: /cpp hilfe. Direkt: /cpp plan | lehrer | trainer | naechster | refresh | resetpos | discord | skin auto|dark|classic."))
+    CP:Say(L("Hilfe im Addon: /cpp hilfe. Direkt: /cpp plan | lehrer | trainer | naechster | refresh | resetpos | discord | skin dark|classic."))
   end
 end
 
@@ -907,6 +957,8 @@ local function schedule(capture)
 end
 CP.SlashCommand=command
 events:SetScript("OnEvent",function(_,event,...)
+  if event=="TRADE_SKILL_SHOW" then CP.capturedProfession=nil end
+  if event=="NEW_RECIPE_LEARNED" then CP.wishIndex=nil;CP.wishItems=nil;CP.tooltipCache=nil end
   local watch=CP.memoryWatch
   if watch then watch.events[event]=(watch.events[event] or 0)+1 end
   if event=="PLAYER_LOGIN" then
@@ -923,6 +975,11 @@ events:SetScript("OnEvent",function(_,event,...)
     end
   elseif event=="UNIT_SPELLCAST_SUCCEEDED" then
     if CP.db and CP:RecordPlannedCraft(...) then schedule(true) end
+    -- any recipe, planned or not: it used materials and may have brought a skill point
+    local unit,_,spell=...
+    if CP.db and unit=="player" and type(spell)=="number" then
+      for _,recipes in pairs(CP.db.recipes) do if recipes[spell] then CP:FollowPlansSoon();break end end
+    end
   elseif event=="BANKFRAME_OPENED" then
     CP.bankIsOpen=true
     CP:SnapshotBankMaterials()
@@ -933,6 +990,10 @@ events:SetScript("OnEvent",function(_,event,...)
   elseif event=="PLAYERBANKSLOTS_CHANGED" then
     if CP.bankIsOpen then CP:SnapshotBankMaterials() end
     if CP.db then CP:Refresh(false) end
+  elseif CP.db and event=="BAG_UPDATE_DELAYED" and not (CP.frame and CP.frame:IsShown()) then
+    -- nothing to redraw, but the helpers at the merchant and the bank ask for fresh numbers
+    CP:InvalidateReservations()
+    if (CP.personalShoppingWindow and CP.personalShoppingWindow:IsShown()) or (CP.costWindow and CP.costWindow:IsShown()) then schedule(false) end
   elseif CP.db and (event~="BAG_UPDATE_DELAYED" or (CP.frame and CP.frame:IsShown()) or (CP.personalShoppingWindow and CP.personalShoppingWindow:IsShown()) or (CP.costWindow and CP.costWindow:IsShown())) then
     schedule(event=="TRADE_SKILL_SHOW" or event=="TRADE_SKILL_LIST_UPDATE"
       or event=="TRADE_SKILL_DATA_SOURCE_CHANGED" or event=="NEW_RECIPE_LEARNED")

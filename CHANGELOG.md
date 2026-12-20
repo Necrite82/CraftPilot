@@ -1,5 +1,43 @@
 # Changelog
 
+## 2.1.5
+
+- **Eigene Materialien zuerst:** Empfehlung und Skillweg verbrauchen jetzt erst, was in Taschen, Bank, Briefkasten und bei Twinks liegt, und kaufen nur die Differenz. 70 Wollstoff in der Tasche schlagen also einen Trank, für den du alles kaufen müsstest. Das gilt für alle Berufe und Materialien. Nur wenn dein Eigenes gut 50-mal so viel wert ist wie der Zukauf, schont CraftPilot es. Wer seinen Vorrat lieber zum Marktpreis rechnet, gibt `/cpp mode value` ein, mit `/cpp mode cash` geht es zurück.
+- **Lange Skillwege:** Der Weg hörte oft weit vor dem Ziel auf und war teurer als nötig, weil er höchstens sechs neue Rezepte einplante. Jetzt reicht er bis zum Ziel und lernt jedes Rezept, das sich lohnt, auch aus dem Auktionshaus oder aus deinen Taschen. Transmutationen und Mondstoff plant er nicht mehr in Serie.
+- **Der Weg denkt voraus:** Macht ein Schritt etwas, das spätere Schritte brauchen, rechnet CraftPilot das mit ein. Vergriffene Zwischenprodukte wie Stoffballen plant er selbst herzustellen, auch wenn du das Rezept erst lernen musst.
+- **Projektziele** wie „Erste Hilfe auf 75“ nehmen dem eigenen Beruf kein Material mehr weg, und der Korb verlangt keine Stoffballen, die du aus vorhandenem Stoff machen kannst.
+- **Pläne reagieren aufeinander:** Löschst du einen Plan, rechnen die anderen sofort mit dem frei gewordenen Material.
+- Ohne eingelesenes Berufsfenster konnte das Planen mehrere Sekunden hängen. Das ist behoben.
+- Plan und Empfehlung sagen Bescheid, wenn du für den nächsten Punkt erst den nächsten Rang brauchst.
+- **Löschen geht jetzt überall:** Jede Kachel im Korb hat ein X. Was auf deiner eigenen Liste steht, wird gelöscht; was ein Plan braucht, wird ausgeblendet, der Plan bleibt unverändert. „Rückgängig“ und „Einblenden“ stehen direkt darüber, ebenso „Leeren“ und „Bearbeiten“ für die eigene Liste.
+- In der eigenen Liste gibt es dazu „Liste leeren“ und „Gekauftes entfernen“. Der Korb zeigt jede Änderung sofort.
+- **„Plan leeren“ repariert:** Im neuen Fenster kam die Rückfrage nie an, der Plan ließ sich nicht löschen.
+- **Keine falsche Verkaufsmeldung mehr:** Wer beim offenen Händlerfenster etwas herstellt, isst oder benutzt, bekommt keine Meldung „verkauft“ mehr. Gemeldet wird nur, was wirklich im Rückkauf liegt und deinem Plan danach fehlt.
+- **Twinks werden nicht mehr vergessen:** Beim Ausloggen und bei jedem Reload hat CraftPilot die Taschen des Charakters als leer gespeichert. Jetzt bleibt der letzte echte Stand, und er zählt auch nach Wochen noch (Einstellung „Twink-Bestände einplanen bis“). Melde dich einmal mit jedem Twink an, dann stimmt alles wieder.
+- **Dein Briefkasten zählt mit:** Was dort liegt, ist in allen Plänen verrechnet, auch frisch Ersteigertes und Post, die du an einen Twink geschickt hast.
+- **Die ganze Bank:** alle neun Bankfächer und alle Gegenstände, nicht nur Zutaten schon geöffneter Berufe.
+- **Aufgeräumter Tooltip:** links der Ort, rechts die Menge – Tasche, Bank, Briefkasten und jeder Twink in einer eigenen Zeile, darunter was deine Pläne brauchen und was noch fehlt.
+- **Materialliste des Skillwegs:** zeigt jetzt auch, was schon komplett in deinen Taschen liegt, mit eigenen Spalten für Bedarf, Tasche, Bank, Post, Twink und Kaufen.
+- **Der Plan läuft mit:** Nach jedem Herstellen, Skillpunkt oder Einkauf rechnet CraftPilot den Skillweg von selbst neu, ab deinem jetzigen Skill und mit deinem jetzigen Vorrat. Deine eigene Rezeptwahl bleibt.
+- **Einkaufsrunde:** zählt Käufe im Auktionshaus sofort, auch wenn sie noch in der Post liegen, und kennt jetzt auch deine eigene Liste.
+- **Projekte, Raid-Vorrat und Camping** halten ihre Gegenstände jetzt überall fest: „Verwerten“ schlägt sie nicht mehr zum Verkauf vor, Markierungen, Warnungen, Tooltips und die Bankhilfe kennen sie.
+- Ein Skillziel im Projekt zählte seine Materialien nicht mehr, sobald man die Planseite einmal geöffnet hatte.
+- „Plan öffnen“ eines Berufs landete manchmal bei den Projekten. Neue Seiten beginnen wieder oben.
+- Der in CraftPilot gewählte Beruf springt nicht mehr zurück, solange ein Berufsfenster offen ist.
+- Bankhilfe und Briefhilfe aktualisieren sich, wenn du etwas herausnimmst oder verschickst.
+- Beim Tippen in Suche, Menge und Preis springt der Cursor nicht mehr heraus, wenn sich das Fenster neu zeichnet. Die Suche findet Gegenstände von jeder Seite aus.
+- Die Spaltenköpfe sortieren die ganze Rezeptliste. Auch graue Rezepte lassen sich anklicken und ansehen.
+- Verlernte Berufe verschwinden aus den Plänen.
+- Gildenmitglieder, die „abwesend“ oder „beschäftigt“ sind, gelten als online.
+- „Gekauftes entfernen“ nimmt nur, was seit dem Eintragen dazugekommen ist.
+- Mengen und Skillbereiche gelten sofort, auch wenn du nach dem Tippen direkt auf einen Knopf klickst.
+- Die Händlerhilfe bot nach dem Kauf dasselbe noch einmal an, und „Alles kaufen“ meldete Käufe, für die das Gold nicht reichte.
+- Verkaufst du fertige Tränke aus dem Raid-Vorrat, kommt jetzt auch dafür die Warnung. Wer von 200 Stück 20 verschickt, bekommt keine mehr.
+- Nach dem Ausloggen meldete die Briefhilfe auf Twinks Material für Dinge, die längst fertig waren.
+- „Nicht verkaufen“ nannte bei einem aktiven Plan die doppelte Menge.
+- Ein Doppelklick packt Briefe nicht mehr doppelt. Ausgeblendetes im Korb bleibt nach „Neu berechnen“ ausgeblendet. Das X an der Einkaufsrunde gilt, bis du das Auktionshaus wieder öffnest. Umschalt-Klick setzt Gegenstände in die Suche ein.
+- Gelernte Rezepte lösen keinen Wunschlisten-Alarm mehr aus, und `/cpp item` schreibt keinen Discord-Link mehr in den Chat.
+
 ## 2.1.4
 
 - Datenaktualisierung: Alchemy, Blacksmithing, Enchanting, Engineering, Leatherworking, Tailoring, Cooking, FirstAid.

@@ -65,6 +65,14 @@ function CP:ReservationOrder()
   if not seen.project then order[#order+1]="project" end
   return order
 end
+-- Everything that holds on to items: the professions with a plan, projects, raid stock and camping.
+function CP:PlanOwners()
+  local owners={}
+  for _,owner in ipairs(self:ReservationOrder()) do
+    if not self.Data.professions[owner] or self.db.plans[owner] then owners[#owners+1]=owner end
+  end
+  return owners
+end
 function CP:ReservationLedger()
   if self.reservationCache then return self.reservationCache end
   local result={owners={},allocated={},stock={},total={},unknown=0}
@@ -81,12 +89,35 @@ function CP:ReservationLedger()
   self.reservationCache=result
   return result
 end
-function CP:AvailableForPlan(id,owner)
-  local total,bag,bank,live,known=self:ItemAvailability(id)
+-- What a skill goal of a project holds for a profession belongs to that profession: without its own plan it would
+-- otherwise find its own material taken.
+local function goalShare(self,ledger,owner,id)
+  local share=self.projectSkillNeeds and self.projectSkillNeeds[owner]
+  return share and math.min((ledger.allocated.project or {})[id] or 0,share[id] or 0) or 0
+end
+-- A short mark of everything other plans hold back, so a calculated path is not used after that has changed.
+function CP:ReservedByOthers(key)
   local ledger=self:ReservationLedger()
-  local own=(ledger.allocated[owner] or {})[id] or 0
+  ledger.marks=ledger.marks or {}
+  if ledger.marks[key] then return ledger.marks[key] end
+  local mark=0
+  for owner,items in pairs(ledger.allocated) do
+    if owner~=key then
+      for id,n in pairs(items) do
+        if owner=="project" then n=n-goalShare(self,ledger,key,id) end
+        if n>0 then mark=(mark+(id%65521)*n+(id*id)%65521*(n%251+1))%1099511627776 end
+      end
+    end
+  end
+  ledger.marks[key]=mark
+  return mark
+end
+function CP:AvailableForPlan(id,owner)
+  local total,bag,bank,live,known,alts,mail=self:ItemAvailability(id)
+  local ledger=self:ReservationLedger()
+  local own=((ledger.allocated[owner] or {})[id] or 0)+goalShare(self,ledger,owner,id)
   local other=math.min(total,math.max(0,(ledger.total[id] or 0)-own))
-  return math.max(0,total-other),bag,bank,live,known,other
+  return math.max(0,total-other),bag,bank,live,known,other,mail,alts
 end
 function CP:PrioritizePlan(owner)
   local order={owner}
@@ -140,7 +171,42 @@ function CP:PlanNeedsReview(owner)
   if not previous then self:StampPlan(owner);return false end
   return previous~=self:PlanFingerprint(owner)
 end
-function CP:ReevaluatePlan(owner,background)
+-- A plan follows you: after a craft, a skill point, shopping or a trip to the bank it is calculated anew from the
+-- skill and the stock you have now. Your own choice of recipes stays. It waits until a few quiet seconds have
+-- passed, so a row of crafts is one calculation, and never runs in combat.
+local FOLLOW_AFTER=2.5
+function CP:FollowPlansSoon()
+  if not self.db or not self:CanDeferRouteBuild() then return end
+  local token={};self.followToken=token
+  C_Timer.After(FOLLOW_AFTER,function() if CP.followToken==token then CP.followToken=nil;CP:FollowPlans() end end)
+end
+function CP:FollowPlans()
+  if not self.db or not self:CanDeferRouteBuild() or self.routeBuildJob then return false end
+  if type(InCombatLockdown)=="function" and InCombatLockdown() then self:FollowPlansSoon();return false end
+  for _,owner in ipairs(self:ReservationOrder()) do
+    local plan=self.Data.professions[owner] and self.db.plans[owner]
+    if type(plan)=="table" and plan.autoMode and plan.autoRoute then
+      local skill=(self.db.professions[owner] or {}).skill or 0
+      if plan.refresh or plan.autoRoute.plannerVersion~=self.RoutePlannerVersion or skill>(plan.start or 1) or self:PlanNeedsReview(owner) then
+        local mark=self:PlanFingerprint(owner)
+        if not (self.followFailed and self.followFailed[owner]==mark) then
+          local last=plan.target
+          plan.refresh=nil;plan.completed=nil
+          if not self:ReevaluatePlan(owner,true,true) then
+            self.followFailed=self.followFailed or {};self.followFailed[owner]=mark
+          elseif plan.completed then
+            plan.completed=nil
+            self:Say(string.format(L("%s: Zielskill %d erreicht, der Plan ist fertig."),self.Data.professions[owner].name,last))
+            self:Render()
+          end
+          return true
+        end
+      end
+    end
+  end
+  return false
+end
+function CP:ReevaluatePlan(owner,background,quiet)
   if owner~="camping" and owner~="raid" and owner~="project" then
     local plan=self:PlanFor(owner)
     if plan and plan.autoMode then
@@ -149,10 +215,11 @@ function CP:ReevaluatePlan(owner,background)
       else
         plan.start=math.max(plan.start or 1,1,current)
         local ok,reason
-        if background then ok,reason=self:RequestRouteBuild(owner) else ok,reason=self:BuildRouteForCurrentPlan(owner) end
+        if background then ok,reason=self:RequestRouteBuild(owner,quiet and function() CP:FollowPlansSoon() end or nil,quiet) else ok,reason=self:BuildRouteForCurrentPlan(owner) end
+        if not ok and quiet then return false end
         if not ok then self:Say(reason or L("Plan konnte nicht neu bewertet werden."));return false end
         plan.completedCrafts=0
-        if self:RouteBuildPending(owner) then return true end
+        if self.routeBuildJob and self.routeBuildJob.key==owner then return true end
       end
     end
   end
@@ -173,7 +240,15 @@ function CP:OpenReservationPlan(owner)
   if owner=="raid" then self.db.ui.endgamePage="stock";self:OpenTab("endgame")
   elseif owner=="camping" then self.db.ui.campingPage="shopping";self:OpenTab("camping")
   elseif owner=="project" then self.db.ui.planPage="projects";self:OpenTab("plan")
-  elseif self.Data.professions[owner] then self.db.view=owner;self:OpenTab("plan") end
+  elseif self.Data.professions[owner] then self.db.view=owner;self:OpenPlan() end
+end
+-- The plan of the viewed profession. The page shown last may belong to projects or to the basket.
+function CP:OpenPlan()
+  local ui=self.db.ui
+  if self:NewDesign() then
+    if ui.planPage~="details" then ui.planPage="crafts" end
+  elseif ui.planPage=="projects" or ui.planPage=="leftovers" then ui.planPage="shopping" end
+  self:OpenTab("plan")
 end
 local function itemIcon(id)
   if C_Item and type(C_Item.GetItemIconByID)=="function" then local ok,icon=pcall(C_Item.GetItemIconByID,id);if ok and icon then return icon end end
@@ -288,5 +363,5 @@ if type(CreateFrame)=="function" then
     "AUCTION_HOUSE_CLOSED","TRADE_SKILL_LIST_UPDATE","SKILL_LINES_CHANGED","NEW_RECIPE_LEARNED"}) do
     pcall(watch.RegisterEvent,watch,event)
   end
-  watch:SetScript("OnEvent",function() CP.planningDirty=true end)
+  watch:SetScript("OnEvent",function() CP.planningDirty=true;CP.stockStamp=(CP.stockStamp or 0)+1 end)
 end

@@ -70,9 +70,16 @@ end
 --   how   = "craft" or "buy" (the cheaper known way), "have" when nothing is missing, nil when unknown
 function CP:RaidStockRows()
   local rows={}
+  -- Plans that come first take their share before the raid does. The ledger itself asks for this list, so their needs
+  -- are added up here.
+  local blocked={}
+  for _,owner in ipairs(self:ReservationOrder()) do
+    if owner=="raid" then break end
+    for id,n in pairs((self:PlanRequirements(owner))) do blocked[id]=(blocked[id] or 0)+n end
+  end
   for item,entry in pairs(self:RaidStock()) do
     if type(entry)=="table" and type(entry.count)=="number" then
-      local have=self:ItemAvailability(item)
+      local have=math.max(0,(self:ItemAvailability(item) or 0)-(blocked[item] or 0))
       local row={item=item,key=entry.key,id=entry.id,count=entry.count,have=have,missing=math.max(0,entry.count-have)}
       local mats,yield,learned=recipeData(self,entry.key,entry.id)
       local makers=self.ItemMakers and self:ItemMakers(item) or {}

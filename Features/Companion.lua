@@ -76,7 +76,10 @@ function CP:CompanionFrame()
   -- Craft the recommendation from here. Must run straight from the click (hardware event).
   f.craft=smallButton(f,140,L("Herstellen"),function() CP:CraftRecommendation(false) end)
   f.craftOne=smallButton(f,84,L("1×"),function() CP:CraftRecommendation(true) end)
-  f.trainer=smallButton(f,112,L("Lehrer markieren"),function() CP:TrainerWaypoint() end)
+  f.trainer=smallButton(f,112,L("Lehrer markieren"),function()
+    local r=CP.currentCompanionRecommendation
+    if r and r.learn then CP:GoLearn(r.key,r.id,r.learningTarget) else CP:TrainerWaypoint() end
+  end)
   if self.StylePrimaryButton then self:StylePrimaryButton(f.select) end
   f:Hide()
   self.companion=f
@@ -224,6 +227,7 @@ function CP:UpdateCompanion()
   local row={}
   if rec and not rec.learn then row[#row+1]=f.select end
   if rec and not rec.learn and rec.missing>0 then row[#row+1]=f.search end
+  f.trainer:SetText(rec and rec.learn and self:LearnTargetLabel(rec.learningTarget) or L("Lehrer markieren"))
   if rec and rec.learn then row[#row+1]=f.trainer end
   if atCap and not (rec and rec.learn) then row[#row+1]=f.trainer end
   row[#row+1]=f.open

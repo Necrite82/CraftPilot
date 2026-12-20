@@ -79,8 +79,9 @@ end
 local selfPatterns
 local function lootPatterns()
   if selfPatterns then return selfPatterns end
+  -- "You receive loot" only: "You receive item" comes from mail, vendors and quests, nobody gathered that
   selfPatterns={}
-  for _,fmt in ipairs({_G.LOOT_ITEM_SELF_MULTIPLE,_G.LOOT_ITEM_PUSHED_SELF_MULTIPLE,_G.LOOT_ITEM_SELF,_G.LOOT_ITEM_PUSHED_SELF}) do
+  for _,fmt in ipairs({_G.LOOT_ITEM_SELF_MULTIPLE,_G.LOOT_ITEM_SELF}) do
     if type(fmt)=="string" then
       local pat=fmt:gsub("%%","%%%%"):gsub("([%(%)%.%+%-%*%?%[%]%^%$])","%%%1"):gsub("%%%%s","(.+)"):gsub("%%%%d","(%%d+)")
       selfPatterns[#selfPatterns+1]="^"..pat.."$"
@@ -89,7 +90,7 @@ local function lootPatterns()
   return selfPatterns
 end
 function CP:ParseOwnLoot(text)
-  if type(text)~="string" then return nil end
+  if type(issecretvalue)=="function" and issecretvalue(text) or type(text)~="string" then return nil end
   for _,pat in ipairs(lootPatterns()) do
     local link,count=text:match(pat)
     if link then

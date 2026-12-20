@@ -2,7 +2,7 @@
 -- Original implementation; recipe records are GPL-3.0 data with separate credits.
 local _,CP=...
 local L=CP.L
-CP.RoutePlannerVersion=4
+CP.RoutePlannerVersion=5 -- 5: own stock first, recipes from the bags and the auction house, no cooldown crafts
 local function shallow(t)
   local out={}
   for k,v in pairs(t or {}) do out[k]=v end
@@ -22,7 +22,7 @@ end
 local function chargeLearning(st,key,id,skill)
   local marker=key..":"..id
   if st.feesCharged[marker] then return end
-  local fee,unknown=CP:RecipeAcquisitionCost(key,id,key,skill)
+  local fee,unknown=CP:PlanLearningCost(key,id,key,skill)
   st.training=st.training+fee;st.feesCharged[marker]=true
   if unknown then st.learningUnknown[marker]=true end
 end

@@ -16,13 +16,14 @@ function CP:CalculateMaterialCosts(requirements,fee,feeUnknown,owner)
   local result={buy=0,fee=fee or 0,stockValue=0,missingBuy=0,missingStock=0,feeUnknown=feeUnknown==true,
     stale=0,unknownAge=0,unknownBank=0,materials={},cut=cut}
   for id,quantity in pairs(requirements or {}) do
-    local available,bag,bank,live,known,reserved
-    if owner then available,bag,bank,live,known,reserved=self:AvailableForPlan(id,owner)
-    else available,bag,bank,live,known=self:ItemAvailability(id) end
+    local available,bag,bank,live,known,reserved,mail,altStock
+    if owner then available,bag,bank,live,known,reserved,mail,altStock=self:AvailableForPlan(id,owner)
+    else available,bag,bank,live,known,altStock,mail=self:ItemAvailability(id) end
     local used=math.min(quantity,available)
     local fromBags=math.min(used,bag or 0)
     local fromBank=math.min(used-fromBags,self.db.includeBank and known and (bank or 0) or 0)
-    local fromAlts=used-fromBags-fromBank
+    local fromMail=math.min(used-fromBags-fromBank,mail or 0)
+    local fromAlts=used-fromBags-fromBank-fromMail
     local missing=quantity-used
     local price=self:PriceDetails(id)
     local net=price.auction and math.floor(price.auction*(1-cut))
@@ -40,7 +41,7 @@ function CP:CalculateMaterialCosts(requirements,fee,feeUnknown,owner)
     if self.db.includeBank and not known then result.unknownBank=result.unknownBank+1 end
     result.materials[#result.materials+1]={id=id,quantity=quantity,used=used,missing=missing,bag=bag,bank=bank,
       reserved=reserved or 0,bankKnown=known,buy=price.price and missing*price.price,stock=net and used*net,alts=fromAlts,
-      fromBags=fromBags,fromBank=fromBank,bankLive=live}
+      fromBags=fromBags,fromBank=fromBank,fromMail=fromMail,mail=mail or 0,altStock=altStock or 0,bankLive=live}
   end
   table.sort(result.materials,function(a,b) return a.id<b.id end)
   result.cash=result.buy+result.fee
@@ -88,6 +89,16 @@ function CP:RecipeAcquisitionCost(key,id,owner,atSkill)
   end
   return cheapest or 0,cheapest==nil,nil,false,nil,source,seller
 end
+-- The same for a whole plan: an estimated trainer fee counts there, as in the cheapest path. Single offers stay strict
+-- and promise no saving on a guess.
+function CP:PlanLearningCost(key,id,owner,atSkill)
+  local fee,unknown,age,market,item,source,seller=self:RecipeAcquisitionCost(key,id,owner,atSkill)
+  if unknown and source=="trainer" then
+    local guess=self:TrainerRecipeFee(key,id,atSkill)
+    if guess then return guess,false,age,market,item,source,seller end
+  end
+  return fee,unknown,age,market,item,source,seller
+end
 function CP:CostCalculation(kind,key,id,quantity,routeOverride)
   local owner=kind=="camping" and "camping" or key
   local required,unknown={},0
@@ -100,7 +111,7 @@ function CP:CostCalculation(kind,key,id,quantity,routeOverride)
     local marker=profession..":"..recipeID
     if fees[marker] then return end
     fees[marker]=true
-    local amount,missing,age,auction,book=self:RecipeAcquisitionCost(profession,recipeID,owner,atSkill)
+    local amount,missing,age,auction,book=(kind=="plan" and self.PlanLearningCost or self.RecipeAcquisitionCost)(self,profession,recipeID,owner,atSkill)
     fee=fee+amount;feeUnknown=feeUnknown or missing
     if book then add(required,book,1) end
     if auction then
