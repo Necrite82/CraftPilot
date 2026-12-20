@@ -42,7 +42,7 @@ function CP:HelpCards()
     cards[#cards+1]=card(L("QuestieDB empfohlen"),L("CraftPilot läuft auch ohne QuestieDB. Mit QuestieDB (Version für WoW Forever) kennt es alle Lehrer mit Standort, Händlerstandorte, Sammelgebiete und Bosse als Rezeptquelle; ohne nutzt es seine eigene Lehrerliste."),nil,nil,"gold")
   end
   if self.NewDesign and self:NewDesign() then
-    cards[#cards+1]=header(L("DIE VIER BEREICHE"))
+    cards[#cards+1]=header(L("DIE BEREICHE"))
     cards[#cards+1]=card(L("Skillen"),L("Jetzt: der nächste Schritt mit Rezeptliste und Details. Route: Bereich wählen, „Plan erstellen“ und die Schritte des Weges. Details: Preise prüfen, Budget, Wege vergleichen und Plan teilen."),
       function() CP:OpenArea("skill","now") end)
     cards[#cards+1]=card(L("Ziele"),L("Projekte, Raid-Vorrat und Camping an einem Ort, dazu die Reihenfolge, in der sie deinen Vorrat bekommen. Ziele aus GearPilot und HunterPilot landen bei den Projekten."),
@@ -51,6 +51,8 @@ function CP:HelpCards()
       function() CP:OpenArea("basket","list") end)
     cards[#cards+1]=card(L("Rezepte"),L("Sammlung mit Suche und Filtern (auch Wunschliste), Lehrer, Händlerrezepte, Lerntour, Spezialisierung und unter Gold der Gewinn je Herstellung samt Merchant's Favor."),
       function() CP:OpenArea("book","collection") end)
+    cards[#cards+1]=card(L("Endgame"),L("Epische Rezepte, herstellbare BiS-Teile, lange Cooldowns, Schlüsselmaterialien, die Berufe deiner Gilde und deine Wunschrezepte."),
+      function() CP:OpenArea("endgame") end)
     cards[#cards+1]=card(L("Twinks und Gegenstände"),L("Twinks steht oben im Fenster. Das Suchfeld oben rechts öffnet die Gegenstands-Datenbank mit Rezeptkette, Preis, Vorrat und Drops."),
       function() CP:OpenTab("twinks") end)
   else
@@ -85,7 +87,7 @@ function CP:HelpCards()
     function() CP:OpenTab("settings") end)
   cards[#cards+1]=card(L("Farben und Chancen"),L("Orange gibt immer einen Punkt, Gelb meist (ca. 70 %), Grün selten (ca. 35 %), Grau nie. CraftPilot rechnet mit diesen Chancen; einzelne Ergebnisse können abweichen."))
   cards[#cards+1]=card(L("Preise sind Schätzungen"),L("Grundlage ist dein letzter Auctionator-Scan. Fehlende oder alte Preise werden genannt, nicht geraten. Rezeptdaten baut CraftPilot selbst aus den Tabellen des Forever-Clients, QuestieDB, CMaNGOS und AllTheThings."))
-  cards[#cards+1]=card(L("Befehle"),L("/cpp öffnet und schließt · /cpp hilfe · /cpp <Beruf> (z. B. /cpp schmied) · /cpp plan · /cpp lehrer · /cpp trainer (Wegpunkt) · /cpp naechster · /cpp refresh · /cpp resetpos · /cpp skin auto|dark|classic"))
+  cards[#cards+1]=card(L("Befehle"),L("/cpp öffnet und schließt · /cpp hilfe · /cpp <Beruf> (z. B. /cpp schmied) · /cpp plan · /cpp lehrer · /cpp trainer (Wegpunkt) · /cpp naechster · /cpp refresh · /cpp resetpos · /cpp skin dark|classic"))
   cards[#cards+1]=card(L("Fehler melden"),L("Erstellt einen Bericht mit Version und Lua-Fehlern zum Kopieren für GitHub."),function() CP:OpenDiagnosticReport() end,L("Klick: Bericht öffnen"),"gold")
   return cards
 end

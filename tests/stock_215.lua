@@ -73,7 +73,7 @@ local tick=0;GetTimePreciseSec=function() tick=tick+.001;return tick end
 local function run() for _=1,50 do local fn=table.remove(timers,1);if not fn then return end;fn() end end
 CP.ReservationOrder=function() return {"leatherworking"} end
 local built
-CP.GenerateAutomaticRoute=function(_,key,first,last) built={key,first,last};return {first=first,target=last,reached=last,steps={},materials={},ownedMaterials={}} end
+CP.GenerateAutomaticRoute=function(_,key,first,last) built={key,first,last};return {plannerVersion=CP.RoutePlannerVersion,first=first,target=last,reached=last,steps={},materials={},ownedMaterials={}} end
 local said={};CP.Say=function(_,t) said[#said+1]=t end
 CP.Render=function() end
 local extra=0;CP.PlanFingerprint=function(_,owner) return "p"..(db.professions.leatherworking.skill)..":"..extra end

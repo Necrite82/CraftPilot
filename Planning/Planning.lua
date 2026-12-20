@@ -164,10 +164,11 @@ function CP:FollowPlans()
     local plan=self.Data.professions[owner] and self.db.plans[owner]
     if type(plan)=="table" and plan.autoMode and plan.autoRoute then
       local skill=(self.db.professions[owner] or {}).skill or 0
-      if skill>(plan.start or 1) or self:PlanNeedsReview(owner) then
+      if plan.refresh or plan.autoRoute.plannerVersion~=self.RoutePlannerVersion or skill>(plan.start or 1) or self:PlanNeedsReview(owner) then
         local mark=self:PlanFingerprint(owner)
         if not (self.followFailed and self.followFailed[owner]==mark) then
           local last=plan.target
+          plan.refresh=nil;plan.completed=nil
           if not self:ReevaluatePlan(owner,true,true) then
             self.followFailed=self.followFailed or {};self.followFailed[owner]=mark
           elseif plan.completed then
@@ -195,7 +196,7 @@ function CP:ReevaluatePlan(owner,background,quiet)
         if not ok and quiet then return false end
         if not ok then self:Say(reason or L("Plan konnte nicht neu bewertet werden."));return false end
         plan.completedCrafts=0
-        if self:RouteBuildPending(owner) then return true end
+        if self.routeBuildJob and self.routeBuildJob.key==owner then return true end
       end
     end
   end
@@ -339,5 +340,5 @@ if type(CreateFrame)=="function" then
     "AUCTION_HOUSE_CLOSED","TRADE_SKILL_LIST_UPDATE","SKILL_LINES_CHANGED","NEW_RECIPE_LEARNED"}) do
     pcall(watch.RegisterEvent,watch,event)
   end
-  watch:SetScript("OnEvent",function() CP.planningDirty=true end)
+  watch:SetScript("OnEvent",function() CP.planningDirty=true;CP.stockStamp=(CP.stockStamp or 0)+1 end)
 end

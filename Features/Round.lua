@@ -12,14 +12,18 @@ function CP:ShoppingRoundItems()
   return out
 end
 
+-- Bags, bank and own mailbox together: fetching a letter or going to the bank buys nothing.
+function CP:OwnStock(item)
+  return self:RawItemCount(item,false)+(self:BankCount(item))+(self:OwnMail(item))
+end
 function CP:RoundRemaining(e)
-  return math.max(0,e.need-math.max(e.bought or 0,self:RawItemCount(e.id,false)-e.start))
+  return math.max(0,e.need-(e.bought or 0)-math.max(0,self:OwnStock(e.id)-e.start))
 end
 
 function CP:StartShoppingRound()
   local items=self:ShoppingRoundItems()
   if #items==0 then self:Say(L("Der Korb ist leer"));return false end
-  for _,e in ipairs(items) do e.start=self:RawItemCount(e.id,false) end
+  for _,e in ipairs(items) do e.start=self:OwnStock(e.id) end
   self.shopRound={items=items,index=1}
   self:SearchRoundItem()
   self:ShowRoundPanel()
@@ -46,10 +50,11 @@ function CP:AdvanceRound(step)
 end
 
 -- A commodity purchase: the quantity is known when it is confirmed, the result comes as an event.
-function CP:RoundPurchase(item,quantity)
+function CP:RoundPurchase(item,quantity,inMail)
   local round=self.shopRound;if not round or type(item)~="number" or type(quantity)~="number" then return end
   for _,e in ipairs(round.items) do
-    if e.id==item then e.bought=(e.bought or 0)+quantity end
+    -- with a known mailbox the purchase is already counted there
+    if e.id==item and not inMail then e.bought=(e.bought or 0)+quantity end
   end
   self:CheckRound()
 end
@@ -131,8 +136,9 @@ frame:SetScript("OnEvent",function(_,event)
   if event=="COMMODITY_PURCHASE_SUCCEEDED" or event=="COMMODITY_PURCHASE_FAILED" then
     local order=CP.commodityOrder;CP.commodityOrder=nil
     if order and event=="COMMODITY_PURCHASE_SUCCEEDED" then
-      if CP.AddMail then CP:AddMail(CP:CurrentCharacter(),order.item,order.quantity) end
-      CP:RoundPurchase(order.item,order.quantity)
+      local me=CP:CurrentCharacter()
+      if me then CP:AddMail(me,order.item,order.quantity) end
+      CP:RoundPurchase(order.item,order.quantity,me~=nil)
     end
   elseif event=="AUCTION_HOUSE_SHOW" then
     if not CP.commodityHooked and type(hooksecurefunc)=="function" and C_AuctionHouse and C_AuctionHouse.ConfirmCommoditiesPurchase then

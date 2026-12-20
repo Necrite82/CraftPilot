@@ -52,8 +52,8 @@ search:SetText("Linen");search:GetScript("OnTextChanged")(search,true)
 assert(CP.db.ui.tab=="items" and CP.db.ui.itemQuery=="Linen")
 
 local four=false
-for _,card in ipairs(CP:HelpCards()) do if card.title=="DIE VIER BEREICHE" then four=true end end
-assert(four,"The help explains the four areas")
+for _,card in ipairs(CP:HelpCards()) do if card.title=="DIE BEREICHE" then four=true end end
+assert(four,"The help explains the areas")
 -- The classic layout stays selectable and comes back as it was.
 local layout
 for _,card in ipairs(CP:SettingsCards()) do if (card.title or ""):find("Fensteraufbau",1,true) then layout=card end end

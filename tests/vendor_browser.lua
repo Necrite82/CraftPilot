@@ -53,7 +53,10 @@ assert(card and card.alpha==.5 and card.merchantLocation.displayText:find("Fixtu
 local oldWaypoint=CP.SetWaypoint;local target
 CP.SetWaypoint=function(_,where) target=where end
 card.merchantWaypoint:GetScript("OnClick")();assert(target.map==1434 and target.x==.285)
-card:GetScript("OnClick")();assert(CP.db.ui.selectedVendorRecipe==99201,"Future recipe remains clickable to reveal all vendors")
+local vendorMap,mapped=CP.ShowRecipeVendorMap,nil
+CP.ShowRecipeVendorMap=function(_,_,entry) mapped=entry.id end
+card:GetScript("OnClick")();assert(mapped==99201,"Future recipe remains clickable to reveal all vendors")
+CP.ShowRecipeVendorMap=vendorMap
 CP.SetWaypoint=oldWaypoint
 -- Switching back must restore recycled normal cards and keep custom purchases below the proposal.
 CP.db.ui.vendorBrowser=false;CP.db.ui.vendorQuery=nil;CP.db.ui.allRecipes=false

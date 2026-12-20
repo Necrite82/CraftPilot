@@ -72,7 +72,7 @@ function CP:RawItemCount(itemID, includeBank)
 end
 
 function CP:BankCount(itemID)
-  if not self.db then return 0,false end
+  if not self.db or not self.db.bank then return 0,false end
   local bank=self.db.bank
   if self.bankIsOpen then
     local value=math.max(0,self:RawItemCount(itemID,true)-self:RawItemCount(itemID,false))
@@ -85,7 +85,7 @@ function CP:BankCount(itemID)
   local live=self:RawItemCount(itemID,true)-self:RawItemCount(itemID,false)
   if live>0 then return live,true,true end
   local me=self.CurrentCharacter and self:CurrentCharacter()
-  if me and me.bankScanned and me.bankScanned>=(bank.scannedAt or 0)-5 then return (me.bank or {})[itemID] or 0,false,true end
+  if me and me.bankScanned then return (me.bank or {})[itemID] or 0,false,true end
   local cached=bank.items[itemID]
   return type(cached)=="number" and math.max(0,cached) or 0,false,
     type(cached)=="number"
@@ -220,8 +220,26 @@ function CP:RefreshProfessionSkills()
   local found=legacyProfessionSkills()
   for key in pairs(D.professions) do
     local record=found[key] or nativeOwnedProfession(key)
-    if record then self.db.professions[key]=record end
+    if record then
+      self.db.professions[key]=record
+      if self.unseenProfessions then self.unseenProfessions[key]=nil end
+    elseif self.db.professions[key] and next(found) then self:ForgetProfession(key) end
   end
+end
+-- A dropped profession must not count as yours any more. The list can be incomplete right after login, so it has to
+-- be missing several times over more than a minute while other professions are reported.
+function CP:ForgetProfession(key)
+  local t=type(GetTime)=="function" and GetTime() or nil
+  if not t then return end
+  self.unseenProfessions=self.unseenProfessions or {}
+  local unseen=self.unseenProfessions[key]
+  if not unseen then self.unseenProfessions[key]={since=t,count=1};return end
+  unseen.count=unseen.count+1
+  if unseen.count<5 or t-unseen.since<60 then return end
+  self.unseenProfessions[key]=nil
+  self.db.professions[key]=nil
+  for _,recipe in pairs(self.db.recipes[key] or {}) do recipe.learned=false end
+  self.pathCache=nil
 end
 
 function CP:RankCharacterLevel(key,rank)
@@ -398,13 +416,28 @@ function CP:SortedOptions(profession)
   return items
 end
 
+-- A click on a recipe somewhere in the addon: show exactly this one.
+function CP:PickRecipe(key,id)
+  self.db.ui.selectedRecipes=self.db.ui.selectedRecipes or {}
+  self.db.ui.selectedRecipes[key]=id
+  self.db.ui.selectedVendorRecipe=nil;self.db.ui.selectedVendorKey=nil
+  self.pickedRecipe={key=key,id=id,skill=(self.db.professions[key] or {}).skill}
+end
 function CP:SelectedOption(profession)
   local list=self:SortedOptions(profession)
   local selected=self.db.ui.selectedRecipes[profession]
+  local picked=self.pickedRecipe
   if type(selected)=="number" then
     for _,entry in ipairs(list) do
       if entry.id==selected then return entry,list end
     end
+  end
+  -- A recipe opened on purpose that gives no points (grey, or the profession is at its cap) is shown as well, until
+  -- another one is picked or the skill changes.
+  local native=picked and picked.key==profession and picked.id==selected and (self.db.recipes[profession] or {})[selected]
+  if native and native.learned and picked.skill==(self.db.professions[profession] or {}).skill then
+    return {id=selected,name=native.name or self:RecipeName(profession,selected),icon=native.icon,outputItemID=native.outputItemID,
+      mats=type(native.mats)=="table" and native.mats or {},chance=0,difficulty=3,cost=0,missing=0,unknown=false,unknownItems={},outside=true},list
   end
   local step=self:ForwardRouteStep(profession)
   if step and step.forward and self.db.ui.recipeSort=="cost" then
@@ -647,7 +680,10 @@ function CP:PlanFor(key)
   if type(p.autoMode)~="boolean" then p.autoMode=false end
   p.start=clampSkill(p.start)
   -- a range nobody has planned yet starts where you are now; one set by hand moves once your skill has grown since
-  if not (p.rangeSet and current<=(tonumber(p.rangeSet) or 0)) and not p.autoRoute and not next(p.crafts) and current>p.start then p.start=clampSkill(current) end
+  if not (p.rangeSet and current<=(tonumber(p.rangeSet) or 0)) and not p.autoRoute and not next(p.crafts) and current>p.start then
+    p.start=clampSkill(current)
+    if p.target<=p.start then p.target=math.min(300,p.start+25) end
+  end
   p.target=clampSkill(p.target)
   if p.start>=p.target then p.target=math.min(300,p.start+1) end
   if p.start>=p.target then p.start=299;p.target=300 end
@@ -894,7 +930,7 @@ local function command(input)
   elseif text=="sort cost" or text=="sort chance" or text=="sort missing" or text=="sort name" then
     CP.db.ui.recipeSort=text:sub(6);CP:Refresh(false)
   else
-    CP:Say(L("Hilfe im Addon: /cpp hilfe. Direkt: /cpp plan | lehrer | trainer | naechster | refresh | resetpos | discord | skin auto|dark|classic."))
+    CP:Say(L("Hilfe im Addon: /cpp hilfe. Direkt: /cpp plan | lehrer | trainer | naechster | refresh | resetpos | discord | skin dark|classic."))
   end
 end
 

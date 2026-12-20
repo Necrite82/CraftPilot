@@ -43,7 +43,7 @@ local shownTitle,shownPoints
 local realShow=CP.ShowMap;CP.ShowMap=function(_,title,points) shownTitle,shownPoints=title,points;return true end
 CP:ActivateRecipeRow("cooking",many)
 assert(shownTitle and shownTitle:find(many.name,1,true) and #shownPoints>=1,"click on a merchant card shows its vendors on the map")
-assert(CP.db.ui.selectedVendorRecipe==many.id)
+assert(CP.db.ui.selectedVendorRecipe==nil,"Looking at a merchant does not change the picked recipe")
 assert(CP:RecipeMapPoints("cooking",many.id)[1].kind=="vendor","A recipe has a separate merchant map destination")
 CP.ShowMap=realShow;CP.db.ui.selectedVendorRecipe=nil;CP.db.ui.selectedVendorKey=nil
 -- No map textures in this client fixture: the map still offers a waypoint to the portal.

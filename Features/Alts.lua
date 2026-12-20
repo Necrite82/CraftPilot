@@ -140,9 +140,10 @@ end
 -- Something is on its way to a character: a letter from you or an auction you won.
 function CP:AddMail(c,itemID,count)
   if not c or type(itemID)~="number" or type(count)~="number" or count<=0 then return end
-  c.mail=type(c.mail)=="table" and c.mail or {}
-  c.mail[itemID]=(c.mail[itemID] or 0)+count
-  c.mailScanned=c.mailScanned or now()
+  local mail={}
+  for id,n in pairs(mailOf(c)) do mail[id]=n end -- without what has gone back in the meantime
+  mail[itemID]=(mail[itemID] or 0)+count
+  c.mail,c.mailScanned=mail,now()
   self.altIndex=nil;self.availabilityCache=nil;self.tooltipCache=nil
 end
 -- One place for every view: where an item lies.
@@ -260,6 +261,8 @@ frame:SetScript("OnEvent",function(_,event)
   elseif not CP.account then
     return
   elseif event=="BAG_UPDATE_DELAYED" then
+    -- at once while the bank is open: it may be closed a moment later
+    if CP.bankIsOpen then CP:SnapshotCharacterBank() end
     if pending then return end
     pending=true
     -- the bank as well while it is open: moving things around in it changes containers too

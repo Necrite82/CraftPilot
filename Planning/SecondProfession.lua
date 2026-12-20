@@ -16,7 +16,9 @@ function CP:SecondProfessionOptions(key)
       for _,p in ipairs(self.ItemProducers and self:ItemProducers(item) or {}) do
         local mine=p.key~=key and self.db.professions[p.key]
         local learn=p.recipe.learn or 1
-        if mine and (mine.skill or 0)>=learn then
+        local known=mine and (self.db.recipes[p.key] or {})[p.id]
+        if mine and (mine.skill or 0)>=learn and not self:LongCooldown(p.recipe) and not p.recipe.rep
+          and (known and known.learned or not p.recipe.spec and self:CatalogSource(p.key,p.id,mine.skill or 0)) then
           local yield=math.max(1,p.recipe.yield or 1)
           local matCost,complete=0,true
           for mat,n in pairs(p.recipe.mats) do

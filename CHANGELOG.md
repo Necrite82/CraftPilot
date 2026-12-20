@@ -2,6 +2,9 @@
 
 ## 2.1.5
 
+- **Eigene Materialien zuerst:** Empfehlung und Skillweg verbrauchen jetzt erst, was in Taschen, Bank, Briefkasten und bei Twinks liegt, und kaufen nur die Differenz. 70 Wollstoff in der Tasche schlagen also einen Trank, für den du alles kaufen müsstest. Wer seinen Vorrat lieber zum Marktpreis rechnet, gibt `/cpp mode value` ein, mit `/cpp mode cash` geht es zurück.
+- **Lange Skillwege:** Der Weg hörte oft weit vor dem Ziel auf und war teurer als nötig, weil er höchstens sechs neue Rezepte einplante. Jetzt reicht er bis zum Ziel und lernt jedes Rezept, das sich lohnt, auch aus dem Auktionshaus oder aus deinen Taschen. Transmutationen und Mondstoff plant er nicht mehr in Serie.
+- Plan und Empfehlung sagen Bescheid, wenn du für den nächsten Punkt erst den nächsten Rang brauchst.
 - **Löschen geht jetzt überall:** Jede Kachel im Korb hat ein X. Was auf deiner eigenen Liste steht, wird gelöscht; was ein Plan braucht, wird ausgeblendet, der Plan bleibt unverändert. „Rückgängig“ und „Einblenden“ stehen direkt darüber, ebenso „Leeren“ und „Bearbeiten“ für die eigene Liste.
 - In der eigenen Liste gibt es dazu „Liste leeren“ und „Gekauftes entfernen“. Der Korb zeigt jede Änderung sofort.
 - **„Plan leeren“ repariert:** Im neuen Fenster kam die Rückfrage nie an, der Plan ließ sich nicht löschen.
@@ -18,6 +21,11 @@
 - „Plan öffnen“ eines Berufs landete manchmal bei den Projekten. Neue Seiten beginnen wieder oben.
 - Der in CraftPilot gewählte Beruf springt nicht mehr zurück, solange ein Berufsfenster offen ist.
 - Bankhilfe und Briefhilfe aktualisieren sich, wenn du etwas herausnimmst oder verschickst.
+- Beim Tippen in Suche, Menge und Preis springt der Cursor nicht mehr heraus, wenn sich das Fenster neu zeichnet. Die Suche findet Gegenstände von jeder Seite aus.
+- Die Spaltenköpfe sortieren die ganze Rezeptliste. Auch graue Rezepte lassen sich anklicken und ansehen.
+- Verlernte Berufe verschwinden aus den Plänen.
+- Gildenmitglieder, die „abwesend“ oder „beschäftigt“ sind, gelten als online.
+- „Gekauftes entfernen“ nimmt nur, was seit dem Eintragen dazugekommen ist.
 - Gelernte Rezepte lösen keinen Wunschlisten-Alarm mehr aus, und `/cpp item` schreibt keinen Discord-Link mehr in den Chat.
 
 ## 2.1.4

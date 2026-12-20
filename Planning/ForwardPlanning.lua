@@ -144,7 +144,8 @@ end
 function CP:CanDeferRouteBuild()
   return type(GetTimePreciseSec)=="function" and C_Timer and type(C_Timer.After)=="function"
 end
-function CP:RouteBuildPending(key) return self.routeBuildJob and self.routeBuildJob.key==key or false end
+-- A plan that follows you is calculated quietly: until it is done the page keeps showing the old one.
+function CP:RouteBuildPending(key) return self.routeBuildJob and self.routeBuildJob.key==key and not self.routeBuildJob.quiet or false end
 function CP:CancelRouteBuild(key)
   if self.routeBuildJob and (not key or self.routeBuildJob.key==key) then self.routeBuildJob=nil end
 end
@@ -154,7 +155,7 @@ function CP:RequestRouteBuild(key,done,quiet)
   end
   local p=self:PlanFor(key)
   if not p or not self:Catalog(key) then return false,L("Für diesen Beruf ist kein Herstellungs-Katalog vorhanden.") end
-  local job={key=key,plan=p,db=self.db,first=p.start,last=p.target,preferences=copy(p.preferences),materials=copy(p.materialPreferences),fingerprint=self:PlanFingerprint(key),inputs=self:RouteInputSignature(key)}
+  local job={key=key,plan=p,db=self.db,first=p.start,last=p.target,preferences=copy(p.preferences),materials=copy(p.materialPreferences),fingerprint=self:PlanFingerprint(key),inputs=self:RouteInputSignature(key),quiet=quiet}
   self.routeBuildJob=job
   local slice,iterations=GetTimePreciseSec(),0
   local co=coroutine.create(function()

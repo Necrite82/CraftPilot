@@ -53,7 +53,7 @@ function CP:VendorRecipeBrowseOptions(key,query,sort)
       local mats={};for item,n in pairs(recipe.mats or {}) do mats[#mats+1]={item,n} end
       local entry={id=id,name=self:RecipeName(key,id,recipe.name),mats=mats,chance=chance,merchantBrowse=true,vendorRecipe=true,
         referenceOnly=true,dimmed=blocked,requiredSkill=at,recipeItem=recipe.item,outputItemID=recipe.item or recipe.makes,
-        vendors=vendors,learned=learned,status=status,requirements=table.concat(notes," · ")}
+        vendors=vendors,learned=learned,status=status,referenceStatus=status,requirements=table.concat(notes," · ")}
       local words={entry.name,recipe.name or "",recipe.item and self:ItemName(recipe.item) or "",tostring(id),tostring(recipe.item or "")}
       for _,v in ipairs(vendors) do words[#words+1]=v.name;words[#words+1]=v.location and v.location.zone or "" end
       if query=="" or table.concat(words," "):lower():find(query,1,true) then out[#out+1]=entry end

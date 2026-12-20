@@ -78,9 +78,11 @@ assert(not CP:ClearPersonalShopping() and CP:PersonalCount()==1 and tile("Eigene
 assert(CP:ClearPersonalShopping() and CP:PersonalCount()==0);CP:UndoBasketRemoval();assert(CP:PersonalShopping()[94001]==3)
 C_Timer=timer
 -- bought items leave the list
-CP:PersonalShopping()[95001]=5;stock[95001]=5
+local own=CP.OwnStock;CP.OwnStock=function(_,id) return stock[id] or 0 end
+stock[95001]=4;CP:ChangePersonalShopping(95001,5)
+assert(CP:RemoveBoughtItems()==0,"The four from before were not bought for the list");stock[95001]=9
 assert(CP:RemoveBoughtItems()==1 and CP:PersonalShopping()[95001]==nil and CP:PersonalShopping()[94001]==3)
-stock[95001]=nil;CP.basketUndo=nil
+stock[95001]=nil;CP.basketUndo=nil;CP.OwnStock=own
 assert(drawn>=8,"Every change redraws the open window")
 CP.Render=render
 

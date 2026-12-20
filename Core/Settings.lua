@@ -127,11 +127,17 @@ function CP:LearnRecipesEnabled()
   local ui=self.db.ui
   return ui.showVendorRecipes~=false and not ui.knownRecipesOnly
 end
-local function resetRoutes(self)
+function CP:RefreshPlans()
   self:CancelRouteBuild()
-  for _,plan in pairs(self.db.plans) do plan.autoRoute=nil;plan.autoMode=nil end
-  self.pathCache=nil
+  self.pathCache=nil;self.followFailed=nil
+  -- The plans stay and are calculated anew with the changed setting. Only without timers they have to go.
+  for _,plan in pairs(self.db.plans) do
+    if self:CanDeferRouteBuild() then plan.refresh=plan.autoMode and plan.autoRoute and true or nil
+    else plan.autoRoute=nil;plan.autoMode=nil end
+  end
+  self:FollowPlansSoon()
 end
+local function resetRoutes(self) self:RefreshPlans() end
 function CP:SetSkillPath(mode)
   local ui=self.db.ui
   ui.fastestSkill=false

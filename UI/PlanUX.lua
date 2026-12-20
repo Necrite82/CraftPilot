@@ -42,6 +42,10 @@ function CP:PlanPageCards(key,page)
   -- Skill points beyond the current cap need the next rank; warn before anything is bought for them.
   local gate=self.RankGateWarning and self:RankGateWarning(key,plan.target)
   if gate then cards[#cards+1]={title=L("Achtung: nächster Rang noch nicht lernbar"),detail=gate.text.."\n"..string.format(L("Der Plan geht bis %d, deine Ausbildung endet bei %d."),plan.target,(self.db.professions[key] or {}).cap or 0),color="red"} end
+  local cap=(self.db.professions[key] or {}).cap or 0
+  local rank=not gate and cap>0 and plan.target>cap and self.RankGate and self:RankGate(key)
+  if rank then cards[#cards+1]={title=string.format(L("Ab Skill %d brauchst du den nächsten Rang"),cap),detail=rank.text or rank.name or "",
+    footer=L("Vorher bringen weitere Herstellungen keine Punkte."),color="gold"} end
   if self:PlanNeedsReview(key) then cards[#cards+1]=self:PlanReviewCard(key) end
   if route and route.plannerVersion~=self.RoutePlannerVersion then cards[#cards+1]={title=L("Gespeicherte Route aktualisieren"),detail=L("Oben Plan erstellen wählen, um Lernkosten und neue Routenvorgaben vollständig neu zu berechnen."),color="gold"} end
   if route and route.blocked then cards[#cards+1]={title=L("Route unvollständig"),detail=string.format(L("Berechnet bis %d statt %d · Rezeptdaten oder Bereich prüfen."),route.reached,route.target).."\n"..L("Auch die erlaubten Skillfarben und Punktgrenzen in den Einstellungen prüfen."),color="gold"} end

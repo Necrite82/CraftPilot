@@ -63,7 +63,7 @@ function CP:ReadyCooldownText(key)
 end
 
 -- Plans of every character: what they still miss, for the mailbox on another character.
-function CP:SnapshotNeeds()
+function CP:SnapshotNeeds(leaving)
   local entry=self.CurrentCharacter and self:CurrentCharacter()
   if not entry or not self.db then return end
   local needs={}
@@ -73,7 +73,9 @@ function CP:SnapshotNeeds()
     for id,n in pairs((self:PlanRequirements(owner))) do total[id]=(total[id] or 0)+n end
   end
   for id,n in pairs(total) do
-    local have=self:RawItemCount(id,false)+(self:BankCount(id))
+    -- at logout the client already reports empty bags; the last snapshot is right
+    local bags=leaving and entry.bags and (entry.bags[id] or 0) or self:RawItemCount(id,false)
+    local have=bags+(self:BankCount(id))+(self:OwnMail(id))
     if n>have then needs[id]=n-have end
   end
   -- 1.1.0: what the current recommendation wants from twinks counts too, so the twink's mailbox can pack it.
@@ -89,6 +91,11 @@ function CP:BankPickups()
   local need={}
   for _,owner in ipairs(self:PlanOwners()) do
     for id,n in pairs((self:PlanRequirements(owner))) do need[id]=(need[id] or 0)+n end
+  end
+  -- finished things you keep there on purpose stay there
+  for item in pairs(self.RaidStock and self:RaidStock() or {}) do need[item]=nil end
+  for _,project in ipairs(type(self.db.projects)=="table" and self.db.projects or {}) do
+    for _,step in ipairs(project.steps or {}) do if step.type=="item" and step.method~="buy" then need[step.item]=nil end end
   end
   local rec=self.currentRecommendation
   for _,m in ipairs(rec and rec.materials or {}) do need[m.id]=math.max(need[m.id] or 0,m.required or m.quantity) end
@@ -567,7 +574,7 @@ frame:SetScript("OnEvent",function(_,event)
     if CP.BankHelper then CP.BankHelper:Hide() end
     CP:SnapshotNeeds()
   elseif event=="PLAYER_LOGOUT" then
-    CP:SnapshotNeeds()
+    CP:SnapshotNeeds(true)
   end
 end)
 

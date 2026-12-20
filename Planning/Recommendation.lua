@@ -46,15 +46,23 @@ function CP:Recommendation(key)
   elseif planStep and (not first or planLearn and choice~="cheapest") then
     source="plan"
   end
+  -- Nothing beyond the training cap gives a point before the next rank is learned.
+  local cap=record.cap
+  if source=="plan" and cap and cap>0 and record.skill>=cap then return nil end
   if source=="plan" then
     best={id=planStep.id,name=planStep.name or self:RecipeName(key,planStep.id)}
     if planLearn then
       local _,recipe=self:CatalogSource(key,best.id,record.skill)
-      count,target=self:ExpectedCrafts(key,best.id,recipe,record.skill,planStep.last)
+      count,target=self:ExpectedCrafts(key,best.id,recipe,record.skill,math.min(planStep.last or cap or 300,cap or 300))
       learn=planLearn
     else
       local advice=self:CraftSuggestion(key,best.id)
       count,target=math.max(1,advice.count or 1),advice.target or planStep.last
+      if cap and target and target>cap then
+        local catalogNow=self:RecipeVendorCatalog(key)
+        local recipe=catalogNow and catalogNow.recipes[best.id]
+        if recipe then count,target=self:ExpectedCrafts(key,best.id,recipe,record.skill,cap) else target=cap end
+      end
     end
   elseif first then
     best={id=first.id,name=first.name}

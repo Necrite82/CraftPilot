@@ -265,11 +265,11 @@ function CP:ItemDetailCards(item)
         {label=L("Zum Projekt"),action=function()
           local p=CP:ActiveProject() or CP:CreateProject()
           CP:AddProjectItem(p,item,5,key,id)
-          CP:Say(string.format(L("%s zum Projekt „%s“ hinzugefügt (Plan & Einkauf › Projekte)."),CP:ItemName(item),p.name))
+          CP:Say(string.format(L("%s zum Projekt „%s“ hinzugefügt (Ziele › Projekte)."),CP:ItemName(item),p.name))
           CP:Render()
         end}}
       cards[#cards+1]={buttons=buttons,title=self:RecipeName(key,id).." · "..profName(key),detail=table.concat(mats,", "),
-        footer=(who and (who.."  ·  ") or "")..L("Klick: als Vorrat planen (Endgame › Raid-Vorrat)"),color=who and "green" or "blue",tooltipSpell=id,icon=itemIcon(item),
+        footer=(who and (who.."  ·  ") or "")..L("Klick: als Vorrat planen (Ziele › Raid-Vorrat)"),color=who and "green" or "blue",tooltipSpell=id,icon=itemIcon(item),
         action=function() CP:PlanItemFromDB(item,key,id) end}
     end
   end
@@ -297,7 +297,7 @@ function CP:ItemDetailCards(item)
       local footer,action,color
       if r.learned then
         footer=string.format(L("%d× %s je Herstellung · erlernt"),u.count,self:ItemName(item));color="green"
-        action=function() CP:ChangeView(key,false);CP.db.ui.selectedRecipes=CP.db.ui.selectedRecipes or {};CP.db.ui.selectedRecipes[key]=id;CP:OpenTab("now") end
+        action=function() CP:ChangeView(key,false);CP:PickRecipe(key,id);CP:OpenTab("now") end
       elseif r.own then
         local go=self.RecipeGoTo and self:RecipeGoTo(key,id)
         footer=L("Noch nicht gelernt: ")..(self.RecipeSourceText and self:RecipeSourceText(key,id) or "")
@@ -328,7 +328,7 @@ function CP:PlanItemFromDB(item,key,id)
   local current=stock[item] and stock[item].count or 0
   self:SetRaidStock(item,key,id,math.max(current,5))
   self.db.ui.endgamePage="stock"
-  self:Say(string.format(L("%s als Vorrat geplant (Endgame › Raid-Vorrat) – Menge dort anpassen."),self:ItemName(item)))
+  self:Say(string.format(L("%s als Vorrat geplant (Ziele › Raid-Vorrat) – Menge dort anpassen."),self:ItemName(item)))
   self:OpenTab("endgame")
   return true
 end
@@ -346,7 +346,7 @@ function CP:ItemSearchCards(query)
     local id=r.id
     cards[#cards+1]={title=r.name,detail=string.format(L("Zutat in %d Rezepten · %d Herstellungswege"),uses,makes),
       footer=L("Klick: Details"),icon=itemIcon(id),tooltipItem=id,color="blue",grid=true,
-      action=function() CP.db.ui.itemSelected=id;CP:Render() end}
+      action=function() CP.db.ui.itemSelected=id;CP.db.ui.itemPage="search";CP:OpenTab("items") end}
   end
   return cards
 end
@@ -364,7 +364,7 @@ function CP:BuildableCards()
     if b.profit then parts[#parts+1]=(b.profit>=0 and L("Gewinn ca. ") or L("Verlust ca. "))..self:FormatCostMoney(math.abs(b.profit)) end
     cards[#cards+1]={title=self:RecipeName(key,id).." · "..profName(key),detail=table.concat(parts," · "),footer=L("Klick: Rezept öffnen"),
       color=b.chance>0 and "gold" or "green",tooltipSpell=id,grid=true,icon=b.recipe.makes and itemIcon(b.recipe.makes) or nil,
-      action=function() CP:ChangeView(key,false);CP.db.ui.selectedRecipes=CP.db.ui.selectedRecipes or {};CP.db.ui.selectedRecipes[key]=id;CP:OpenTab("now") end}
+      action=function() CP:ChangeView(key,false);CP:PickRecipe(key,id);CP:OpenTab("now") end}
   end
   return cards
 end

@@ -8,7 +8,17 @@ end
 function CP:ChangePersonalShopping(id,delta)
   if type(id)~="number" or id<1 or id%1~=0 or type(delta)~="number" or delta%1~=0 then return false end
   local list=self:PersonalShopping();local n=math.max(0,math.min(99999,(tonumber(list[id]) or 0)+delta))
+  self:NotePersonal(id,n)
   list[id]=n>0 and n or nil;return true
+end
+-- The list holds amounts to buy. What was there when an item came onto it is remembered, so "bought" means more than
+-- that. An item added by hand is wanted: it shows in the basket again even if it was taken off before.
+function CP:NotePersonal(id,n)
+  local since=type(self.db.manualSince)=="table" and self.db.manualSince or {}
+  self.db.manualSince=since
+  if n<=0 then since[id]=nil
+  elseif not self:PersonalShopping()[id] or not since[id] then since[id]=self:OwnStock(id) end
+  if n>0 then self:BasketHidden()[id]=nil end
 end
 function CP:PersonalCount()
   local n=0;for _ in pairs(self:PersonalShopping()) do n=n+1 end
@@ -41,8 +51,8 @@ end
 function CP:RemoveBoughtItems()
   local list,kept,count=self:PersonalShopping(),{},0
   for id,n in pairs(list) do
-    local _,bag,bank,_,_,_,mail=self:ItemAvailability(id)
-    if (bag or 0)+(bank or 0)+(mail or 0)>=n then count=count+1 else kept[id]=n end
+    local since=type(self.db.manualSince)=="table" and self.db.manualSince[id] or 0
+    if self:OwnStock(id)-since>=n then count=count+1 else kept[id]=n end
   end
   if count>0 then self.basketUndo={list=list};self.db.manualShopping=kept end
   self:Say(count>0 and string.format(L("%d gekaufte Gegenstände von deiner Liste genommen."),count) or L("Auf deiner Liste ist noch nichts vollständig gekauft."))
@@ -145,7 +155,7 @@ function CP:OpenPersonalShopping()
       if not id then local fn=(_G.C_Item and C_Item.GetItemInfo) or _G.GetItemInfo;if type(fn)=="function" then local ok,name,link=pcall(fn,text);if ok and type(link)=="string" then id=tonumber(link:match("item:(%d+)")) end end end
       local n=tonumber(f.quantity:GetText())
       if not id or id<1 or id%1~=0 or not n or n<0 or n>99999 or n%1~=0 then CP:Say(L("Gültigen Gegenstand und eine ganze Kaufmenge eingeben."));return end
-      CP:PersonalShopping()[id]=n>0 and n or nil;CP:ShoppingListChanged()
+      CP:NotePersonal(id,n);CP:PersonalShopping()[id]=n>0 and n or nil;CP:ShoppingListChanged()
     end)
     for _,box in ipairs({f.item,f.quantity}) do box:SetScript("OnEscapePressed",function() box:ClearFocus() end) end
     local scroll=CreateFrame("ScrollFrame",nil,f,"UIPanelScrollFrameTemplate");scroll:SetPoint("TOPLEFT",f,"TOPLEFT",22,-155);scroll:SetPoint("BOTTOMRIGHT",f,"BOTTOMRIGHT",-45,92)

@@ -366,6 +366,19 @@ function CP:MissingForPlans()
   return out
 end
 
+-- name, price, stack size, stock (nil: unlimited). The current client only has the table version.
+function CP:MerchantItem(index)
+  local api=_G.C_MerchantFrame
+  if api and type(api.GetItemInfo)=="function" then
+    local info=safe(api.GetItemInfo,index)
+    if type(info)=="table" then
+      local left=info.numAvailable
+      return info.name,info.price,info.stackCount,type(left)=="number" and left>=0 and left or nil
+    end
+  end
+  local name,_,price,stack,left=safe(GetMerchantItemInfo,index)
+  return name,price,stack,type(left)=="number" and left>=0 and left or nil
+end
 function CP:MerchantOffers()
   local missing=self:MissingForPlans()
   for id in pairs(self:BasketHidden()) do missing[id]=nil end -- taken off the basket: do not buy
@@ -378,7 +391,7 @@ function CP:MerchantOffers()
       item=type(link)=="string" and tonumber(link:match("item:(%d+)"))
     end
     if item and missing[item] then
-      local name,_,price,stack,available=safe(GetMerchantItemInfo,i)
+      local name,price,stack,available=self:MerchantItem(i)
       stack=math.max(1,tonumber(stack) or 1)
       local count=missing[item]
       if type(available)=="number" and available>=0 then count=math.min(count,available*stack) end

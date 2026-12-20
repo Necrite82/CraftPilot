@@ -140,6 +140,15 @@ function CP:CatalogSource(key,recipeID,skill)
       if not vendor.restricted and vendor.cost then return "vendor",recipe end
     end
   end
+  -- The recipe itself: already yours, or a drop that is on the auction house right now. The path and the
+  -- recommendation use both, so the plan has to know them as well.
+  if recipe.item then
+    if (self:ItemAvailability(recipe.item) or 0)>0 then return "book",recipe end
+    local drop=false
+    for _,source in ipairs(recipe.get or {}) do if source.kind=="drop" then drop=true end end
+    local d=drop and self:PriceDetails(recipe.item)
+    if d and d.auction and d.freshness~="stale" then return "ah",recipe end
+  end
   return nil
 end
 
@@ -163,7 +172,7 @@ function CP:CatalogCandidateRecipes(key,skill)
   if not data then return out end
   for id,recipe in pairs(data.recipes) do
     local chance=self:RecipeChanceAt(key,id,recipe,skill)
-    if chance>0 and self:SkillPolicyAllows(key,id,recipe,skill,chance) and type(recipe.mats)=="table" and next(recipe.mats) then
+    if chance>0 and not self:LongCooldown(recipe) and self:SkillPolicyAllows(key,id,recipe,skill,chance) and type(recipe.mats)=="table" and next(recipe.mats) then
       local source=self:CatalogSource(key,id,skill)
       local effective=recipe
       if source=="known" then
@@ -207,7 +216,7 @@ function CP:RecipesMaking(itemID,owner,skill)
       (entry.key=="mining" and self:OwnsProfession("mining"))
     local effective=entry.key==owner and skill or
       ((self.db.professions[entry.key] or {}).skill or 0)
-    if qualified and self:CatalogSource(entry.key,entry.id,effective) then
+    if qualified and not self:LongCooldown(entry.recipe) and self:CatalogSource(entry.key,entry.id,effective) then
       local recipe=withClientMaterials(self,entry.key,entry.id,entry.recipe)
       if recipe and recipe.makes==itemID then out[#out+1]={key=entry.key,id=entry.id,recipe=recipe} end
     end

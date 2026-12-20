@@ -83,7 +83,8 @@ function CP:GuildRosterProfessions()
         classFile=type(class)=="table" and class.classFile or nil
       end
       out[#out+1]={name=shortName(info.name),class=classFile,level=info.level,
-        online=info.presence==1 or info.presence==2 or info.presence==3 or info.presence==5,professions=profs,
+        online=info.presence==1 or info.presence==2 or info.presence==4 or info.presence==5, -- 3 is offline, 4 away
+        professions=profs,
         guid=info.guid}
     end
   end
@@ -297,11 +298,12 @@ function CP:GuildCrafters(key,id)
   local out,seen={},{}
   local store=self:GuildStore()
   local me=self.characterKey and self.characterKey:match("^[^%-]+")
+  local present=self:GuildOnline()
   for name,m in pairs(store and store.members or {}) do
     local list=m.known and m.known[key]
-    if list and list[id] and name~=me then
+    if list and list[id] and name~=me and self:StillInGuild(name) then
       seen[name]=true
-      out[#out+1]={name=name,class=m.class,addon=true,skill=m.profs and m.profs[key]}
+      out[#out+1]={name=name,class=m.class,addon=true,skill=m.profs and m.profs[key],online=present[name]}
     end
   end
   local answer=answerTable()[id]
@@ -318,6 +320,11 @@ end
 
 -- name -> online, from the game's roster
 local onlineCache,onlineFor
+-- Former members stay in the saved data. Without a roster (not loaded yet) nobody is left out.
+function CP:StillInGuild(name)
+  local online=self:GuildOnline()
+  return next(online)==nil or online[name]~=nil
+end
 function CP:GuildOnline()
   local roster=self:GuildRosterProfessions()
   if onlineFor==roster and onlineCache then return onlineCache end
@@ -397,7 +404,7 @@ function CP:GuildCooldowns()
   local mine={}
   for key,c in pairs(self.account and self.account.characters or {}) do if c.name then mine[c.name]=true end end
   for name,m in pairs(store and store.members or {}) do
-    if not mine[name] then
+    if not mine[name] and self:StillInGuild(name) then
       for id,readyAt in pairs(m.cooldowns or {}) do
         out[id]=out[id] or {}
         table.insert(out[id],{char=name,ready=readyAt<=t,left=math.max(0,readyAt-t),seen=m.seen})
@@ -444,7 +451,19 @@ local lastBroadcast,lastLists=0,0
 function CP:GuildBroadcast(withLists)
   if self:GuildShare()=="off" or not safe(IsInGuild) or not self.db then return end
   local t=now()
-  if t-lastBroadcast<60 then return end
+  -- At most once a minute. What happens in between (a cooldown just used) goes out when the minute is over.
+  if t-lastBroadcast<60 then
+    self.broadcastLists=self.broadcastLists or withLists
+    if not self.broadcastWaiting and C_Timer and type(C_Timer.After)=="function" then
+      self.broadcastWaiting=true
+      C_Timer.After(61-(t-lastBroadcast),function()
+        local lists=CP.broadcastLists
+        CP.broadcastWaiting,CP.broadcastLists=nil,nil
+        CP:GuildBroadcast(lists)
+      end)
+    end
+    return
+  end
   lastBroadcast=t
   local entry=self.CurrentCharacter and self:CurrentCharacter()
   local _,class=safe(UnitClass,"player")
@@ -465,7 +484,7 @@ function CP:GuildBroadcast(withLists)
   if self:GuildShare()=="all" and (withLists or t-lastLists>3600) then
     lastLists=t
     for key,recipes in pairs(self.db.recipes or {}) do
-      if D.professions[key] then
+      if D.professions[key] and self:OwnsProfession(key) then
         local ids={}
         for id,native in pairs(recipes) do if native.learned then ids[#ids+1]=b36(id) end end
         table.sort(ids)

@@ -829,10 +829,14 @@ owned[50001]=3
 -- 0.25: "Plan erstellen" follows the cheapest path. Green costs 30/0.35 = 86 per point, orange 100:
 -- the cheapest way takes green, "Sichere Farben bevorzugen" needs green over 25 % cheaper and keeps orange.
 prices[50001]=30
+owned[50001]=0
 CP.db.ui.preferReliableSkill=false;CP.pathCache=nil
 assert(CP:GenerateAutomaticRoute("engineering",10,11).steps[1].id==990001)
 CP.db.ui.preferReliableSkill=true;CP.pathCache=nil
 assert(CP:GenerateAutomaticRoute("engineering",10,11).steps[1].id==990002)
+-- what lies in the bags beats both: nothing has to be bought for the green one
+owned[50001]=3;CP.pathCache=nil
+assert(CP:GenerateAutomaticRoute("engineering",10,11).steps[1].id==990001,"Own materials come first")
 prices[50001]=100;CP.pathCache=nil
 fakeCatalog.recipes=realCatalogRecipes
 owned[50001]=1
@@ -1113,6 +1117,7 @@ assert(loadfile("tests/review_145.lua"))(CP)
 assert(loadfile("tests/basket.lua"))(CP)
 assert(loadfile("tests/fixes_215.lua"))(CP)
 assert(loadfile("tests/stock_215.lua"))(CP)
+assert(loadfile("tests/own_stock_215.lua"))(CP)
 assert(loadfile("tests/price_scan.lua"))(CP)
 assert(loadfile("tests/map_view.lua"))(CP,createdFrames)
 assert(loadfile("tests/secondary_plan.lua"))(CP)

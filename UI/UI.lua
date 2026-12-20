@@ -480,7 +480,8 @@ U.itemSearch:SetSize(260,24);U.itemSearch:SetAutoFocus(false);U.itemSearch:Hide(
 U.itemSearch:SetScript("OnTextChanged",function(self,user)
   if not user then return end
   CP.db.ui.itemQuery=self:GetText();CP.db.ui.itemSelected=nil
-  if CP:NewDesign() and CP.db.ui.tab~="items" then CP.db.ui.itemPage="search";CP.db.ui.tab="items" end
+  CP.db.ui.itemPage="search" -- typing searches, whatever item page is open
+  if CP:NewDesign() then CP.db.ui.tab="items" end
   if CP.itemSearchTimer and CP.itemSearchTimer.Cancel then CP.itemSearchTimer:Cancel() end
   if C_Timer and type(C_Timer.NewTimer)=="function" then CP.itemSearchTimer=C_Timer.NewTimer(.25,function() CP:Render() end) else CP:Render() end
 end)
@@ -1438,6 +1439,11 @@ local function hideDetail()
 end
 
 local function renderDetail(key,entry)
+  local mark=key..":"..tostring(entry and entry.id)
+  if U.detailMark~=mark then
+    U.detailMark=mark
+    if type(U.detailScroll.SetVerticalScroll)=="function" then U.detailScroll:SetVerticalScroll(0) end
+  end
   hideDetail()
   local d=U.detail
   local w=(U.detailScroll:GetWidth() or 300)
@@ -1558,6 +1564,7 @@ local function renderDetail(key,entry)
   if not qtyInput then
     qtyInput=CreateFrame("EditBox",nil,qtyBox,"InputBoxTemplate");qtyInput:SetSize(46,22);qtyInput:SetAutoFocus(false);qtyInput:SetNumeric(true)
     qtyInput:SetScript("OnEditFocusLost",function(box)
+      if CP.redrawing then return end -- only hidden for a moment, still being typed
       local n=tonumber(box:GetText());local k,r=box.recipeKey,box.recipeID
       if n and n==CP:RecipeQuantityOverride(k,r) then return end
       if CP:SetRecipeQuantity(k,r,n or -1) then CP:Render() else box:SetText(tostring(CP:RequestedRecipeQuantity(k,r)));CP:Say(L("Menge 1–9999 eingeben.")) end
@@ -2228,7 +2235,9 @@ local function renderAreaChrome(self,tab,inner)
   U.recipeToolbar:SetShown(area=="book" and page=="collection")
   if self.ShowGuildSearch then self:ShowGuildSearch(false) end
   -- The item search belongs to the areas and the item pages, not to settings, help or the alts.
-  U.itemSearch:SetShown((area~=nil and area~="book") or tab=="items")
+  -- Six pages of Endgame leave no room for it in a narrow window.
+  local room=area~="endgame" or (type(frame.GetWidth)=="function" and (frame:GetWidth() or W) or W)>=870
+  U.itemSearch:SetShown((area~=nil and area~="book" and room) or tab=="items")
   if not (type(U.itemSearch.HasFocus)=="function" and U.itemSearch:HasFocus()) then U.itemSearch:SetText(self.db.ui.itemQuery or "") end
   local count=self:BasketCount()
   local selected=0
@@ -2266,13 +2275,24 @@ local function recipeEntries(self,key,chosen,options,current)
   local ui=self.db.ui
   local offers=self:VendorRecipeOptions(key)
   for _,entry in ipairs(self:TrainerOffersCached(key)) do offers[#offers+1]=entry end
-  if ui.allRecipes then return self:AllRecipeOptions(key,options,offers),"all" end
-  if ui.vendorOnly then return offers,"unlearned" end
+  -- The column headers sort the whole list, not only the learned part of it.
+  local function sorted(list)
+    if ui.recipeSort~="name" and ui.recipeSort~="chance" then return list end
+    local place={};for i,entry in ipairs(list) do place[entry]=i end
+    table.sort(list,function(a,b)
+      if ui.recipeSort=="chance" and (a.chance or 0)~=(b.chance or 0) then return (a.chance or 0)>(b.chance or 0) end
+      if (a.name or "")~=(b.name or "") then return (a.name or "")<(b.name or "") end
+      return place[a]<place[b]
+    end)
+    return list
+  end
+  if ui.allRecipes then return sorted(self:AllRecipeOptions(key,options,offers)),"all" end
+  if ui.vendorOnly then return sorted(offers),"unlearned" end
   local overview={}
   for _,entry in ipairs(offers) do if entry.trainerRecipe and entry.comparison.cashSaving and entry.comparison.cashSaving>0 then overview[#overview+1]=entry end end
   if current then for _,entry in ipairs(options) do overview[#overview+1]=entry end end
   for _,entry in ipairs(offers) do if not (entry.trainerRecipe and entry.comparison.cashSaving and entry.comparison.cashSaving>0) then overview[#overview+1]=entry end end
-  return overview,"useful"
+  return sorted(overview),"useful"
 end
 
 local function renderNow(self,key,prof,record,inner)
@@ -2285,7 +2305,7 @@ local function renderNow(self,key,prof,record,inner)
     setVisualCards({
       {title=GOLD..L("AKTUELL")..RESET.."  ·  Skill "..skill,
         detail=current and current[3] or L("Für diesen Beruf ist noch keine geprüfte Sammelroute hinterlegt."),
-        footer=L("Unter Plan & Einkauf stehen die nächsten Sammelgebiete."),
+        footer=L("Unter Route stehen die nächsten Sammelgebiete."),
         icon=key=="herbalism" and "Interface\\Icons\\INV_Misc_Herb_07" or "Interface\\Icons\\INV_Ore_Copper_01",color="gold"},
       {title=L("Sammelweg statt Rezeptmenge"),
         detail=L("Sammeln ergibt keine feste Menge für garantierte Skillpunkte."),
@@ -2347,7 +2367,7 @@ local function renderNow(self,key,prof,record,inner)
   for _,item in ipairs(U.filterItems) do item.selectionMarker:SetShown(item.viewKey==viewKey) end
   U.countText:SetText(string.format(#entries==1 and L("%d Rezept") or L("%d Rezepte"),#entries))
   local active=setRecipeList(key,entries,chosen)
-  if not active and #entries>0 and not (self.db.ui.selectedVendorKey==key and self.db.ui.selectedVendorRecipe) then active=chosen end
+  if not active and chosen and (#entries>0 or chosen.outside) then active=chosen end
   if #entries==0 then
     local row=listRow(1)
     row.craftRecipe=nil
@@ -2396,7 +2416,7 @@ local function renderPlan(self,key,prof,record,inner)
   end
   if gatheringOnly then
     showContent(y)
-    setVisualCards({{title=L("Sammelberuf · kein Rezept-Einkaufsplan"),detail=L("Die Etappen oben zeigen Sammelgebiete; Lehrer stehen unter Lehrer & Händler."),color="blue"}})
+    setVisualCards({{title=L("Sammelberuf · kein Rezept-Einkaufsplan"),detail=L("Die Etappen oben zeigen Sammelgebiete; Lehrer stehen unter Rezepte."),color="blue"}})
     return
   end
   if not ({shopping=true,crafts=true,leftovers=true,details=true,projects=true})[ui.planPage] then ui.planPage="shopping" end
@@ -2670,7 +2690,27 @@ function CP:RenderRecommendation(key,inner)
   return height
 end
 
+-- A redraw hides and shows the fields, and a hidden field loses the keyboard: whoever is typing would suddenly press
+-- key bindings. The field that had it gets it back with its text and cursor.
 function CP:Render()
+  if self.redrawing then return self:Redraw() end
+  local box=type(GetCurrentKeyBoardFocus)=="function" and GetCurrentKeyBoardFocus() or nil
+  local text,cursor
+  if box then
+    local ok,value=pcall(box.GetText,box);text=ok and value or nil
+    ok,value=pcall(box.GetCursorPosition,box);cursor=ok and value or nil
+  end
+  self.redrawing=true
+  local ok,problem=pcall(self.Redraw,self)
+  self.redrawing=nil
+  if box and text and type(box.IsVisible)=="function" and box:IsVisible() and not box:HasFocus() then
+    if box:GetText()~=text then box:SetText(text) end
+    box:SetFocus()
+    if cursor then pcall(box.SetCursorPosition,box,cursor) end
+  end
+  if not ok then error(problem,0) end
+end
+function CP:Redraw()
   self:InvalidateReservations();self.marketUseCache=nil;self.unlockCache=nil;self.routeAdvice=nil;self.trainerOfferCache=nil
   if not self.db then return end
   self:RestoreWindowPosition()
