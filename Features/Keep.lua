@@ -302,9 +302,9 @@ function CP:Leftovers(key)
   for id,r in pairs(catalog and catalog.recipes or {}) do if type(r.makes)=="number" then products[r.makes]=true end end
   for _,native in pairs(self.db.recipes[key] or {}) do if native.learned and type(native.outputItemID)=="number" then products[native.outputItemID]=true end end
   local keep={}
-  for owner in pairs(self.db.plans) do
+  for _,owner in ipairs(self:PlanOwners()) do
     for item,n in pairs((self:PlanRequirements(owner))) do keep[item]=(keep[item] or 0)+n end
-    for _,e in ipairs(self:KeepList(owner)) do keep[e.item]=math.max(keep[e.item] or 0,e.need) end
+    for _,e in ipairs(self.db.plans[owner] and self:KeepList(owner) or {}) do keep[e.item]=math.max(keep[e.item] or 0,e.need) end
   end
   local enchanter
   for _,c in ipairs(self:AltProfessions("enchanting")) do enchanter=enchanter or c.name end
@@ -368,6 +368,7 @@ end
 
 function CP:MerchantOffers()
   local missing=self:MissingForPlans()
+  for id in pairs(self:BasketHidden()) do missing[id]=nil end -- taken off the basket: do not buy
   local out={}
   local n=safe(GetMerchantNumItems) or 0
   for i=1,n do
@@ -467,7 +468,7 @@ function CP:TooltipLines(item)
   -- 1.4.3: what all plans need is the same for every item: summed once per cache, not again for each tooltip.
   if not cache.need then
     cache.need={}
-    for owner in pairs(self.db.plans) do
+    for _,owner in ipairs(self:PlanOwners()) do
       for id,n in pairs((self:PlanRequirements(owner))) do cache.need[id]=(cache.need[id] or 0)+n end
     end
   end

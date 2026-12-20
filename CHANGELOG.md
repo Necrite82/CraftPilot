@@ -1,5 +1,19 @@
 # Changelog
 
+## 2.1.5
+
+- **Löschen geht jetzt überall:** Jede Kachel im Korb hat ein X. Was auf deiner eigenen Liste steht, wird gelöscht; was ein Plan braucht, wird ausgeblendet, der Plan bleibt unverändert. „Rückgängig“ und „Einblenden“ stehen direkt darüber, ebenso „Leeren“ und „Bearbeiten“ für die eigene Liste.
+- In der eigenen Liste gibt es dazu „Liste leeren“ und „Gekauftes entfernen“. Der Korb zeigt jede Änderung sofort.
+- **„Plan leeren“ repariert:** Im neuen Fenster kam die Rückfrage nie an, der Plan ließ sich nicht löschen.
+- **Keine falsche Verkaufsmeldung mehr:** Wer beim offenen Händlerfenster etwas herstellt, isst oder benutzt, bekommt keine Meldung „verkauft“ mehr. Gemeldet wird nur, was wirklich im Rückkauf liegt und deinem Plan danach fehlt.
+- **Einkaufsrunde:** zählt Käufe im Auktionshaus sofort, auch wenn sie noch in der Post liegen, und kennt jetzt auch deine eigene Liste.
+- **Projekte, Raid-Vorrat und Camping** halten ihre Gegenstände jetzt überall fest: „Verwerten“ schlägt sie nicht mehr zum Verkauf vor, Markierungen, Warnungen, Tooltips und die Bankhilfe kennen sie.
+- Ein Skillziel im Projekt zählte seine Materialien nicht mehr, sobald man die Planseite einmal geöffnet hatte.
+- „Plan öffnen“ eines Berufs landete manchmal bei den Projekten. Neue Seiten beginnen wieder oben.
+- Der in CraftPilot gewählte Beruf springt nicht mehr zurück, solange ein Berufsfenster offen ist.
+- Bankhilfe und Briefhilfe aktualisieren sich, wenn du etwas herausnimmst oder verschickst.
+- Gelernte Rezepte lösen keinen Wunschlisten-Alarm mehr aus, und `/cpp item` schreibt keinen Discord-Link mehr in den Chat.
+
 ## 2.1.4
 
 - Datenaktualisierung: Alchemy, Blacksmithing, Enchanting, Engineering, Leatherworking, Tailoring, Cooking, FirstAid.

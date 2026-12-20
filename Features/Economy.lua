@@ -134,7 +134,7 @@ function CP:EconomyCards(key)
   local plan=self:PlanFor(key)
   if plan and plan.economyPrevious then cards[#cards+1]={title=L("Vorherigen Einkaufsplan wiederherstellen"),
     detail=L("Letzte Übernahme aus Clever skillen rückgängig machen."),color="gold",
-    action=function() CP:UndoEconomyPlan(key);CP:OpenTab("plan") end} end
+    action=function() CP:UndoEconomyPlan(key);CP:OpenPlan() end} end
   for _,card in ipairs(self:TrainerProposalCards(key)) do cards[#cards+1]=card end
   local baseline=comparison.baseline
   if not baseline then
@@ -173,7 +173,7 @@ function CP:EconomyCards(key)
         tooltipItem=mat.id,color="blue"} end
       cards[#cards+1]={title=L("Diese Variante als Einkaufsplan übernehmen"),detail=row.crafts.."x "..row.name,
         footer=L("Ersetzt den aktuellen Plan; im Clever skillen einmal rückgängig machbar."),color="gold",
-        action=function() if CP:ApplyEconomyPlan(key,id) then CP:OpenTab("plan") end end}
+        action=function() if CP:ApplyEconomyPlan(key,id) then CP:OpenPlan() end end}
     end
   end
   return cards

@@ -67,12 +67,14 @@ function CP:SnapshotNeeds()
   local entry=self.CurrentCharacter and self:CurrentCharacter()
   if not entry or not self.db then return end
   local needs={}
-  for owner in pairs(self.db.plans) do
-    local required=self:PlanRequirements(owner)
-    for id,n in pairs(required) do
-      local have=self:RawItemCount(id,false)+(self:BankCount(id))
-      if n>have then needs[id]=(needs[id] or 0)+(n-have) end
-    end
+  -- all plans together against the stock once, or an item two plans need would be counted as there twice
+  local total={}
+  for _,owner in ipairs(self:PlanOwners()) do
+    for id,n in pairs((self:PlanRequirements(owner))) do total[id]=(total[id] or 0)+n end
+  end
+  for id,n in pairs(total) do
+    local have=self:RawItemCount(id,false)+(self:BankCount(id))
+    if n>have then needs[id]=n-have end
   end
   -- 1.1.0: what the current recommendation wants from twinks counts too, so the twink's mailbox can pack it.
   for _,m in ipairs(self.currentRecommendation and self.currentRecommendation.fromAlts or {}) do
@@ -85,7 +87,7 @@ end
 -- What the current plans need that lies in the bank and not in the bags.
 function CP:BankPickups()
   local need={}
-  for owner in pairs(self.db.plans) do
+  for _,owner in ipairs(self:PlanOwners()) do
     for id,n in pairs((self:PlanRequirements(owner))) do need[id]=(need[id] or 0)+n end
   end
   local rec=self.currentRecommendation
@@ -164,6 +166,30 @@ function CP:PrepareMail(name,items)
     self:Say(string.format(L("Brief an %s vorbereitet · bitte anhängen: %s"),name,table.concat(list,", ")))
   end
   return true
+end
+
+-- What a letter to one of your characters carries. Sent, it is no longer missing there.
+function CP:NoteLetter(recipient)
+  local letter={name=type(recipient)=="string" and recipient:lower():gsub("%-.*$","") or "",items={}}
+  for i=1,_G.ATTACHMENTS_MAX_SEND or 12 do
+    local _,id,_,count=safe(GetSendMailItem,i)
+    if type(id)=="number" then letter.items[id]=(letter.items[id] or 0)+(tonumber(count) or 1) end
+  end
+  self.letter=letter
+end
+function CP:LetterSent()
+  local letter=self.letter;self.letter=nil
+  if not letter then return end
+  local me=self.CurrentCharacter and self:CurrentCharacter()
+  for _,c in pairs(self.account and self.account.characters or {}) do
+    if me and c~=me and c.realm==me.realm and type(c.name)=="string" and c.name:lower()==letter.name then
+      for id,n in pairs(letter.items) do
+        local left=((c.needs or {})[id] or 0)-n
+        if c.needs then c.needs[id]=left>0 and left or nil end
+      end
+    end
+  end
+  if self.MailHelper and self.MailHelper:IsShown() then self:ShowMailHelper() end
 end
 
 local function sendMailOpen()
@@ -497,7 +523,7 @@ end
 
 -- Events --------------------------------------------------------------------------------------------------------
 local frame=CreateFrame("Frame")
-for _,event in ipairs({"PLAYER_LOGIN","PLAYER_MONEY","MAIL_SHOW","MAIL_INBOX_UPDATE","MAIL_CLOSED","BANKFRAME_OPENED","BANKFRAME_CLOSED","PLAYER_LOGOUT"}) do
+for _,event in ipairs({"PLAYER_LOGIN","PLAYER_MONEY","MAIL_SHOW","MAIL_INBOX_UPDATE","MAIL_SEND_SUCCESS","MAIL_CLOSED","BAG_UPDATE_DELAYED","BANKFRAME_OPENED","BANKFRAME_CLOSED","PLAYER_LOGOUT"}) do
   pcall(frame.RegisterEvent,frame,event)
 end
 local announced=false
@@ -517,7 +543,18 @@ frame:SetScript("OnEvent",function(_,event)
     CP:TrackMoney()
   elseif event=="MAIL_SHOW" or event=="MAIL_INBOX_UPDATE" then
     CP:SnapshotMail()
-    if event=="MAIL_SHOW" then CP:ShowMailHelper() end
+    if event=="MAIL_SHOW" then
+      if not CP.sendMailHooked and type(hooksecurefunc)=="function" and type(SendMail)=="function" then
+        CP.sendMailHooked=true
+        hooksecurefunc("SendMail",function(recipient) CP:NoteLetter(recipient) end)
+      end
+      CP:ShowMailHelper()
+    end
+  elseif event=="MAIL_SEND_SUCCESS" then
+    CP:LetterSent()
+  elseif event=="BAG_UPDATE_DELAYED" then
+    -- the bank panel follows what you take out
+    if CP.BankHelper and CP.BankHelper:IsShown() then CP:ShowBankHelper() end
   elseif event=="MAIL_CLOSED" then
     if CP.MailHelper then CP.MailHelper:Hide() end
   elseif event=="BANKFRAME_OPENED" then

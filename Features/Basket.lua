@@ -29,6 +29,35 @@ function CP:ToggleBasketSource(source)
   if self:BasketIncludes(source) then filter[source]=false else filter[source]=nil end
 end
 
+-- Items taken off the basket by hand. They come back by themselves once no plan misses them any more.
+function CP:BasketHidden()
+  local ui=self.db.ui
+  if type(ui.basketHidden)~="table" then ui.basketHidden={} end
+  return ui.basketHidden
+end
+-- Off the list: deleted from the personal list, hidden when a plan still wants it. One step can be undone.
+function CP:RemoveFromBasket(id)
+  local list,hidden=self:PersonalShopping(),self:BasketHidden()
+  local undo={id=id,manual=list[id]}
+  list[id]=nil
+  for _,row in ipairs(self:Basket(true)) do
+    if row.id==id then hidden[id]=true;undo.hidden=true end
+  end
+  self.basketUndo=undo
+  self:ShoppingListChanged()
+end
+function CP:UndoBasketRemoval()
+  local undo=self.basketUndo;if not undo then return end
+  self.basketUndo=nil
+  local list=self:PersonalShopping()
+  for id,n in pairs(undo.list or {}) do if not list[id] then list[id]=n end end
+  if undo.id then
+    list[undo.id]=list[undo.id] or undo.manual
+    if undo.hidden then self:BasketHidden()[undo.id]=nil end
+  end
+  self:ShoppingListChanged()
+end
+
 -- What one plan still has to buy.
 function CP:PlanShortfall(owner)
   if owner=="raid" then return (self:RaidStockShopping()) end
@@ -55,9 +84,12 @@ end
 
 -- Rows: id, missing (sum of the shown sources), owners {owner=n}, stock in bags/bank/alts and the price.
 function CP:Basket(all)
-  local rows,byID={},{}
+  local rows,byID,wanted={},{},{}
+  local hidden=self:BasketHidden()
   local function add(id,n,owner)
     if type(id)~="number" or type(n)~="number" or n<=0 then return end
+    wanted[id]=true
+    if hidden[id] and not all then return end
     if not all and not self:BasketIncludes(self:BasketSourceOf(owner)) then return end
     local row=byID[id]
     if not row then row={id=id,missing=0,owners={}};byID[id]=row;rows[#rows+1]=row end
@@ -68,6 +100,7 @@ function CP:Basket(all)
     for id,n in pairs(self:PlanShortfall(owner)) do add(id,n,owner) end
   end
   for id,n in pairs(self:PersonalShopping()) do add(id,tonumber(n),"manual") end
+  for id in pairs(hidden) do if not wanted[id] then hidden[id]=nil end end
   for _,row in ipairs(rows) do
     local _,bag,bank,_,_,alts=self:ItemAvailability(row.id)
     row.bag,row.bank,row.alts=bag or 0,bank or 0,alts or 0
@@ -127,6 +160,22 @@ function CP:BasketCards()
       action=function() CP:ToggleBasketSource(key);CP:Render() end}
   end
   cards[#cards+1]={sectionHeader=true,title=L("Quellen"),buttons=toggles}
+  local undo=self.basketUndo
+  if undo then
+    cards[#cards+1]={sectionHeader=true,title=undo.list and L("Eigene Liste geleert") or string.format(L("Entfernt: %s"),self:ItemName(undo.id)),
+      buttons={{label=L("Rückgängig"),action=function() CP:UndoBasketRemoval() end}}}
+  end
+  local own=self:PersonalCount()
+  if own>0 then
+    cards[#cards+1]={sectionHeader=true,title=string.format(L("Eigene Liste · %d Gegenstände"),own),
+      buttons={{label=self.pendingListClear and L("Bestätigen?") or L("Leeren"),action=function() CP:ClearPersonalShopping() end},
+        {label=L("Bearbeiten"),action=function() CP:OpenPersonalShopping() end}}}
+  end
+  local away=0;for _ in pairs(self:BasketHidden()) do away=away+1 end
+  if away>0 then
+    cards[#cards+1]={sectionHeader=true,title=string.format(L("%d Gegenstände ausgeblendet"),away),
+      buttons={{label=L("Einblenden"),action=function() CP.db.ui.basketHidden={};CP.basketUndo=nil;CP:ShoppingListChanged() end}}}
+  end
   if count==0 then
     cards[#cards+1]={title=L("Der Korb ist leer"),detail=L("Plane einen Skillbereich, ein Projekt, den Raid-Vorrat oder Camping. Fehlendes landet dann hier."),color="green"}
     return cards
@@ -144,7 +193,9 @@ function CP:BasketCards()
     cards[#cards+1]={grid=true,showMarket=false,tooltipItem=row.id,icon=itemIcon(row.id),
       title=string.format("%d× %s",row.missing,row.name),
       detail=L("für ")..table.concat(parts,", ")..(#have>0 and ("\n"..L("vorhanden: ")..table.concat(have,", ")) or ""),
-      footer=row.cost and self:FormatCostMoney(row.cost) or L("Preis offen"),color=row.cost and "gold" or "red"}
+      footer=row.cost and self:FormatCostMoney(row.cost) or L("Preis offen"),color=row.cost and "gold" or "red",
+      remove=function() CP:RemoveFromBasket(row.id) end,
+      removeTip=row.owners.manual==row.missing and L("Aus deiner Liste löschen") or L("Nicht kaufen: aus dem Korb nehmen. Deine Pläne bleiben unverändert.")}
   end
   return cards
 end

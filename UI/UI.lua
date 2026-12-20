@@ -1126,6 +1126,7 @@ local function setVisualCards(entries)
     for _,r in ipairs(rawget(b,"infoRows") or {}) do r.left:Hide();r.middle:Hide();r.right:Hide();r.line:Hide() end
     if rawget(b,"dataTable") then b.dataTable:Hide() end
     CP:CardControls(b,{},0,0)
+    if rawget(b,"removeButton") then b.removeButton:Hide() end
     if rawget(b,"settingCheck") then b.settingCheck:Hide() end
     b.craftAction=entry.action
     b.craftRightAction=entry.rightAction
@@ -1262,6 +1263,21 @@ local function setVisualCards(entries)
         b.settingSlider:SetScript("OnEnter",item and function() CP:ShowCraftTooltip(b,entry.recipeKey or CP.db.view,entry.recipeID,item) end or nil)
         b.settingSlider:SetScript("OnLeave",function() if GameTooltip then GameTooltip:Hide() end end)
       end
+    end
+    if entry.remove then
+      local x=rawget(b,"removeButton")
+      if not x then
+        x=CreateFrame("Button",nil,b,"UIPanelCloseButton");b.removeButton=x
+        x:SetSize(24,24);x:SetPoint("TOPRIGHT",b,"TOPRIGHT",-2,-2)
+        x:SetScript("OnEnter",function()
+          if GameTooltip and x.tip then GameTooltip:SetOwner(x,"ANCHOR_RIGHT");GameTooltip:SetText(x.tip,1,1,1,1,true);GameTooltip:Show() end
+        end)
+        x:SetScript("OnLeave",function() if GameTooltip then GameTooltip:Hide() end end)
+      end
+      x.tip=entry.removeTip
+      x:SetScript("OnClick",function() if GameTooltip then GameTooltip:Hide() end;entry.remove() end)
+      x:Show()
+      b.titleLabel:SetWidth((b:GetWidth() or W-110)-94)
     end
     if entry.grid then
       gridRow=math.max(gridRow,cardHeight);gridCol=gridCol+1
@@ -2453,7 +2469,9 @@ local function renderPlan(self,key,prof,record,inner)
       rows[#rows+1]={id=id,quantity=n,bag=bag,bank=bank,bankKnown=known,missing=n,buy=price.price and price.price*n}
     end
     if #rows>0 then
-      cards[#cards+1]={sectionHeader=true,title=L("Persönliche Einkaufsliste")}
+      cards[#cards+1]={sectionHeader=true,title=L("Persönliche Einkaufsliste"),
+        buttons={{label=self.pendingListClear and L("Bestätigen?") or L("Leeren"),action=function() CP:ClearPersonalShopping() end},
+          {label=L("Bearbeiten"),action=function() CP:OpenPersonalShopping() end}}}
       cards[#cards+1]={materialTable=rows}
     else
       cards[#cards+1]={title=L("Persönliche Einkaufsliste"),detail=L("Noch nichts hinzugefügt"),color="blue",
@@ -2664,14 +2682,18 @@ function CP:Render()
   local tab=ui.tab or "now"
   if tab=="stages" then tab="plan" elseif tab=="mats" then tab="now" end
   ui.tab=tab
-  local context=key..":"..tab..":"..tostring(ui.campingPage)..":"..tostring(ui.campingAll)..":"..tostring(ui.vendorOnly)..":"..tostring(ui.allRecipes)..":"..tostring(ui.planPage)..":"..tostring(ui.vendorBrowser)..":"..tostring(ui.vendorQuery)..":"..tostring(ui.vendorSort)..":"..tostring(ui.trainerPage)..":"..tostring(ui.recipeSort)
+  local inArea=tab=="area" and (ui.area or "skill")
+  local areaPage=inArea and self:AreaPage(inArea)
+  -- the plan pages read planPage; set it before the comparison, or the scroll position resets one redraw late
+  if inArea=="skill" and areaPage~="now" then ui.planPage=areaPage end
+  local context=key..":"..tab..":"..tostring(inArea)..":"..tostring(areaPage)..":"..tostring(ui.endgamePage)..":"..tostring(ui.itemPage)..":"..tostring(ui.itemSelected)..":"..tostring(ui.campingPage)..":"..tostring(ui.campingAll)..":"..tostring(ui.vendorOnly)..":"..tostring(ui.allRecipes)..":"..tostring(ui.planPage)..":"..tostring(ui.vendorBrowser)..":"..tostring(ui.vendorQuery)..":"..tostring(ui.vendorSort)..":"..tostring(ui.trainerPage)..":"..tostring(ui.recipeSort)
   if tab=="recipes" then
     local view=self:CollectionView(key)
     context=context..":"..view.query..":"..(ui.collectFilter or "all")..":"..tostring(view.onlyZone)..":"..view.knownPage..":"..view.missingPage
   end
   resetContentScroll=context~=lastContentContext
   lastContentContext=context
-  if tab~="plan" then self.pendingPlanClear=nil end
+  if tab~="plan" and inArea~="skill" then self.pendingPlanClear=nil end
   if tab~="settings" then self.pendingSettingsReset=nil end
   local inner=width()-36
 

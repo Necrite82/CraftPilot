@@ -27,19 +27,16 @@ function CP:ReservedItems()
   -- rebuilt every 2 seconds for the bag marks, around the clock.
   if cache and clock()-cache.at<60 then return cache.items end
   local items={}
-  for owner in pairs(self.db and self.db.plans or {}) do
+  for _,owner in ipairs(self.db and self:PlanOwners() or {}) do
     for id,n in pairs((self:PlanRequirements(owner))) do
-      if n>0 then items[id]=items[id] or {kind="plan",need=n} end
+      if n>0 then
+        local r=items[id]
+        if not r then items[id]={kind="plan",need=n,raid=owner=="raid" or nil} elseif r.kind=="plan" then r.need=r.need+n;r.raid=nil end
+      end
     end
     -- Kept for a later step: marked even when there is enough, so it is not sold by mistake.
-    for _,e in ipairs(self.KeepList and self:KeepList(owner) or {}) do
-      items[e.item]={kind="keep",need=e.need,use=e.uses[1]}
-    end
-  end
-  -- 0.2.1: the raid stock and what it takes to craft it.
-  if self.db and self.RaidStockRequirements then
-    for id,n in pairs(self:RaidStockRequirements()) do
-      if n>0 and not items[id] then items[id]={kind="plan",need=n,raid=true} end
+    for _,e in ipairs(self.KeepList and self.db.plans[owner] and self:KeepList(owner) or {}) do
+      items[e.item]={kind="keep",need=math.max(e.need,items[e.item] and items[e.item].need or 0),use=e.uses[1]}
     end
   end
   self.reservedCache={at=clock(),items=items}
@@ -168,7 +165,26 @@ function CP:UpdateItemMarks(force)
   end
 end
 
--- Rescue: reserved items sold at a vendor are offered for buyback right away.
+-- A plan only misses an item when less than it needs stays behind (bags and bank).
+function CP:ReservedShort(item,leaving)
+  local r=self:ReservedItems()[item]
+  return r~=nil and self:RawItemCount(item,true)-(leaving or 0)<(r.need or 1)
+end
+
+-- Rescue: reserved items sold at a vendor are offered for buyback right away. Bags also get emptier by crafting,
+-- eating or using something while the vendor window is open; only what shows up in the buyback list was sold.
+local function buybackCounts()
+  local counts={}
+  for i=1,tonumber((plain(safe(GetNumBuybackItems)))) or 0 do
+    local link=plain(safe(GetBuybackItemLink,i))
+    local item=type(link)=="string" and tonumber(link:match("item:(%d+)"))
+    if item then
+      local _,_,_,quantity=safe(GetBuybackItemInfo,i)
+      counts[item]=(counts[item] or 0)+math.max(1,tonumber((plain(quantity))) or 1)
+    end
+  end
+  return counts
+end
 local function bagCounts(self)
   local counts={}
   for id in pairs(self:ReservedItems()) do counts[id]=self:RawItemCount(id,false) end
@@ -179,13 +195,16 @@ function CP:CheckSoldReserved()
   local before=self.merchantCounts
   if not before or not self.db then return end
   local reserved=self:ReservedItems()
-  local now=bagCounts(self)
+  local now,back=bagCounts(self),buybackCounts()
+  local backBefore=self.merchantBuyback or {}
   local sold={}
   for id,n in pairs(before) do
-    if reserved[id] and (now[id] or 0)<n then sold[#sold+1]={id=id,count=n-(now[id] or 0),r=reserved[id]} end
+    local count=math.min(n-(now[id] or n),(back[id] or 0)-(backBefore[id] or 0))
+    if reserved[id] and count>0 and self:ReservedShort(id) then sold[#sold+1]={id=id,count=count,r=reserved[id]} end
   end
-  self.merchantCounts=now
-  if #sold==0 then return end
+  table.sort(sold,function(a,b) return a.id<b.id end)
+  self.merchantCounts,self.merchantBuyback=now,back
+  if #sold==0 or self.db.ui.itemMarks==false then return end
   local s=sold[1]
   local use=s.r.raid and (" · "..L("für deinen Raid-Vorrat")) or s.r.use and string.format(L(" · gebraucht für %s ab Skill %d"),s.r.use.name,s.r.use.at) or L(" · für deinen Plan")
   local text=string.format(L("Achtung: %d× %s verkauft"),s.count,self:ItemName(s.id))..use
@@ -234,15 +253,17 @@ end
 -- Auction house: an item picked up or put into the sell slot that a plan still needs gets a clear warning.
 function CP:CheckAuctionPick(bag,slot)
   if not self.db or not (self.AuctionHouseOpen and self:AuctionHouseOpen()) or type(bag)~="number" or type(slot)~="number" then return end
-  local locked
+  local locked,stack
   if C_Container and type(C_Container.GetContainerItemInfo)=="function" then
     local info=safe(C_Container.GetContainerItemInfo,bag,slot)
     locked=type(info)=="table" and info.isLocked
+    stack=type(info)=="table" and tonumber((plain(info.stackCount))) or nil
   end
   if not locked then return end
+  if self.db.ui.itemMarks==false then return end
   local item=self:ButtonItem({bagID=bag,slotID=slot})
   local r=item and self:ReservedItems()[item]
-  if not r then return end
+  if not r or not self:ReservedShort(item,stack) then return end
   local use=r.raid and L("für deinen Raid-Vorrat") or r.use and string.format(L("für %s ab Skill %d"),r.use.name,r.use.at) or L("für deinen Plan")
   local text=string.format(L("Nicht einstellen: %s wird %s gebraucht."),self:ItemName(item),use)
   if _G.UIErrorsFrame and type(UIErrorsFrame.AddMessage)=="function" then UIErrorsFrame:AddMessage(text,1,.3,.3) end
@@ -251,7 +272,7 @@ end
 
 -- Events ------------------------------------------------------------------------------------------------------------
 local frame=CreateFrame("Frame")
-for _,event in ipairs({"PLAYER_LOGIN","BAG_UPDATE_DELAYED","BANKFRAME_OPENED","PLAYERBANKSLOTS_CHANGED","MERCHANT_SHOW","MERCHANT_CLOSED","ITEM_LOCK_CHANGED"}) do
+for _,event in ipairs({"PLAYER_LOGIN","BAG_UPDATE_DELAYED","BANKFRAME_OPENED","PLAYERBANKSLOTS_CHANGED","MERCHANT_SHOW","MERCHANT_CLOSED","MERCHANT_UPDATE","ITEM_LOCK_CHANGED"}) do
   pcall(frame.RegisterEvent,frame,event)
 end
 local pending=false
@@ -262,6 +283,14 @@ local function soon(force)
   if C_Timer and type(C_Timer.After)=="function" then C_Timer.After(.2,run) else run() end
 end
 CP.ScheduleItemMarks=soon
+-- The bags and the buyback list arrive one after the other: compare once both had a moment.
+local checking=false
+local function checkSales()
+  if checking or not CP.merchantCounts then return end
+  checking=true
+  local function run() checking=false;CP:CheckSoldReserved() end
+  if C_Timer and type(C_Timer.After)=="function" then C_Timer.After(.4,run) else run() end
+end
 frame:SetScript("OnEvent",function(_,event,a,b)
   if not CP.db then return end
   if event=="PLAYER_LOGIN" then
@@ -271,12 +300,14 @@ frame:SetScript("OnEvent",function(_,event,a,b)
     end
     if C_Timer and type(C_Timer.NewTicker)=="function" then C_Timer.NewTicker(1.5,function() CP:UpdateItemMarks(false) end) end
   elseif event=="MERCHANT_SHOW" then
-    CP.merchantCounts=bagCounts(CP)
+    CP.merchantCounts,CP.merchantBuyback=bagCounts(CP),buybackCounts()
+  elseif event=="MERCHANT_UPDATE" then
+    checkSales()
   elseif event=="MERCHANT_CLOSED" then
-    CP.merchantCounts=nil
+    CP.merchantCounts,CP.merchantBuyback=nil,nil
   elseif event=="BAG_UPDATE_DELAYED" then
     CP.reservedCache=nil;CP.tooltipCache=nil;CP.availabilityCache=nil
-    if CP.merchantCounts then CP:CheckSoldReserved() end
+    checkSales()
     soon(false)
   elseif event=="ITEM_LOCK_CHANGED" then
     CP:CheckAuctionPick(a,b)

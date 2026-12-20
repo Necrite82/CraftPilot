@@ -59,6 +59,7 @@ CP.merchantCounts={[2840]=10,[70010]=0,[4306]=0}
 counts[2840]=4
 GetNumBuybackItems=function() return 1 end
 GetBuybackItemLink=function() return "|Hitem:2840::|h" end
+GetBuybackItemInfo=function() return "Item 2840",1,5,6 end
 local boughtBack
 BuybackItem=function(i) boughtBack=i end
 CP:CheckSoldReserved()
@@ -67,7 +68,25 @@ assert(CP.BuybackHelper:IsShown())
 CP.BuybackHelper.buy:GetScript("OnClick")()
 assert(boughtBack==1 and not CP.BuybackHelper:IsShown())
 notice=nil;CP:CheckSoldReserved();assert(notice==nil,"Only new sales are reported")
-GetNumBuybackItems,GetBuybackItemLink,BuybackItem=nil,nil,nil
+-- Crafting or eating at the vendor empties the bags too, but nothing reaches the buyback list.
+counts[2840]=1
+CP:CheckSoldReserved();assert(notice==nil and CP.merchantCounts[2840]==1,"Used up while crafting is not sold")
+-- Two used, one sold: only the sale counts.
+counts[2840]=8;CP.merchantCounts={[2840]=8};CP.merchantBuyback={[2840]=6}
+GetBuybackItemInfo=function() return "Item 2840",1,5,7 end
+counts[2840]=5
+CP:CheckSoldReserved();assert(notice and notice:find("1× Item 2840 verkauft",1,true),"One of three was sold")
+-- More in the bags than the plan needs: selling the rest is fine.
+notice=nil;counts[2840]=50;CP.merchantCounts={[2840]=50};CP.merchantBuyback={[2840]=7}
+GetBuybackItemInfo=function() return "Item 2840",1,5,27 end
+counts[2840]=30
+CP:CheckSoldReserved();assert(notice==nil,"Surplus may be sold")
+-- Switched off with the marks.
+counts[2840]=2;CP.merchantBuyback={};CP.db.ui.itemMarks=false
+CP:CheckSoldReserved();assert(notice==nil,"No warnings when the marks are off")
+CP.db.ui.itemMarks=nil;CP.merchantBuyback=nil
+counts[2840]=0
+GetNumBuybackItems,GetBuybackItemLink,GetBuybackItemInfo,BuybackItem=nil,nil,nil,nil
 
 -- Auction house: picking up a reserved item warns; an unreserved one does not.
 CP.AuctionHouseOpen=function() return true end

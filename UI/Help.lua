@@ -58,7 +58,7 @@ function CP:HelpCards()
   cards[#cards+1]=card(L("Jetzt"),L("Empfehlung oben, Rezeptliste links (Filter, Sortierung über die Spaltenköpfe), Details rechts mit Menge, Materialien, Kosten und „Behalten“-Hinweisen. Nicht erlernte Rezepte haben ein Kartensymbol für den Weg zum Lehrer oder Händler."),
     function() CP:OpenTab("now") end)
   cards[#cards+1]=card(L("Plan & Einkauf"),L("Bereich wählen und „Plan erstellen“ – der Plan folgt dem Skillweg aus den Einstellungen. Einkaufen: fehlende Materialien, Preisgrenzen, Selbst farmen. Herstellen: Schritte und was du aufheben musst. Verwerten: übrige Herstellungen. Details: Preise prüfen, Budget, Plan teilen."),
-    function() CP:OpenTab("plan") end)
+    function() CP:OpenPlan() end)
   cards[#cards+1]=card(L("Lehrer & Händler"),L("Lehrer mit Wegpunkt, alle Händlerrezepte, die Lerntour entlang des günstigsten Weges und die Spezialisierungen (Schmied, Ingenieur, Lederer) mit Questgeber."),
     function() CP:OpenTab("trainers") end)
   cards[#cards+1]=card(L("Camping"),L("Lagerfeuer, Buffs und Objekte der Camping-Berufe mit gemeinsamem Einkauf."),function() CP:OpenTab("camping") end)

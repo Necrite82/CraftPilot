@@ -1,22 +1,24 @@
 -- Shopping round at the auction house: the missing materials one by one, each with the price limit, and the
--- bought amount counted from the bags. Auctionator searches; buying stays with the player.
+-- bought amount. Purchases arrive by mail, so they count when the auction house confirms them, and from the bags
+-- as well (vendors, trades, mail fetched in between). Auctionator searches; buying stays with the player.
 local _,CP=...
 local L=CP.L
 
 function CP:ShoppingRoundItems()
   local out={}
-  for id,n in pairs(self:MissingForPlans()) do out[#out+1]={id=id,need=n,name=self:ItemName(id)} end
+  -- the same items as the basket: every shown source, the personal list too, without what was taken off
+  for id,n in pairs(self:BasketMissing()) do out[#out+1]={id=id,need=n,name=self:ItemName(id)} end
   table.sort(out,function(a,b) return a.name<b.name end)
   return out
 end
 
 function CP:RoundRemaining(e)
-  return math.max(0,e.need-(self:RawItemCount(e.id,false)-e.start))
+  return math.max(0,e.need-math.max(e.bought or 0,self:RawItemCount(e.id,false)-e.start))
 end
 
 function CP:StartShoppingRound()
   local items=self:ShoppingRoundItems()
-  if #items==0 then self:Say(L("Für deine Pläne fehlt nichts."));return false end
+  if #items==0 then self:Say(L("Der Korb ist leer"));return false end
   for _,e in ipairs(items) do e.start=self:RawItemCount(e.id,false) end
   self.shopRound={items=items,index=1}
   self:SearchRoundItem()
@@ -41,6 +43,15 @@ function CP:AdvanceRound(step)
   elseif round.index<1 then round.index=1 end
   if self.shopRound then self:SearchRoundItem() end
   self:ShowRoundPanel()
+end
+
+-- A commodity purchase: the quantity is known when it is confirmed, the result comes as an event.
+function CP:RoundPurchase(item,quantity)
+  local round=self.shopRound;if not round or type(item)~="number" or type(quantity)~="number" then return end
+  for _,e in ipairs(round.items) do
+    if e.id==item then e.bought=(e.bought or 0)+quantity end
+  end
+  self:CheckRound()
 end
 
 -- After a purchase: a finished item moves the round on by itself.
@@ -89,7 +100,7 @@ function CP:ShowRoundPanel()
     local items=self:ShoppingRoundItems()
     if #items==0 then f:Hide();return end
     f.title:SetText(L("CraftPilot · Einkaufsrunde"))
-    f.item:SetText(string.format(L("%d Materialien fehlen für deine Pläne"),#items))
+    f.item:SetText(string.format(L("%d Gegenstände stehen in deinem Korb"),#items))
     local names={};for i,e in ipairs(items) do if i<=3 then names[#names+1]=e.need.."× "..e.name end end
     f.info:SetText(table.concat(names,", ")..(#items>3 and " …" or ""))
     f.start:ClearAllPoints();f.start:SetPoint("BOTTOMLEFT",f,"BOTTOMLEFT",10,10);f.start:Show()
@@ -114,10 +125,17 @@ function CP:ShowRoundPanel()
 end
 
 local frame=CreateFrame("Frame")
-for _,event in ipairs({"AUCTION_HOUSE_SHOW","AUCTION_HOUSE_CLOSED","BAG_UPDATE_DELAYED"}) do pcall(frame.RegisterEvent,frame,event) end
+for _,event in ipairs({"AUCTION_HOUSE_SHOW","AUCTION_HOUSE_CLOSED","BAG_UPDATE_DELAYED","COMMODITY_PURCHASE_SUCCEEDED","COMMODITY_PURCHASE_FAILED"}) do pcall(frame.RegisterEvent,frame,event) end
 frame:SetScript("OnEvent",function(_,event)
   if not CP.db then return end
-  if event=="AUCTION_HOUSE_SHOW" then
+  if event=="COMMODITY_PURCHASE_SUCCEEDED" or event=="COMMODITY_PURCHASE_FAILED" then
+    local order=CP.commodityOrder;CP.commodityOrder=nil
+    if order and event=="COMMODITY_PURCHASE_SUCCEEDED" then CP:RoundPurchase(order.item,order.quantity) end
+  elseif event=="AUCTION_HOUSE_SHOW" then
+    if not CP.commodityHooked and type(hooksecurefunc)=="function" and C_AuctionHouse and C_AuctionHouse.ConfirmCommoditiesPurchase then
+      CP.commodityHooked=true
+      hooksecurefunc(C_AuctionHouse,"ConfirmCommoditiesPurchase",function(item,quantity) CP.commodityOrder={item=item,quantity=quantity} end)
+    end
     if C_Timer and C_Timer.After then C_Timer.After(.3,function() CP:ShowRoundPanel() end) else CP:ShowRoundPanel() end
   elseif event=="AUCTION_HOUSE_CLOSED" then
     if CP.RoundPanel then CP.RoundPanel:Hide() end

@@ -276,7 +276,9 @@ function CP:CaptureProfession()
   local skill=math.max(0,tonumber(info.skillLevel) or 0)
   local cap=math.max(0,tonumber(info.maxSkillLevel) or 0)
   self.db.professions[key] = {skill=skill,cap=cap,name=info.professionName or D.professions[key].name}
-  self.db.view=key
+  -- Follow the profession window when it opens or changes, not with every update of it: a profession picked in
+  -- CraftPilot stays picked.
+  if self.capturedProfession~=key then self.db.view=key;self.capturedProfession=key end
   local T=C_TradeSkillUI
   local ids=safe(T.GetAllRecipeIDs)
   local filtered=false
@@ -840,7 +842,7 @@ local function command(input)
   elseif text=="etappen" or text=="stages" then
     if CP.OpenTab then CP:OpenTab("stages") end
   elseif text=="plan" or text=="einkaufsliste" then
-    if CP.OpenTab then CP:OpenTab("plan") end
+    if CP.OpenPlan then CP:OpenPlan() end
   elseif text=="einkauf" or text=="shop" then
     CP:PrintPlanShopping(CP.db.view)
   elseif text=="autoplan" then
@@ -860,7 +862,6 @@ local function command(input)
     local id=tonumber(rest:match("item:(%d+)") or rest:match("^(%d+)$") or "")
     CP.db.ui.itemPage="search"
     if id then CP:OpenItemInDB(id) else CP.db.ui.itemQuery=rest;CP.db.ui.itemSelected=nil;CP:OpenTab("items") end
-    CP:Say(L("Discord: ")..CP.discordURL)
   elseif text=="speicher" or text=="memory" then
     CP:StartMemoryWatch(60)
   elseif text=="hilfe" or text=="help" then
@@ -907,6 +908,8 @@ local function schedule(capture)
 end
 CP.SlashCommand=command
 events:SetScript("OnEvent",function(_,event,...)
+  if event=="TRADE_SKILL_SHOW" then CP.capturedProfession=nil end
+  if event=="NEW_RECIPE_LEARNED" then CP.wishIndex=nil;CP.wishItems=nil;CP.tooltipCache=nil end
   local watch=CP.memoryWatch
   if watch then watch.events[event]=(watch.events[event] or 0)+1 end
   if event=="PLAYER_LOGIN" then

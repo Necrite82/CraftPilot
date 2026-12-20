@@ -51,6 +51,7 @@ for _,header in ipairs(tableFrame.tableHeaders) do
  assert(header.point[4]>lastX);lastX=header.point[4]
  assert(header.point[4]+header.width<=738,"Material columns must fit the available width")
 end
+CP.frame:Hide()
 assert(CP:AddCostDeficits({kind="recipe",key="engineering",id=123,quantity=1}))
 assert(CP.db.manualShopping[91001]==5 and next(CP.db.plans)==nil,"Personal quantities must not mutate skill plans")
 assert(CP:AddCostDeficits({kind="recipe",key="engineering",id=123,quantity=1}))

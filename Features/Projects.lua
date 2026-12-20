@@ -33,8 +33,11 @@ function CP:DeleteProject(id)
   self:InvalidateReservations()
 end
 function CP:AddProjectSkill(project,key,target)
-  project.steps[#project.steps+1]={type="skill",key=key,target=target}
   self:InvalidateReservations()
+  for _,s in ipairs(project.steps) do
+    if s.type=="skill" and s.key==key then s.target=math.max(s.target,target);return end
+  end
+  project.steps[#project.steps+1]={type="skill",key=key,target=target}
 end
 -- Item step: which recipe makes it (own learned first, else any), how many.
 function CP:AddProjectItem(project,item,count,key,id)
@@ -224,7 +227,9 @@ local function projectStatus(self,project,pool)
       st.current=p and p.skill or 0
       st.done=st.current>=s.target
       st.text=string.format(L("%s auf %d (jetzt %d)"),profName(s.key),s.target,st.current)
-      if not st.done and not self.db.plans[s.key] then
+      -- A plan of its own already counts these materials; an empty one (made by just looking at the page) does not.
+      local plan=self.db.plans[s.key]
+      if not st.done and not (plan and (plan.autoRoute or next(plan.crafts or {}))) then
         local path=self.CheapestPath and self:CheapestPath(s.key,nil,s.target)
         for id,q in pairs(path and path.quantities or {}) do
           local n=math.ceil(q);takeStock(self,pool,id,n);need(id,n)

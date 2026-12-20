@@ -65,6 +65,14 @@ function CP:ReservationOrder()
   if not seen.project then order[#order+1]="project" end
   return order
 end
+-- Everything that holds on to items: the professions with a plan, projects, raid stock and camping.
+function CP:PlanOwners()
+  local owners={}
+  for _,owner in ipairs(self:ReservationOrder()) do
+    if not self.Data.professions[owner] or self.db.plans[owner] then owners[#owners+1]=owner end
+  end
+  return owners
+end
 function CP:ReservationLedger()
   if self.reservationCache then return self.reservationCache end
   local result={owners={},allocated={},stock={},total={},unknown=0}
@@ -173,7 +181,15 @@ function CP:OpenReservationPlan(owner)
   if owner=="raid" then self.db.ui.endgamePage="stock";self:OpenTab("endgame")
   elseif owner=="camping" then self.db.ui.campingPage="shopping";self:OpenTab("camping")
   elseif owner=="project" then self.db.ui.planPage="projects";self:OpenTab("plan")
-  elseif self.Data.professions[owner] then self.db.view=owner;self:OpenTab("plan") end
+  elseif self.Data.professions[owner] then self.db.view=owner;self:OpenPlan() end
+end
+-- The plan of the viewed profession. The page shown last may belong to projects or to the basket.
+function CP:OpenPlan()
+  local ui=self.db.ui
+  if self:NewDesign() then
+    if ui.planPage~="details" then ui.planPage="crafts" end
+  elseif ui.planPage=="projects" or ui.planPage=="leftovers" then ui.planPage="shopping" end
+  self:OpenTab("plan")
 end
 local function itemIcon(id)
   if C_Item and type(C_Item.GetItemIconByID)=="function" then local ok,icon=pcall(C_Item.GetItemIconByID,id);if ok and icon then return icon end end

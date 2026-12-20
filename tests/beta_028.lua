@@ -1,6 +1,6 @@
 -- 0.28: crafting from the companion, the shopping round at the auction house, first start and help.
 local CP=...
-local saved={missing=CP.MissingForPlans,count=CP.RawItemCount,name=CP.ItemName,search=CP.SearchItems,ah=CP.AuctionHouseOpen,say=CP.Say,
+local saved={missing=CP.BasketMissing,count=CP.RawItemCount,name=CP.ItemName,search=CP.SearchItems,ah=CP.AuctionHouseOpen,say=CP.Say,
   price=CP.PriceDetails,limit=CP.PriceLimit,craft=C_TradeSkillUI.CraftRecipe,info=C_TradeSkillUI.GetRecipeInfo,rec=CP.currentCompanionRecommendation}
 CP.ItemName=function(_,id) return "Item "..id end
 local said={}
@@ -27,7 +27,7 @@ assert(not CP:CraftRecommendation(false) and said[#said]:find("nicht verfügbar"
 -- Shopping round: item by item, bought amounts counted from the bags, finished items skipped.
 local bags={[2840]=0,[2589]=0}
 CP.RawItemCount=function(_,id) return bags[id] or 0 end
-CP.MissingForPlans=function() return {[2589]=10,[2840]=4} end
+CP.BasketMissing=function() return {[2589]=10,[2840]=4} end
 local searches={}
 CP.SearchItems=function(_,items) searches[#searches+1]=items[1];return true end
 CP.AuctionHouseOpen=function() return true end
@@ -39,6 +39,8 @@ assert(CP.RoundPanel:IsShown() and CP.RoundPanel.item.displayText:find("Noch 10"
 assert(CP.RoundPanel.info.displayText:find("lohnt sich bis",1,true))
 bags[2589]=6;CP:CheckRound()
 assert(CP.shopRound.index==1 and CP.RoundPanel.item.displayText:find("Noch 4",1,true))
+CP:RoundPurchase(2589,7)
+assert(CP.shopRound.index==1 and CP.RoundPanel.item.displayText:find("Noch 3",1,true),"Purchases wait in the mail and still count")
 bags[2589]=10;CP:CheckRound()
 assert(CP.shopRound.index==2 and searches[#searches].id==2840,"Bought up: on to the next item")
 CP:AdvanceRound(-1);assert(CP.shopRound.index==1)
@@ -46,7 +48,7 @@ bags[2840]=4;CP:AdvanceRound(1)
 assert(CP.shopRound==nil and said[#said]:find("fertig",1,true),"Everything bought: round finished")
 CP:ShowRoundPanel()
 assert(CP.RoundPanel.start:IsShown(),"Offers a new round while materials are missing")
-CP.MissingForPlans=function() return {} end
+CP.BasketMissing=function() return {} end
 assert(not CP:StartShoppingRound())
 
 -- First start: the help with a welcome card; "Los geht's" marks it seen.
@@ -62,7 +64,7 @@ assert(CP.db.ui.firstRunDone==true and CP.db.ui.tab=="now")
 assert(not CP:HelpCards()[1].title:find("Willkommen",1,true))
 CP.db.ui.firstRunDone=savedFirst==nil and true or savedFirst
 
-CP.MissingForPlans,CP.RawItemCount,CP.ItemName,CP.SearchItems,CP.AuctionHouseOpen,CP.Say=saved.missing,saved.count,saved.name,saved.search,saved.ah,saved.say
+CP.BasketMissing,CP.RawItemCount,CP.ItemName,CP.SearchItems,CP.AuctionHouseOpen,CP.Say=saved.missing,saved.count,saved.name,saved.search,saved.ah,saved.say
 CP.PriceDetails,CP.PriceLimit,C_TradeSkillUI.CraftRecipe,C_TradeSkillUI.GetRecipeInfo=saved.price,saved.limit,saved.craft,saved.info
 CP.currentCompanionRecommendation=saved.rec;CP.shopRound=nil
 print("PASS: 0.28 crafting from the companion, shopping round, first start with help")
