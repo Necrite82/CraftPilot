@@ -4,6 +4,10 @@
 
 - **Eigene Materialien zuerst:** Empfehlung und Skillweg verbrauchen jetzt erst, was in Taschen, Bank, Briefkasten und bei Twinks liegt, und kaufen nur die Differenz. 70 Wollstoff in der Tasche schlagen also einen Trank, für den du alles kaufen müsstest. Das gilt für alle Berufe und Materialien. Nur wenn dein Eigenes gut 50-mal so viel wert ist wie der Zukauf, schont CraftPilot es. Wer seinen Vorrat lieber zum Marktpreis rechnet, gibt `/cpp mode value` ein, mit `/cpp mode cash` geht es zurück.
 - **Lange Skillwege:** Der Weg hörte oft weit vor dem Ziel auf und war teurer als nötig, weil er höchstens sechs neue Rezepte einplante. Jetzt reicht er bis zum Ziel und lernt jedes Rezept, das sich lohnt, auch aus dem Auktionshaus oder aus deinen Taschen. Transmutationen und Mondstoff plant er nicht mehr in Serie.
+- **Der Weg denkt voraus:** Macht ein Schritt etwas, das spätere Schritte brauchen, rechnet CraftPilot das mit ein. Vergriffene Zwischenprodukte wie Stoffballen plant er selbst herzustellen, auch wenn du das Rezept erst lernen musst.
+- **Projektziele** wie „Erste Hilfe auf 75“ nehmen dem eigenen Beruf kein Material mehr weg, und der Korb verlangt keine Stoffballen, die du aus vorhandenem Stoff machen kannst.
+- **Pläne reagieren aufeinander:** Löschst du einen Plan, rechnen die anderen sofort mit dem frei gewordenen Material.
+- Ohne eingelesenes Berufsfenster konnte das Planen mehrere Sekunden hängen. Das ist behoben.
 - Plan und Empfehlung sagen Bescheid, wenn du für den nächsten Punkt erst den nächsten Rang brauchst.
 - **Löschen geht jetzt überall:** Jede Kachel im Korb hat ein X. Was auf deiner eigenen Liste steht, wird gelöscht; was ein Plan braucht, wird ausgeblendet, der Plan bleibt unverändert. „Rückgängig“ und „Einblenden“ stehen direkt darüber, ebenso „Leeren“ und „Bearbeiten“ für die eigene Liste.
 - In der eigenen Liste gibt es dazu „Liste leeren“ und „Gekauftes entfernen“. Der Korb zeigt jede Änderung sofort.
@@ -26,6 +30,12 @@
 - Verlernte Berufe verschwinden aus den Plänen.
 - Gildenmitglieder, die „abwesend“ oder „beschäftigt“ sind, gelten als online.
 - „Gekauftes entfernen“ nimmt nur, was seit dem Eintragen dazugekommen ist.
+- Mengen und Skillbereiche gelten sofort, auch wenn du nach dem Tippen direkt auf einen Knopf klickst.
+- Die Händlerhilfe bot nach dem Kauf dasselbe noch einmal an, und „Alles kaufen“ meldete Käufe, für die das Gold nicht reichte.
+- Verkaufst du fertige Tränke aus dem Raid-Vorrat, kommt jetzt auch dafür die Warnung. Wer von 200 Stück 20 verschickt, bekommt keine mehr.
+- Nach dem Ausloggen meldete die Briefhilfe auf Twinks Material für Dinge, die längst fertig waren.
+- „Nicht verkaufen“ nannte bei einem aktiven Plan die doppelte Menge.
+- Ein Doppelklick packt Briefe nicht mehr doppelt. Ausgeblendetes im Korb bleibt nach „Neu berechnen“ ausgeblendet. Das X an der Einkaufsrunde gilt, bis du das Auktionshaus wieder öffnest. Umschalt-Klick setzt Gegenstände in die Suche ein.
 - Gelernte Rezepte lösen keinen Wunschlisten-Alarm mehr aus, und `/cpp item` schreibt keinen Discord-Link mehr in den Chat.
 
 ## 2.1.4

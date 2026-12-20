@@ -91,7 +91,7 @@ function CP:PlanLearning(key,id,skill)
   local recipe=catalog and catalog.recipes[id]
   local native=(self.db.recipes[key] or {})[id]
   if not recipe or (native and native.learned) then return nil end
-  local fee,unknown,_,_,_,source,vendor=self:RecipeAcquisitionCost(key,id,key,skill)
+  local fee,unknown,_,_,_,source,vendor=self:PlanLearningCost(key,id,key,skill)
   local acquisition={source=source,fee=fee,unknown=unknown,vendor=vendor,at=skill,tools=recipe.tools}
   acquisition.target=self:LearnTarget(key,id,skill,acquisition)
   return acquisition

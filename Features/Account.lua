@@ -66,6 +66,19 @@ end
 function CP:SnapshotNeeds(leaving)
   local entry=self.CurrentCharacter and self:CurrentCharacter()
   if not entry or not self.db then return end
+  if leaving and entry.bags and not self.leavingNeeds then
+    -- At logout the client already reports empty bags. Raid stock and projects would believe that everything has to
+    -- be made anew, so the whole calculation counts with the last snapshot.
+    local own=rawget(self,"RawItemCount")
+    self.leavingNeeds=true
+    self.RawItemCount=function(_,id,bank) return (entry.bags[id] or 0)+(bank and entry.bank and entry.bank[id] or 0) end
+    self:InvalidateReservations()
+    local ok,problem=pcall(self.SnapshotNeeds,self,true)
+    self.RawItemCount=own;self.leavingNeeds=nil
+    self:InvalidateReservations()
+    if not ok then error(problem,0) end
+    return
+  end
   local needs={}
   -- all plans together against the stock once, or an item two plans need would be counted as there twice
   local total={}
@@ -73,9 +86,7 @@ function CP:SnapshotNeeds(leaving)
     for id,n in pairs((self:PlanRequirements(owner))) do total[id]=(total[id] or 0)+n end
   end
   for id,n in pairs(total) do
-    -- at logout the client already reports empty bags; the last snapshot is right
-    local bags=leaving and entry.bags and (entry.bags[id] or 0) or self:RawItemCount(id,false)
-    local have=bags+(self:BankCount(id))+(self:OwnMail(id))
+    local have=self:RawItemCount(id,false)+(self:BankCount(id))+(self:OwnMail(id))
     if n>have then needs[id]=n-have end
   end
   -- 1.1.0: what the current recommendation wants from twinks counts too, so the twink's mailbox can pack it.
@@ -202,6 +213,7 @@ function CP:LetterSent()
   if self.MailHelper and self.MailHelper:IsShown() then self:ShowMailHelper() end
 end
 
+local function stamp() return type(GetTime)=="function" and GetTime() or 0 end
 local function sendMailOpen()
   local f=_G.SendMailFrame or _G.MailFrame
   return type(_G.SendMailNameEditBox)=="table" and (not f or type(f.IsShown)~="function" or f:IsShown())
@@ -274,8 +286,20 @@ end
 function CP:AttachMailItems(items,done)
   local api=_G.C_Container
   if not (api and type(ClickSendMailItemButton)=="function") then return false end
-  local queue={}
-  for _,it in ipairs(items or {}) do if (it.count or 0)>0 then queue[#queue+1]={id=it.id,left=it.count} end end
+  if self.mailPacking and stamp()-(self.mailPackedAt or 0)<3 then return true end -- a double click, still at it
+  -- what is in the letter already is not packed a second time
+  local inside={}
+  for i=1,_G.ATTACHMENTS_MAX_SEND or 12 do
+    local id=attachedID(i)
+    if id then local _,_,_,n=GetSendMailItem(i);inside[id]=(inside[id] or 0)+(tonumber(n) or 1) end
+  end
+  local queue,packed={},0
+  for _,it in ipairs(items or {}) do
+    local have=math.min(it.count or 0,inside[it.id] or 0)
+    if have>0 then inside[it.id]=inside[it.id]-have;packed=packed+1 end
+    if (it.count or 0)-have>0 then queue[#queue+1]={id=it.id,left=it.count-have} end
+  end
+  if #queue==0 and packed>0 then return true end
   if #queue==0 or freeSlots()==0 then return false end
   local attached,pending,skipped=0,nil,{}
   local function finish(reason,short)
@@ -288,6 +312,7 @@ function CP:AttachMailItems(items,done)
   end
   local step
   step=function()
+    CP.mailPackedAt=stamp()
     -- Check the previous move first.
     if pending then
       local got=attachedID(pending.index)

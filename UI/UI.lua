@@ -2692,18 +2692,54 @@ end
 
 -- A redraw hides and shows the fields, and a hidden field loses the keyboard: whoever is typing would suddenly press
 -- key bindings. The field that had it gets it back with its text and cursor.
+--
+-- A click on something else is the end of typing: the field takes the number over before the button acts on it. The
+-- game keeps the cursor in the field on such a click, so this listens to the mouse. Redrawing waits for the click
+-- itself, a button redrawn under the pressed mouse would miss it.
+function CP:LeaveField()
+  local box=type(GetCurrentKeyBoardFocus)=="function" and GetCurrentKeyBoardFocus() or nil
+  if not box or type(box.GetParent)~="function" or type(box.ClearFocus)~="function" then return false end
+  if type(IsShiftKeyDown)=="function" and IsShiftKeyDown() then return false end -- an item is being linked into it
+  if type(box.IsMouseOver)=="function" and box:IsMouseOver() then return false end
+  local parent,ours=box,false
+  for _=1,12 do
+    parent=type(parent)=="table" and type(parent.GetParent)=="function" and parent:GetParent() or nil
+    if not parent then break end
+    if parent==self.frame or parent==self.costWindow then ours=true;break end
+  end
+  if not ours then return false end
+  self.holdRender=true
+  pcall(box.ClearFocus,box)
+  self.holdRender=nil
+  if self.renderHeld then
+    local function catchUp()
+      if not CP.renderHeld then return end
+      if type(IsMouseButtonDown)=="function" and IsMouseButtonDown() then C_Timer.After(.1,catchUp) else CP:Render() end
+    end
+    if C_Timer and type(C_Timer.After)=="function" then C_Timer.After(.15,catchUp) else self:Render() end
+  end
+  return true
+end
+local mouse=CreateFrame("Frame")
+pcall(mouse.RegisterEvent,mouse,"GLOBAL_MOUSE_DOWN")
+mouse:SetScript("OnEvent",function() if CP.db and CP.frame and CP.frame:IsShown() or CP.costWindow and CP.costWindow:IsShown() then CP:LeaveField() end end)
+
 function CP:Render()
+  if self.holdRender then self.renderHeld=true;return end
+  self.renderHeld=nil
   if self.redrawing then return self:Redraw() end
   local box=type(GetCurrentKeyBoardFocus)=="function" and GetCurrentKeyBoardFocus() or nil
-  local text,cursor
+  local text,cursor,recipe
   if box then
+    recipe=rawget(box,"recipeID")
     local ok,value=pcall(box.GetText,box);text=ok and value or nil
     ok,value=pcall(box.GetCursorPosition,box);cursor=ok and value or nil
   end
   self.redrawing=true
   local ok,problem=pcall(self.Redraw,self)
   self.redrawing=nil
-  if box and text and type(box.IsVisible)=="function" and box:IsVisible() and not box:HasFocus() then
+  -- the same field, but for another recipe by now: what was typed does not belong there
+  if box and text and recipe==rawget(box,"recipeID") and type(box.IsVisible)=="function" and box:IsVisible() and not box:HasFocus() then
     if box:GetText()~=text then box:SetText(text) end
     box:SetFocus()
     if cursor then pcall(box.SetCursorPosition,box,cursor) end

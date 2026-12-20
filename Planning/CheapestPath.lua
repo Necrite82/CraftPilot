@@ -77,6 +77,22 @@ local function unitPrice(self,memo,item,depth)
       end
     end
   end
+  -- Nobody sells it and nobody of yours can make it yet, but you can learn to (bolts of cloth, bars).
+  if not price and depth<2 and memo.key then
+    for _,entry in ipairs(self:BuildOutputIndex()[item] or {}) do
+      local native=(self.db.recipes[entry.key] or {})[entry.id]
+      if entry.key==memo.key and not (native and native.learned) and not self:LongCooldown(entry.recipe) and self:CatalogSource(entry.key,entry.id,memo.target) then
+        local sum,known=0,true
+        for mat,n in pairs(entry.recipe.mats or {}) do
+          local p=type(n)=="number" and unitPrice(self,memo,mat,depth+1)
+          if not p then known=false;break end
+          sum=sum+p*n
+        end
+        local made=sum/math.max(1,entry.recipe.count or entry.recipe.yield or 1)
+        if known and sum>0 and (not price or made<price) then price=made;memo.learn[item]=entry end
+      end
+    end
+  end
   memo.visiting[item]=nil
   cache[item]=price or false
   if depth==0 then memo[item]=price or false end
@@ -125,6 +141,11 @@ local function materials(self,key,id,recipe)
   return out
 end
 
+function CP:AnyLearned(key)
+  for _,r in pairs(self.db.recipes[key] or {}) do if r.learned then return true end end
+  return false
+end
+
 -- How the recipe is obtained: learned already, or a trainer/vendor with fee and the skill to learn it at.
 local function acquisition(self,key,id,recipe,target)
   local native=(self.db.recipes[key] or {})[id]
@@ -136,6 +157,10 @@ local function acquisition(self,key,id,recipe,target)
   if recipe.item and (recipe.charLevel or recipe.reqLevel or 0)<=(type(UnitLevel)=="function" and UnitLevel("player") or 60)
     and ((self:ItemAvailability(recipe.item)) or 0)>0 then
     return {learned=false,fee=0,at=recipe.learn or 1,source="book",item=recipe.item}
+  end
+  -- Known from the start. Only asked for while the profession window has never been read; afterwards the list says it.
+  for _,source in ipairs(not self:AnyLearned(key) and recipe.get or {}) do
+    if source.kind=="start" then return {learned=false,fee=0,at=recipe.learn or 1,source="start"} end
   end
   local fee,_,eligible,at=self:TrainerRecipeFee(key,id,target)
   if eligible then
@@ -169,7 +194,8 @@ function CP:CheapestPath(key,from,to)
   local token=table.concat({key,skill,target,tostring(self.SkillPolicyToken and self:SkillPolicyToken()),tostring(ui.knownRecipesOnly),
     tostring(ui.preferReliableSkill),tostring(ui.countSales),tostring(ui.economyCut),tostring(ui.includeAlts),
     tostring(self.pathModeOverride or ""),tostring(ui.fewestTrips),
-    tostring(ui.fastestSkill),tostring(ui.favorRate),tostring(self.db.mode),tostring(self.stockStamp or 0)},":")
+    tostring(ui.fastestSkill),tostring(ui.favorRate),tostring(ui.planAhead),tostring(self.db.mode),tostring(self.stockStamp or 0),
+    tostring(self.db.includeBank),self.pathStockBusy and "plain" or tostring(self:ReservedByOthers(key))},":")
   self.pathCaches=self.pathCaches or {}
   local cache=self.pathCaches[token]
   if self.pathCache==nil then self.pathCaches={} ;cache=nil end
@@ -189,7 +215,7 @@ function CP:CheapestPath(key,from,to)
     if not recipes[id] and native.learned and ranges[id] then recipes[id]={colors=ranges[id],name=native.name} end
   end
 
-  local memo,candidates,unpriced={items={},notes={}},{},0
+  local memo,candidates,unpriced={items={},notes={},learn={},key=not ui.knownRecipesOnly and key or nil,target=target},{},0
   -- Own stock of an item for this path. Projects ask for paths while the reservations are being added up; then the
   -- plain stock has to do.
   local stock,useStock={},self.db.mode~="value"
@@ -305,27 +331,45 @@ function CP:CheapestPath(key,from,to)
         if next(perPoint) then
           local fromStock=false
           for item in pairs(mats) do if inStock(item) then fromStock=true;break end end
-          candidates[#candidates+1]={id=id,name=self:RecipeName(key,id,recipe.name),cost=net,sale=sale,mats=mats,unit=unit,fromStock=fromStock,perPoint=perPoint,chances=chances,rank=rank,
+          candidates[#candidates+1]={id=id,name=self:RecipeName(key,id,recipe.name),cost=net,sale=sale,mats=mats,unit=unit,fromStock=fromStock,
+            makes=type(recipe.makes)=="number" and recipe.makes or nil,units=math.max(1,recipe.count or recipe.yield or 1),perPoint=perPoint,chances=chances,rank=rank,
             learned=how.learned,fee=how.fee or 0,feeUnknown=how.feeUnknown,source=how.source,vendor=how.vendor,item=how.item,at=how.at}
         end
       end
     end
   end
 
+  local outputs={}
+  for _,c in ipairs(candidates) do if c.makes then outputs[c.makes]=true end end
+  for _,c in ipairs(candidates) do for item in pairs(c.mats) do if outputs[item] then c.fromStock=true end end end
+
   -- Best recipe per point among an allowed set, stock used up on the way; ties go to the higher chance (fewer crafts).
   local ranks,spends={},{}
-  local function solve(allowed)
+  -- later: item -> {[skill]=amount the steps from there on still need}; what a point makes for them is worth its price.
+  local function solve(allowed,later)
     local pick,total,taken={},0,{}
+    local given={}
     ranks,spends={},{}
     for k=skill,target-1 do
       local best,bestCost,bestSpent,bestUsed
       for _,c in ipairs(allowed) do
         local v,spent,used=point(c,k,taken)
+        local demand=v and later and c.makes and later[c.makes]
+        if demand then
+          local wanted=math.max(0,(demand[k+1] or 0)-(given[c.makes] or 0))
+          local worth=math.min(wanted,c.units/c.chances[k])*(unitPrice(self,memo,c.makes,0) or 0)
+          if worth>0 then v=math.max(1/c.chances[k]*.01,v-worth*c.rank[k]/c.perPoint[k]) end
+        end
         if v and (not bestCost or v<bestCost*0.995 or (v<=bestCost*1.005 and c.chances[k]>best.chances[k])) then best,bestCost,bestSpent,bestUsed=c,v,spent,used end
       end
       if not best then return pick,total,k end
       pick[k]=best;ranks[k]=bestCost;spends[k]=bestSpent;total=total+bestSpent
       for item,n in pairs(bestUsed) do taken[item]=n end
+      -- what this point makes is there for the next ones
+      if best.makes then
+        taken[best.makes]=(taken[best.makes] or 0)-best.units/best.chances[k]
+        given[best.makes]=(given[best.makes] or 0)+best.units/best.chances[k]
+      end
     end
     return pick,total,target
   end
@@ -348,7 +392,8 @@ function CP:CheapestPath(key,from,to)
   local fees=0
   -- First get as far as possible: where no known recipe goes on, learn the one that is cheapest per point it opens up,
   -- its fee included. Then learn what pays for its own fee.
-  for _=1,60 do
+  local rejected={}
+  for _=1,90 do
     local bestScore,bestIndex,extends
     for i,c in ipairs(pending) do
       local solo=alone(c)
@@ -377,10 +422,17 @@ function CP:CheapestPath(key,from,to)
       local after=c.fee
       for k=skill,reached-1 do after=after+(ranks[k] or 0) end
       if reached<was or after>=beforeTotal then
-        allowed[#allowed]=nil
+        allowed[#allowed]=nil;rejected[#rejected+1]=c
         pick,reached,ranks,spends=before,was,beforeRanks,beforeSpends
         total=0;for k=skill,reached-1 do total=total+(spends[k] or 0) end
+      elseif #rejected>0 then
+        -- the way looks different now: what did not pay off before may do so next to this one
+        for _,r in ipairs(rejected) do pending[#pending+1]=r end
+        rejected={}
       end
+    elseif #rejected>0 then
+      for _,r in ipairs(rejected) do pending[#pending+1]=r end
+      rejected={}
     end
   end
   -- The way on may have been cut off at a point nothing reaches; what pays for itself before that still counts.
@@ -395,6 +447,43 @@ function CP:CheapestPath(key,from,to)
       if not bestIndex then break end
       allowed[#allowed+1]=table.remove(pending,bestIndex)
       pick,total,reached=solve(allowed)
+    end
+  end
+
+  -- Looking ahead: a step whose product later steps need is worth more than its point. Tried on the finished way, also
+  -- with recipes that did not pay off by themselves, and only kept when the whole way gets cheaper.
+  if self.db.ui.planAhead~=false and not fastest and not fewTrips then
+    local function whole(way,sum)
+      local seen={}
+      for k=skill,reached-1 do local c=way[k];if not c.learned and not seen[c.id] then seen[c.id]=true;sum=sum+c.fee end end
+      return sum
+    end
+    local function demands()
+      local out={}
+      for k=reached-1,skill,-1 do
+        for item,q in pairs(pick[k].mats) do
+          if outputs[item] then out[item]=out[item] or {};out[item].at=out[item].at or {};out[item].at[k]=(out[item].at[k] or 0)+q/pick[k].chances[k] end
+        end
+      end
+      for _,d in pairs(out) do local sum=0;for k=reached-1,skill,-1 do sum=sum+(d.at[k] or 0);d[k]=sum end end
+      return out
+    end
+    for _=1,2 do
+      local later=demands()
+      if not next(later) then break end
+      local extra={}
+      for _,list in ipairs({pending,rejected}) do for _,c in ipairs(list) do if c.makes and later[c.makes] then extra[#extra+1]=c end end end
+      table.sort(extra,function(a,b) if a.fee~=b.fee then return a.fee<b.fee end return a.id<b.id end)
+      local best,better=whole(pick,total),false
+      for i=0,math.min(6,#extra) do
+        if i>0 then allowed[#allowed+1]=extra[i] end
+        local keepRanks,keepSpends=ranks,spends
+        local way,sum,far=solve(allowed,later)
+        local cost=far==reached and whole(way,sum)
+        if cost and cost<best*.995-1e-9 then pick,total,best,better=way,sum,cost,true
+        else ranks,spends=keepRanks,keepSpends;if i>0 then allowed[#allowed]=nil end end
+      end
+      if not better then break end
     end
   end
 
@@ -416,6 +505,44 @@ function CP:CheapestPath(key,from,to)
   for _,s in ipairs(segments) do
     s.crafts=math.max(1,math.ceil(s.expected-1e-9))
     if not s.learned and not charged[s.id] then charged[s.id]=true;fees=fees+(s.fee or 0) end
+  end
+  -- What the way really takes, step after step: products of earlier steps first, then your own things (also as raw
+  -- material), the rest bought. Projects reserve and buy exactly this.
+  local needs={}
+  do
+    local use,made,buy={},{},{}
+    local function left(item) return math.max(0,owned(item)+(made[item] or 0)-(use[item] or 0)) end
+    local function draw(item,n)
+      local have=math.min(n,left(item))
+      use[item]=(use[item] or 0)+have;n=n-have
+      for _,maker in ipairs(n>1e-9 and makers(item) or {}) do
+        local yield=math.max(1,maker.recipe.count or maker.recipe.yield or 1)
+        local runs=n/yield
+        for mat,q in pairs(maker.recipe.mats or {}) do runs=type(q)=="number" and q>0 and math.min(runs,left(mat)/q) or 0 end
+        if runs>1e-9 then
+          for mat,q in pairs(maker.recipe.mats) do use[mat]=(use[mat] or 0)+q*runs end
+          n=n-runs*yield
+        end
+        if n<=1e-9 then break end
+      end
+      if n>1e-9 then buy[item]=(buy[item] or 0)+n end
+    end
+    for k=skill,reached-1 do
+      local c=pick[k]
+      local crafts=1/c.chances[k]
+      for item,q in pairs(c.mats) do draw(item,q*crafts) end
+      local recipe=recipes[c.id]
+      if type(recipe.makes)=="number" then made[recipe.makes]=(made[recipe.makes] or 0)+crafts*math.max(1,recipe.count or recipe.yield or 1) end
+    end
+    for item,n in pairs(use) do local own=n-(made[item] or 0);if own>1e-9 then needs[item]=own end end
+    for item,n in pairs(buy) do
+      needs[item]=(needs[item] or 0)+n
+      local entry=memo.learn[item]
+      if entry and not charged[entry.id] then
+        charged[entry.id]=true
+        fees=fees+((self:TrainerRecipeFee(entry.key,entry.id,target)) or 0)
+      end
+    end
   end
   local perPointNow,optionsNow={},{}
   for _,c in ipairs(candidates) do
@@ -481,10 +608,11 @@ function CP:CheapestPath(key,from,to)
     end
   end
   local path={key=key,from=skill,target=target,reached=reached,segments=segments,total=total+fees,fees=fees,
-    unpriced=unpriced,perPointNow=perPointNow,optionsNow=optionsNow,priceItems=priceItems,altCrafts=altCrafts,priceLimits=priceLimits,quantities=quantities,maybeAlts=memo.maybe}
+    unpriced=unpriced,perPointNow=perPointNow,optionsNow=optionsNow,priceItems=priceItems,altCrafts=altCrafts,priceLimits=priceLimits,quantities=quantities,needs=needs,maybeAlts=memo.maybe}
   self.pathCache=true
+  for old,entry in pairs(self.pathCaches) do if now()-entry.at>=CACHE_SECONDS then self.pathCaches[old]=nil end end
   self.pathCaches[token]={at=now(),path=path}
-  self.lastPathByKey=self.lastPathByKey or {};self.lastPathByKey[key]=path
+  if not self.pathStockBusy then self.lastPathByKey=self.lastPathByKey or {};self.lastPathByKey[key]=path end
   return path
 end
 
@@ -516,7 +644,7 @@ end
 
 -- The path as a readable tooltip: one row per stretch (skill range and recipe left, cost right), learning
 -- on its own indented row, the total, then notes. Rows: {left, right, color} or {left, color, wrap=true}.
-local SOURCE_TEXT={book=L("liegt bereit: Rezept lernen"),trainer=L("beim Lehrer lernen"),vendor=L("beim Händler kaufen"),ah=L("im AH kaufen")}
+local SOURCE_TEXT={start=L("Mit dem Beruf erlernt"),book=L("liegt bereit: Rezept lernen"),trainer=L("beim Lehrer lernen"),vendor=L("beim Händler kaufen"),ah=L("im AH kaufen")}
 function CP:PathTooltip(path)
   local rows={}
   local white,grey,gold,learn={1,1,1},{.65,.68,.72},{1,.82,.30},{.55,.80,1}

@@ -21,9 +21,12 @@ local function planCrafts(self,key)
     for _,s in ipairs(route.steps or {}) do
       out[#out+1]={id=s.id,name=s.name,first=s.first,crafts=s.crafts,output=s.output,yield=s.yield or 1,mats=s.mats or {}}
     end
-    for _,s in ipairs(route.intermediates or {}) do
-      out[#out+1]={id=s.id,name=s.name,first=s.skill or 0,crafts=s.count,output=s.output,yield=s.yield or 1,mats=s.mats or {},intermediate=true}
-    end
+    -- that list counts every craft of the route, the steps themselves as well
+    local steps={}
+    for _,s in ipairs(route.steps or {}) do steps[s.id]=(steps[s.id] or 0)+(s.crafts or 0) end
+    for _,s in ipairs(route.intermediates or {}) do if (s.count or 0)-(steps[s.id] or 0)>0 then
+      out[#out+1]={id=s.id,name=s.name,first=s.skill or 0,crafts=s.count-(steps[s.id] or 0),output=s.output,yield=s.yield or 1,mats=s.mats or {},intermediate=true}
+    end end
   else
     local path=self.CheapestPath and self:CheapestPath(key)
     local catalog=self:RecipeVendorCatalog(key)
@@ -73,7 +76,11 @@ function CP:KeepList(key)
         end
         entry.made=entry.made+made
         entry.need=math.max(entry.need,need)
-        for _,u in ipairs(uses) do entry.uses[#entry.uses+1]=u end
+        for _,u in ipairs(uses) do
+          local there=false
+          for _,old in ipairs(entry.uses) do if old.id==u.id and old.at==u.at then there=true end end
+          if not there then entry.uses[#entry.uses+1]=u end
+        end
       end
     end
   end
@@ -406,12 +413,13 @@ function CP:MerchantOffers()
 end
 
 -- Buy exactly the missing amount of one offer: presold stacks one purchase each, the rest in max-stack chunks.
-function CP:BuyMerchantOffer(o)
+-- spent: what the same click has bought already, the purse is only told later.
+function CP:BuyMerchantOffer(o,spent)
   if type(BuyMerchantItem)~="function" then return false end
-  local money=safe(GetMoney) or math.huge
+  local money=(safe(GetMoney) or math.huge)-(spent or 0)
   if o.cost>money then self:Say(L("Nicht genug Gold."));return false end
   if o.stack>1 then
-    for _=1,o.purchases do safe(BuyMerchantItem,o.index,1) end
+    for _=1,o.purchases do safe(BuyMerchantItem,o.index) end -- one bundle each
   else
     local left=o.count
     local max=math.max(1,tonumber(safe(GetMerchantItemMaxStack,o.index)) or 20)
@@ -458,7 +466,8 @@ function CP:ShowMerchantHelper()
   f.all:ClearAllPoints();f.all:SetPoint("TOPLEFT",f,"TOPLEFT",10,-(y+4))
   f.all:SetText(L("Alles kaufen: ")..self:FormatCostMoney(total))
   f.all:SetScript("OnClick",function()
-    for _,o in ipairs(CP:MerchantOffers()) do CP:BuyMerchantOffer(o) end
+    local spent=0
+    for _,o in ipairs(CP:MerchantOffers()) do if CP:BuyMerchantOffer(o,spent) then spent=spent+o.cost end end
     if C_Timer and C_Timer.After then C_Timer.After(.5,function() CP:ShowMerchantHelper() end) end
   end)
   f.all:SetShown(#offers>1)

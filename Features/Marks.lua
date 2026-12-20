@@ -165,10 +165,23 @@ function CP:UpdateItemMarks(force)
   end
 end
 
+-- Finished goods a goal asks for: the raid stock and projects reserve only what is already there, so their need shrinks
+-- with every piece that leaves. The goal itself does not.
+function CP:FinishedGoal(item)
+  local n=0
+  local raid=self.RaidStock and self:RaidStock()[item]
+  if type(raid)=="table" then n=tonumber(raid.count) or 0 end
+  for _,project in ipairs(type(self.db.projects)=="table" and self.db.projects or {}) do
+    for _,step in ipairs(project.steps or {}) do if step.type=="item" and step.item==item then n=n+(tonumber(step.count) or 0) end end
+  end
+  return n
+end
 -- A plan only misses an item when less than it needs stays behind (bags and bank).
 function CP:ReservedShort(item,leaving)
   local r=self:ReservedItems()[item]
-  return r~=nil and self:RawItemCount(item,true)-(leaving or 0)<(r.need or 1)
+  local goal=self:FinishedGoal(item)
+  if not r and goal==0 then return false end
+  return self:RawItemCount(item,true)-(leaving or 0)<math.max(r and r.need or 0,goal,1)
 end
 
 -- Rescue: reserved items sold at a vendor are offered for buyback right away. Bags also get emptier by crafting,
@@ -188,13 +201,15 @@ end
 local function bagCounts(self)
   local counts={}
   for id in pairs(self:ReservedItems()) do counts[id]=self:RawItemCount(id,false) end
+  for id in pairs(self.merchantCounts or {}) do counts[id]=counts[id] or self:RawItemCount(id,false) end -- the last one sold
   return counts
 end
 
 function CP:CheckSoldReserved()
   local before=self.merchantCounts
   if not before or not self.db then return end
-  local reserved=self:ReservedItems()
+  local reserved=self.merchantReserved or {}
+  for id,r in pairs(self:ReservedItems()) do reserved[id]=r end
   local now,back=bagCounts(self),buybackCounts()
   local backBefore=self.merchantBuyback or {}
   local sold={}
@@ -300,13 +315,15 @@ frame:SetScript("OnEvent",function(_,event,a,b)
     end
     if C_Timer and type(C_Timer.NewTicker)=="function" then C_Timer.NewTicker(1.5,function() CP:UpdateItemMarks(false) end) end
   elseif event=="MERCHANT_SHOW" then
-    CP.merchantCounts,CP.merchantBuyback=bagCounts(CP),buybackCounts()
+    CP.merchantCounts=nil
+    CP.merchantCounts,CP.merchantBuyback,CP.merchantReserved=bagCounts(CP),buybackCounts(),{}
+    for id,r in pairs(CP:ReservedItems()) do CP.merchantReserved[id]=r end
   elseif event=="MERCHANT_UPDATE" then
     checkSales()
   elseif event=="MERCHANT_CLOSED" then
-    CP.merchantCounts,CP.merchantBuyback=nil,nil
+    CP.merchantCounts,CP.merchantBuyback,CP.merchantReserved=nil,nil,nil
   elseif event=="BAG_UPDATE_DELAYED" then
-    CP.reservedCache=nil;CP.tooltipCache=nil;CP.availabilityCache=nil
+    CP:InvalidateReservations()
     checkSales()
     soon(false)
   elseif event=="ITEM_LOCK_CHANGED" then

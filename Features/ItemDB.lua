@@ -420,13 +420,16 @@ function CP:HookItemDB()
     end)
   end
   -- Shift-click while the search field has focus puts the item's name there.
-  if type(hooksecurefunc)=="function" and type(_G.ChatEdit_InsertLink)=="function" then
-    hooksecurefunc("ChatEdit_InsertLink",function(link)
+  local util=_G.ChatFrameUtil
+  local modern=type(util)=="table" and type(util.InsertLink)=="function" -- the old global is only an alias here
+  if type(hooksecurefunc)=="function" and (modern or type(_G.ChatEdit_InsertLink)=="function") then
+    local function insert(link)
       local box=CP.itemSearchBox
       if box and type(box.HasFocus)=="function" and box:HasFocus() and type(link)=="string" then
         local id=tonumber(link:match("item:(%d+)"))
         if id then box:SetText(CP:ItemName(id));CP.db.ui.itemQuery=CP:ItemName(id);CP.db.ui.itemSelected=id;CP:Render() end
       end
-    end)
+    end
+    if modern then hooksecurefunc(util,"InsertLink",insert) else hooksecurefunc("ChatEdit_InsertLink",insert) end
   end
 end

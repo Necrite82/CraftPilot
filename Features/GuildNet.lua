@@ -566,7 +566,11 @@ function CP:MarkRenderStale()
   if self.renderTimer then return end
   if C_Timer then
     self.renderTimer=true
-    C_Timer.After(1,function() CP.renderTimer=nil;if CP.Render then CP:Render() end end)
+    C_Timer.After(1,function()
+      CP.renderTimer=nil
+      -- closed: drawn when it opens
+      if CP.frame and not CP.frame:IsShown() then CP.renderStale=true elseif CP.Render then CP:Render() end
+    end)
   end
 end
 

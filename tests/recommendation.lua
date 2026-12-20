@@ -24,7 +24,7 @@ CP.db.recipes.engineering={
   [95001]={name="Cheap step",learned=true,snapshotSkill=10,difficulty=0,mats={{50001,2}}},
   [95002]={name="Dear step",learned=true,snapshotSkill=10,difficulty=0,mats={{50002,50}}},
 }
-CP.db.lastCapture={key="engineering",skill=10}
+CP.db.lastCapture={key="engineering",skill=10};CP.pathCache=nil
 CP.CostCalculation=function(_,kind,key,id,count)
   return {materials={{id=60001,quantity=3,bag=0,bank=0,bankKnown=true,missing=3,used=0},
     {id=60002,quantity=4,bag=2,bank=1,bankKnown=true,missing=0,used=4,fromBags=2,fromBank=1,alts=1,bankLive=false}},
@@ -35,7 +35,7 @@ assert(rec and rec.key=="engineering" and rec.missing==1 and rec.materials[1].id
 assert(rec.title:find("Empfehlung",1,true) and rec.detail:find("Fehlt",1,true))
 CP.db.lastCapture={key="engineering",skill=9}
 assert(CP:Recommendation("engineering")==nil,"No advice from outdated skill colors")
-CP.db.lastCapture={key="engineering",skill=10}
+CP.db.lastCapture={key="engineering",skill=10};CP.pathCache=nil
 
 -- Search: without Auctionator, at an open auction house, and as a shopping list elsewhere.
 CP.ItemName=function(_,id) return "Fixture "..id end

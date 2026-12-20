@@ -990,6 +990,10 @@ events:SetScript("OnEvent",function(_,event,...)
   elseif event=="PLAYERBANKSLOTS_CHANGED" then
     if CP.bankIsOpen then CP:SnapshotBankMaterials() end
     if CP.db then CP:Refresh(false) end
+  elseif CP.db and event=="BAG_UPDATE_DELAYED" and not (CP.frame and CP.frame:IsShown()) then
+    -- nothing to redraw, but the helpers at the merchant and the bank ask for fresh numbers
+    CP:InvalidateReservations()
+    if (CP.personalShoppingWindow and CP.personalShoppingWindow:IsShown()) or (CP.costWindow and CP.costWindow:IsShown()) then schedule(false) end
   elseif CP.db and (event~="BAG_UPDATE_DELAYED" or (CP.frame and CP.frame:IsShown()) or (CP.personalShoppingWindow and CP.personalShoppingWindow:IsShown()) or (CP.costWindow and CP.costWindow:IsShown())) then
     schedule(event=="TRADE_SKILL_SHOW" or event=="TRADE_SKILL_LIST_UPDATE"
       or event=="TRADE_SKILL_DATA_SOURCE_CHANGED" or event=="NEW_RECIPE_LEARNED")

@@ -100,7 +100,8 @@ function CP:Basket(all)
     for id,n in pairs(self:PlanShortfall(owner)) do add(id,n,owner) end
   end
   for id,n in pairs(self:PersonalShopping()) do add(id,tonumber(n),"manual") end
-  for id in pairs(hidden) do if not wanted[id] then hidden[id]=nil end end
+  -- Forget what nobody needs any more, but not while a plan is being calculated and needs nothing for a moment.
+  if not self.routeBuildJob then for id in pairs(hidden) do if not wanted[id] then hidden[id]=nil end end end
   for _,row in ipairs(rows) do
     local _,bag,bank,_,_,alts,mail=self:ItemAvailability(row.id)
     row.bag,row.bank,row.alts,row.mail=bag or 0,bank or 0,alts or 0,mail or 0

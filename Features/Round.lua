@@ -24,7 +24,7 @@ function CP:StartShoppingRound()
   local items=self:ShoppingRoundItems()
   if #items==0 then self:Say(L("Der Korb ist leer"));return false end
   for _,e in ipairs(items) do e.start=self:OwnStock(e.id) end
-  self.shopRound={items=items,index=1}
+  self.shopRound,self.roundHidden={items=items,index=1},nil
   self:SearchRoundItem()
   self:ShowRoundPanel()
   return true
@@ -61,7 +61,7 @@ end
 
 -- After a purchase: a finished item moves the round on by itself.
 function CP:CheckRound()
-  local round=self.shopRound;if not round then return end
+  local round=self.shopRound;if not round or self.roundHidden then return end
   local e=round.items[round.index]
   if e and self:RoundRemaining(e)==0 then
     self:Say(string.format(L("%s erledigt."),e.name))
@@ -88,6 +88,8 @@ function CP:ShowRoundPanel()
     f.item=f:CreateFontString(nil,"OVERLAY","GameFontHighlight");f.item:SetPoint("TOPLEFT",f,"TOPLEFT",10,-30);f.item:SetWidth(270);f.item:SetJustifyH("LEFT")
     f.info=f:CreateFontString(nil,"OVERLAY","GameFontHighlightSmall");f.info:SetPoint("TOPLEFT",f,"TOPLEFT",10,-50);f.info:SetWidth(270);f.info:SetJustifyH("LEFT")
     f.close=CreateFrame("Button",nil,f,"UIPanelCloseButton");f.close:SetPoint("TOPRIGHT",f,"TOPRIGHT",2,2)
+    -- stays away until the auction house is opened again or a new round starts
+    f.close:SetScript("OnClick",function() CP.roundHidden=true;f:Hide() end)
     f.start=button(f,270,L("Einkaufsrunde starten"),function() CP:StartShoppingRound() end)
     f.search=button(f,86,L("Suchen"),function() CP:SearchRoundItem() end)
     f.back=button(f,86,L("Zurück"),function() CP:AdvanceRound(-1) end)
@@ -141,6 +143,7 @@ frame:SetScript("OnEvent",function(_,event)
       CP:RoundPurchase(order.item,order.quantity,me~=nil)
     end
   elseif event=="AUCTION_HOUSE_SHOW" then
+    CP.roundHidden=nil
     if not CP.commodityHooked and type(hooksecurefunc)=="function" and C_AuctionHouse and C_AuctionHouse.ConfirmCommoditiesPurchase then
       CP.commodityHooked=true
       hooksecurefunc(C_AuctionHouse,"ConfirmCommoditiesPurchase",function(item,quantity) CP.commodityOrder={item=item,quantity=quantity} end)

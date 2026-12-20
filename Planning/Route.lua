@@ -22,7 +22,7 @@ end
 local function chargeLearning(st,key,id,skill)
   local marker=key..":"..id
   if st.feesCharged[marker] then return end
-  local fee,unknown=CP:RecipeAcquisitionCost(key,id,key,skill)
+  local fee,unknown=CP:PlanLearningCost(key,id,key,skill)
   st.training=st.training+fee;st.feesCharged[marker]=true
   if unknown then st.learningUnknown[marker]=true end
 end

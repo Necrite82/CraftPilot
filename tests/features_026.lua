@@ -107,7 +107,7 @@ GetMerchantItemInfo=function(i) return "Coarse Thread",nil,50,5,-1 end
 bought={}
 offers=CP:MerchantOffers()
 assert(offers[1].purchases==2 and offers[1].count==10 and offers[1].cost==100)
-CP:BuyMerchantOffer(offers[1]);assert(#bought==2 and bought[1][2]==1)
+CP:BuyMerchantOffer(offers[1]);assert(#bought==2 and bought[1][1]==1 and bought[1][2]==nil,"One bundle per call")
 GetMoney=function() return 50 end
 CP.Say=function() end
 assert(not CP:BuyMerchantOffer(offers[1]),"Not enough gold")

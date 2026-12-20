@@ -89,10 +89,33 @@ function CP:ReservationLedger()
   self.reservationCache=result
   return result
 end
+-- What a skill goal of a project holds for a profession belongs to that profession: without its own plan it would
+-- otherwise find its own material taken.
+local function goalShare(self,ledger,owner,id)
+  local share=self.projectSkillNeeds and self.projectSkillNeeds[owner]
+  return share and math.min((ledger.allocated.project or {})[id] or 0,share[id] or 0) or 0
+end
+-- A short mark of everything other plans hold back, so a calculated path is not used after that has changed.
+function CP:ReservedByOthers(key)
+  local ledger=self:ReservationLedger()
+  ledger.marks=ledger.marks or {}
+  if ledger.marks[key] then return ledger.marks[key] end
+  local mark=0
+  for owner,items in pairs(ledger.allocated) do
+    if owner~=key then
+      for id,n in pairs(items) do
+        if owner=="project" then n=n-goalShare(self,ledger,key,id) end
+        if n>0 then mark=(mark+(id%65521)*n+(id*id)%65521*(n%251+1))%1099511627776 end
+      end
+    end
+  end
+  ledger.marks[key]=mark
+  return mark
+end
 function CP:AvailableForPlan(id,owner)
   local total,bag,bank,live,known,alts,mail=self:ItemAvailability(id)
   local ledger=self:ReservationLedger()
-  local own=(ledger.allocated[owner] or {})[id] or 0
+  local own=((ledger.allocated[owner] or {})[id] or 0)+goalShare(self,ledger,owner,id)
   local other=math.min(total,math.max(0,(ledger.total[id] or 0)-own))
   return math.max(0,total-other),bag,bank,live,known,other,mail,alts
 end

@@ -113,3 +113,57 @@ CP.ItemAvailability,CP.AvailableForPlan,CP.PriceDetails,db.professions,db.recipe
   saved.list,saved.since,saved.hidden,saved.render,saved.knownOnly,saved.alts,saved.projects,saved.raid
 db.lastCapture=saved.capture;db.ui.preferReliableSkill=saved.reliable;CP.pathCache=nil;CP.basketUndo=nil;CP:InvalidateReservations()
 print("PASS: 2.1.5 own stock first, whole skill paths, shopping round with letters")
+
+-- Second review: a project goal does not take the material away from its own profession, plans are told apart by
+-- what others hold back, the logout counts with the last bags, the raid only with what earlier plans leave.
+do
+  local keep={avail=CP.ItemAvailability,price=CP.PriceDetails,raw=CP.RawItemCount,bank=CP.BankCount,mail=CP.OwnMail,me=CP.CurrentCharacter,
+    req=CP.PlanRequirements,raidneed=CP.RaidStockRequirements,cache=CP.pathCache,level=UnitLevel,owns=CP.OwnsProfession,order=db.reservationOrder,
+    capture=db.lastCapture,render=CP.Render}
+  local world={db.professions,db.recipes,db.plans,db.projects,db.raidStock}
+  UnitLevel=function() return 60 end
+  CP.OwnsProfession=function() return true end
+  CP.Render=function() end
+  local there={[2589]=90}
+  CP.ItemAvailability=function(_,id) local n=there[id] or 0;return n,n,0,true,true,0,0 end
+  CP.PriceDetails=function() return {price=80,auction=80,ageDays=0,freshness="fresh"} end
+  db.professions={firstaid={skill=1,cap=75}}
+  db.recipes={firstaid={[3275]={learned=true,name="Leinenverband",difficulty=0,mats={{2589,1}}}}}
+  db.plans,db.raidStock,db.reservationOrder={},nil,nil
+  db.projects={}
+  local function way() CP.pathCache=nil;CP:InvalidateReservations();return CP:CheapestPath("firstaid") end
+  local alone=way()
+  db.projects={{id=1,name="x",steps={{type="skill",key="firstaid",target=75}}}}
+  local goal=way()
+  assert(goal.total==alone.total and goal.segments[1].id==alone.segments[1].id and goal.segments[1].id==3275,"The goal does not work against itself")
+  assert(CP:AvailableForPlan(2589,"firstaid")==90 and CP:AvailableForPlan(2589,"tailoring")<90,"Others find it taken")
+
+  -- the same question gets a new answer once another plan lets go
+  db.projects={}
+  local held=true
+  CP.PlanRequirements=function(_,owner) return owner=="tailoring" and held and {[2589]=90} or {},0,{} end
+  CP.pathCache=nil;CP:InvalidateReservations()
+  local poor=CP:CheapestPath("firstaid")
+  held=false;CP:InvalidateReservations()
+  local rich=CP:CheapestPath("firstaid")
+  assert(rich.total<poor.total,"The path notices that the linen is free again")
+
+  -- raid stock after the plans before it
+  db.raidStock={[118]={count=10}};there[118]=10
+  CP.PlanRequirements=function(_,owner) return owner=="tailoring" and {[118]=8} or {},0,{} end
+  assert(CP:RaidStockRows()[1].have==2 and CP:RaidStockRows()[1].missing==8)
+
+  -- logging out with everything in the bags
+  CP.PlanRequirements=function(self,owner) local n=self:RawItemCount(118,false);return owner=="raid" and (n>=10 and {[118]=10} or {[2447]=20}) or {},0,{} end
+  CP.BankCount=function() return 0,false,true end;CP.OwnMail=function() return 0,true end
+  CP.RawItemCount=function() return 0 end
+  local me={bags={[118]=10}};CP.CurrentCharacter=function() return me end
+  CP:SnapshotNeeds(true);assert(next(me.needs)==nil,"Nothing is missing after a logout")
+  assert(CP:RawItemCount(118)==0)
+
+  CP.ItemAvailability,CP.PriceDetails,CP.RawItemCount,CP.BankCount,CP.OwnMail,CP.CurrentCharacter,CP.PlanRequirements,UnitLevel,CP.OwnsProfession,db.reservationOrder,CP.Render=
+    keep.avail,keep.price,keep.raw,keep.bank,keep.mail,keep.me,keep.req,keep.level,keep.owns,keep.order,keep.render
+  db.professions,db.recipes,db.plans,db.projects,db.raidStock=(unpack or table.unpack)(world,1,5)
+  CP.projectSkillNeeds=nil;CP.pathCache=nil;CP:InvalidateReservations()
+end
+print("PASS: 2.1.5 reservations of goals, plans, raid stock and the logout")

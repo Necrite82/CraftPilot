@@ -89,6 +89,16 @@ function CP:RecipeAcquisitionCost(key,id,owner,atSkill)
   end
   return cheapest or 0,cheapest==nil,nil,false,nil,source,seller
 end
+-- The same for a whole plan: an estimated trainer fee counts there, as in the cheapest path. Single offers stay strict
+-- and promise no saving on a guess.
+function CP:PlanLearningCost(key,id,owner,atSkill)
+  local fee,unknown,age,market,item,source,seller=self:RecipeAcquisitionCost(key,id,owner,atSkill)
+  if unknown and source=="trainer" then
+    local guess=self:TrainerRecipeFee(key,id,atSkill)
+    if guess then return guess,false,age,market,item,source,seller end
+  end
+  return fee,unknown,age,market,item,source,seller
+end
 function CP:CostCalculation(kind,key,id,quantity,routeOverride)
   local owner=kind=="camping" and "camping" or key
   local required,unknown={},0
@@ -101,7 +111,7 @@ function CP:CostCalculation(kind,key,id,quantity,routeOverride)
     local marker=profession..":"..recipeID
     if fees[marker] then return end
     fees[marker]=true
-    local amount,missing,age,auction,book=self:RecipeAcquisitionCost(profession,recipeID,owner,atSkill)
+    local amount,missing,age,auction,book=(kind=="plan" and self.PlanLearningCost or self.RecipeAcquisitionCost)(self,profession,recipeID,owner,atSkill)
     fee=fee+amount;feeUnknown=feeUnknown or missing
     if book then add(required,book,1) end
     if auction then
