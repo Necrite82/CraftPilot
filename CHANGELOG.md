@@ -2,7 +2,7 @@
 
 ## 2.1.5
 
-- **Eigene Materialien zuerst:** Empfehlung und Skillweg verbrauchen jetzt erst, was in Taschen, Bank, Briefkasten und bei Twinks liegt, und kaufen nur die Differenz. 70 Wollstoff in der Tasche schlagen also einen Trank, für den du alles kaufen müsstest. Wer seinen Vorrat lieber zum Marktpreis rechnet, gibt `/cpp mode value` ein, mit `/cpp mode cash` geht es zurück.
+- **Eigene Materialien zuerst:** Empfehlung und Skillweg verbrauchen jetzt erst, was in Taschen, Bank, Briefkasten und bei Twinks liegt, und kaufen nur die Differenz. 70 Wollstoff in der Tasche schlagen also einen Trank, für den du alles kaufen müsstest. Das gilt für alle Berufe und Materialien. Nur wenn dein Eigenes gut 50-mal so viel wert ist wie der Zukauf, schont CraftPilot es. Wer seinen Vorrat lieber zum Marktpreis rechnet, gibt `/cpp mode value` ein, mit `/cpp mode cash` geht es zurück.
 - **Lange Skillwege:** Der Weg hörte oft weit vor dem Ziel auf und war teurer als nötig, weil er höchstens sechs neue Rezepte einplante. Jetzt reicht er bis zum Ziel und lernt jedes Rezept, das sich lohnt, auch aus dem Auktionshaus oder aus deinen Taschen. Transmutationen und Mondstoff plant er nicht mehr in Serie.
 - Plan und Empfehlung sagen Bescheid, wenn du für den nächsten Punkt erst den nächsten Rang brauchst.
 - **Löschen geht jetzt überall:** Jede Kachel im Korb hat ein X. Was auf deiner eigenen Liste steht, wird gelöscht; was ein Plan braucht, wird ausgeblendet, der Plan bleibt unverändert. „Rückgängig“ und „Einblenden“ stehen direkt darüber, ebenso „Leeren“ und „Bearbeiten“ für die eigene Liste.
