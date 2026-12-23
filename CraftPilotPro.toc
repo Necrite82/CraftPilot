@@ -5,7 +5,7 @@
 ## Notes-esMX: Planificación de profesiones, materiales, precios de subasta y puntos de ruta a instructores para WoW Forever
 ## Author: CraftPilot contributors
 ## IconTexture: Interface\AddOns\CraftPilotPro\Media\CraftPilot
-## Version: 2.1.5
+## Version: 2.1.6
 ## X-Curse-Project-ID: 1812811
 ## OptionalDeps: QuestieDB, Auctionator, TradeSkillMaster, Auc-Advanced, TomTom
 ## SavedVariablesPerCharacter: CraftPilotProDB

@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.1.6
+
+- Datenaktualisierung: Blacksmithing, Enchanting, Engineering, Leatherworking, Tailoring, Cooking, FirstAid.
+
 ## 2.1.5
 
 - **Eigene Materialien zuerst:** Empfehlung und Skillweg verbrauchen jetzt erst, was in Taschen, Bank, Briefkasten und bei Twinks liegt, und kaufen nur die Differenz. 70 Wollstoff in der Tasche schlagen also einen Trank, für den du alles kaufen müsstest. Das gilt für alle Berufe und Materialien. Nur wenn dein Eigenes gut 50-mal so viel wert ist wie der Zukauf, schont CraftPilot es. Wer seinen Vorrat lieber zum Marktpreis rechnet, gibt `/cpp mode value` ein, mit `/cpp mode cash` geht es zurück.
