@@ -125,7 +125,10 @@ def release(rows):
         version = f'{major}.{minor}.{patch + 1}'
         replace(TOC, f'## Version: {current}', f'## Version: {version}')
         replace(ROOT / 'Core/Updates.lua', f'tocVersion or "{current}"', f'tocVersion or "{version}"')
-        replace(ROOT / 'dist/README.md', current, version)
+        # whatever version the download page names: a hand-made release may have left it behind
+        page = ROOT / 'dist/README.md'
+        page.write_text(re.sub(r'(CraftPilot[ -])\d+\.\d+\.\d+', rf'\g<1>{version}', page.read_text(encoding='utf-8')),
+                        encoding='utf-8', newline='')
         (ROOT / f'dist/CraftPilot-{current}.zip').unlink(missing_ok=True)
     intro = 'Data update, built automatically from the newest sources:'
     data = [intro, ''] + [f'- **{label}:** {detail}' for label, detail in rows]
