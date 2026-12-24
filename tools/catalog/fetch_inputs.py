@@ -58,6 +58,8 @@ TABLES = [
     'AreaTable',          # zone names
     'Spell',              # spell descriptions (what a camp feature gives, by level)
     'SpellDuration',      # durations the descriptions name
+    'SpellCastingRequirements',  # the place a recipe needs (anvil, tanning rack, ...)
+    'SpellFocusObject',   # names of those places
 ]
 # The Classic Era client still has the teaching spells trainers use (CMaNGOS lists those); Forever's no longer.
 ERA_TABLES = ['SkillLineAbility', 'SpellEffect', 'SpellName']

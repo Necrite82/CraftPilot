@@ -2,7 +2,7 @@
 -- Original implementation; recipe records are GPL-3.0 data with separate credits.
 local _,CP=...
 local L=CP.L
-CP.RoutePlannerVersion=6 -- 6: mostly own materials before a purchase, effort of extra crafts; 5: own stock first, recipes from the bags and the auction house, no cooldown crafts
+CP.RoutePlannerVersion=7 -- 6: mostly own materials before a purchase, effort of extra crafts; 5: own stock first, recipes from the bags and the auction house, no cooldown crafts
 local function shallow(t)
   local out={}
   for k,v in pairs(t or {}) do out[k]=v end
@@ -149,7 +149,7 @@ function CP:GenerateLocalRoute(key,first,last,preferences,materialPrefs,hints,co
         preferred=desired==candidate.id,userPreferred=preferences and preferences[skill]==candidate.id or false,forward=hints and hints[skill]==candidate.id and not (preferences and preferences[skill]) or false,
         unknown=countSet(quote.missing)-countSet(state.missing)+countSet(quote.learningUnknown)-countSet(state.learningUnknown),
         delta=(quote.spent+quote.training-state.spent-state.training)/points,count=crafts,id=candidate.id,
-        guess=candidate.source~="known" and candidate.recipe.guess==true,
+        guess=candidate.source~="known" and candidate.recipe.guess==true or self:StationMissing(candidate.id),
         greenPenalty=(self.db.ui.preferReliableSkill and candidate.chance<.5) and 1 or 0
       }
       -- Unknown material prices must not accidentally win as zero-cost items.

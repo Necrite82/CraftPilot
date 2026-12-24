@@ -261,6 +261,8 @@ function CP:ShowCraftTooltip(owner,key,id,item)
     local c=self:CostCalculation("recipe",key,id,self:RequestedRecipeQuantity(key,id))
     tip:AddDoubleLine(L("Zukauf / Herstellung"),self:DisplayMoney(c.buy),.8,.85,.9,1,.8,.35)
     if c.fee>0 or c.feeUnknown then tip:AddDoubleLine(L("Lernen · einmalig"),c.feeUnknown and L("unbekannt") or self:DisplayMoney(c.fee)) end
+    local place=self:StationText(id)
+    if place then tip:AddLine(place,.88,.69,.31,true) end
     tip:AddLine(" ");tip:AddDoubleLine(L("Material"),L("vorhanden / nötig"),1,.8,.35,1,.8,.35)
     for _,mat in ipairs(c.materials) do
       local enough=mat.missing==0

@@ -3,7 +3,7 @@
 -- game (C_Map art layers), the detail pieces from Data/Maps/MapOverlays.lua; zones it cannot draw fall back to the
 -- world map. Clicking a point sets the waypoint (TomTom or the game's own).
 --
--- CP:ShowMap(title, points): points = { { map, x, y (0..1), kind = "trainer"|"vendor"|"book"|"quest"|"drop",
+-- CP:ShowMap(title, points, focus): points = { { map, x, y (0..1), kind = "trainer"|"vendor"|"book"|"quest"|"drop",
 --   title, sub, location } }  location = the destination CP:SetWaypoint takes.
 local _,CP=...
 local L=CP.L
@@ -13,9 +13,9 @@ local MAX_ZOOM=6
 local ICONS={
   trainer="Interface\\GossipFrame\\TrainerGossipIcon", vendor="Interface\\GossipFrame\\VendorGossipIcon",
   book="Interface\\Icons\\INV_Misc_Book_09", quest="Interface\\GossipFrame\\AvailableQuestIcon",
-  drop="Interface\\Icons\\INV_Misc_Head_Dragon_01", ah="Interface\\Icons\\INV_Misc_Coin_01",
+  drop="Interface\\Icons\\INV_Misc_Head_Dragon_01", station="Interface\\Icons\\Trade_BlackSmithing", ah="Interface\\Icons\\INV_Misc_Coin_01",
 }
-local KIND_NAMES={trainer=L("Lehrer"),vendor=L("Händler"),book=L("Buch beim Händler"),quest=L("Quest"),drop=L("Boss / Beute")}
+local KIND_NAMES={trainer=L("Lehrer"),vendor=L("Händler"),book=L("Buch beim Händler"),quest=L("Quest"),drop=L("Boss / Beute"),station=L("Herstellungsort")}
 local FILTERS={{key="all",label=L("Alle")},{key="trainer",label=L("Lehrer")},{key="vendor",label=L("Händler")}}
 
 local state={points={},maps={},map=nil,zoom=1,offsetX=0,offsetY=0,filter="all"}
@@ -222,7 +222,7 @@ function Map.Zoom(factor,vx,vy)
   Map.Layout()
 end
 
--- Zones with points (after the filter): your zone first, then the zone with most points.
+-- Zones with points (after the filter): the zone asked for, then your zone, then the zone with most points.
 local function zones()
   local counts,order={},{}
   for _,point in ipairs(state.points) do
@@ -234,7 +234,9 @@ local function zones()
   local list={}
   for _,m in ipairs(order) do list[#list+1]={map=m,count=counts[m],name=mapName(m) or ("#"..m)} end
   local here=C_Map and safe(C_Map.GetBestMapForUnit,"player")
+  local wanted=state.focus and state.focus.map
   table.sort(list,function(a,b)
+    if (a.map==wanted)~=(b.map==wanted) then return a.map==wanted end
     if (a.map==here)~=(b.map==here) then return a.map==here end
     if a.count~=b.count then return a.count>b.count end
     return a.name<b.name
@@ -358,15 +360,16 @@ local function build()
   frame:SetScript("OnSizeChanged",function() Map.Layout() end)
 end
 
--- Opens the map with these points. Points without a usable position are left out.
-function CP:ShowMap(heading,points)
+-- Opens the map with these points, in the zone of the point "focus" if there is one. Points without a usable position
+-- are left out.
+function CP:ShowMap(heading,points,focus)
   local list={}
   for _,p in ipairs(points or {}) do
     if type(p.map)=="number" and type(p.x)=="number" and type(p.y)=="number" and p.x>0 and p.y>0 then list[#list+1]=p end
   end
   if #list==0 then self:Say(L("Für diese Auswahl ist kein Ort bekannt."));return false end
   if not frame then build() end
-  state.points=list;state.filter="all"
+  state.points=list;state.filter="all";state.focus=focus
   title:SetText(heading or L("Karte"))
   local saved=self.db and self.db.ui.mapWindow
   if saved and saved.point and not frame.placed then

@@ -1,5 +1,9 @@
 local _,CP=...
 local L=CP.L
+local function rankButtons(key)
+  return {{label=L("Rang auf Karte"),action=function() CP:ShowTrainerMap(key,true) end}}
+end
+
 function CP:PlanPageCards(key,page)
   if page=="leftovers" then return self:LeftoverCards(key) end
   if page=="projects" then return self.ProjectCards and self:ProjectCards(key) or {} end
@@ -41,11 +45,11 @@ function CP:PlanPageCards(key,page)
   local cards={}
   -- Skill points beyond the current cap need the next rank; warn before anything is bought for them.
   local gate=self.RankGateWarning and self:RankGateWarning(key,plan.target)
-  if gate then cards[#cards+1]={title=L("Achtung: nächster Rang noch nicht lernbar"),detail=gate.text.."\n"..string.format(L("Der Plan geht bis %d, deine Ausbildung endet bei %d."),plan.target,(self.db.professions[key] or {}).cap or 0),color="red"} end
+  if gate then cards[#cards+1]={title=L("Achtung: nächster Rang noch nicht lernbar"),detail=gate.text.."\n"..string.format(L("Der Plan geht bis %d, deine Ausbildung endet bei %d."),plan.target,(self.db.professions[key] or {}).cap or 0),color="red",buttons=rankButtons(key)} end
   local cap=(self.db.professions[key] or {}).cap or 0
   local rank=not gate and cap>0 and plan.target>cap and self.RankGate and self:RankGate(key)
   if rank then cards[#cards+1]={title=string.format(L("Ab Skill %d brauchst du den nächsten Rang"),cap),detail=rank.text or rank.name or "",
-    footer=L("Vorher bringen weitere Herstellungen keine Punkte."),color="gold"} end
+    footer=L("Vorher bringen weitere Herstellungen keine Punkte."),color="gold",buttons=rankButtons(key)} end
   if self:PlanNeedsReview(key) then cards[#cards+1]=self:PlanReviewCard(key) end
   if route and route.plannerVersion~=self.RoutePlannerVersion then cards[#cards+1]={title=L("Gespeicherte Route aktualisieren"),detail=L("Oben Plan erstellen wählen, um Lernkosten und neue Routenvorgaben vollständig neu zu berechnen."),color="gold"} end
   if route and route.blocked then cards[#cards+1]={title=L("Route unvollständig"),detail=string.format(L("Berechnet bis %d statt %d · Rezeptdaten oder Bereich prüfen."),route.reached,route.target).."\n"..L("Auch die erlaubten Skillfarben und Punktgrenzen in den Einstellungen prüfen."),color="gold"} end
@@ -113,6 +117,8 @@ function CP:DrawProductionTable(parent,rows,key,width)
       r=self:CreateFlatAction(parent,width,52,function() end);r.cells={}
       r.edit=CreateFrame("Button",nil,r,"BackdropTemplate");self:StyleActionButton(r.edit);r.edit:SetSize(68,24);r.edit:SetPoint("TOPRIGHT",r,"TOPRIGHT",-6,-6)
       r.learning=self:DisplayLabel(r,"GameFontDisableSmall",8,0,width-16,"")
+      r.place=self:DisplayLabel(r,"GameFontDisableSmall",8,0,width-16,"")
+      r.placeAction=CreateFrame("Button",nil,r,"BackdropTemplate");self:StyleActionButton(r.placeAction);r.placeAction:SetSize(86,24);r.placeAction:SetText(L("Karte"))
       r.learnAction=CreateFrame("Button",nil,r,"BackdropTemplate");self:StyleActionButton(r.learnAction);r.learnAction:SetSize(86,24)
       parent.productionRows[i]=r
     end
@@ -155,6 +161,17 @@ function CP:DrawProductionTable(parent,rows,key,width)
         end)
       end
       h=h+math.max(28,(r.learning:GetStringHeight() or 16)+8)
+    end
+    local place=self:StationText(row.id)
+    local placeMap=place and self:StationHasMap(row.id)
+    r.place:SetShown(place~=nil);r.placeAction:SetShown(not not placeMap)
+    if place then
+      r.place:ClearAllPoints();r.place:SetPoint("TOPLEFT",r,"TOPLEFT",8,-h);r.place:SetWidth(width-(placeMap and 104 or 16));r.place:SetText(place)
+      if placeMap then
+        r.placeAction:ClearAllPoints();r.placeAction:SetPoint("TOPRIGHT",r,"TOPRIGHT",-6,-h)
+        r.placeAction:SetScript("OnClick",function() CP:ShowStationMap(record.id) end)
+      end
+      h=h+math.max(placeMap and 28 or 18,(r.place:GetStringHeight() or 16)+8)
     end
     r:ClearAllPoints();r:SetPoint("TOPLEFT",parent,"TOPLEFT",0,-y);r:SetSize(width,h);r:Show()
     r:SetScript("OnClick",function() if native and native.learned then CP:OpenLearnedRecipe(recipeKey,record.id) else CP:OpenCostCalculation("recipe",recipeKey,record.id,record.quantity) end end)

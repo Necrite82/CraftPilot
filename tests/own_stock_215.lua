@@ -56,7 +56,7 @@ end
 -- Not only wool: in every crafting profession, at several skills, each known recipe whose materials lie in the bags
 -- beats the recipes whose materials would have to be bought.
 db.ui.preferReliableSkill=false -- with it green has to be another quarter cheaper
-local checked,professions,dear,failed=0,0,0,{}
+local checked,professions,dear,away,failed=0,0,0,0,{}
 for _,key in ipairs({"alchemy","blacksmithing","cooking","enchanting","engineering","firstaid","leatherworking","tailoring"}) do
   local before=checked
   for _,skill in ipairs({40,90,140,190,240,280}) do
@@ -82,6 +82,7 @@ for _,key in ipairs({"alchemy","blacksmithing","cooking","enchanting","engineeri
       for item,n in pairs(recipe.mats) do value=value+n*CP:PriceDetails(item).price end
       value=value/CP:RecipeChanceAt(key,id,recipe,skill)
       if first and first.cost>=1 and value>=first.cost*50 then dear=dear+1
+      elseif CP:StationMissing(id) then away=away+1 -- no fermenter, no black anvil: it stays the last way out
       elseif not first or first.cost>=1 then failed[#failed+1]=key.." "..skill.." "..id.." -> "..tostring(first and first.id).." costs "..tostring(first and first.cost) end
     end
   end
