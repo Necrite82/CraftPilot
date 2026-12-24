@@ -494,6 +494,23 @@ local function playerFaction()
   return safe(UnitFactionGroup,"player") or "B"
 end
 
+-- 1414 Kalimdor, 1415 Eastern Kingdoms; nil when the client does not say.
+local continents={}
+function CP:MapContinent(map)
+  if type(map)~="number" then return nil end
+  if continents[map]==nil then
+    local at,found=map,false
+    for _=1,6 do
+      if at==1414 or at==1415 then found=at;break end
+      local info=C_Map and safe(C_Map.GetMapInfo,at)
+      at=type(info)=="table" and info.parentMapID or nil
+      if not at or at==0 then break end
+    end
+    continents[map]=found
+  end
+  return continents[map] or nil
+end
+
 -- A map distance is NOT travel distance. Only compare positions on the SAME
 -- UiMapID. Do not invent distances between cities, continents or dungeon floors.
 function CP:TrainerChoices(key)
@@ -509,6 +526,7 @@ function CP:TrainerChoices(key)
     if ok then px,py=x,y end
   end
   local entries={}
+  local continent=self:MapContinent(map)
   local nearest,nearDist
   local list=D.trainers
   local sources=self:RankSources(key,rank)
@@ -528,7 +546,8 @@ function CP:TrainerChoices(key)
       end
       local entry={
         npc=npc, canTeach=npc.cap>=required,
-        inZone=inZone,distance=distance
+        inZone=inZone,distance=distance,
+        sameContinent=continent~=nil and self:MapContinent(npc.map)==continent
       }
       entries[#entries+1]=entry
       if distance and (not nearDist or distance<nearDist) then
@@ -543,6 +562,7 @@ function CP:TrainerChoices(key)
       local aExact=a.npc.cap==required
       local bExact=b.npc.cap==required
       if aExact~=bExact then return aExact end
+      if a.sameContinent~=b.sameContinent then return a.sameContinent end
     end
     if a.distance and b.distance and a.distance~=b.distance then
       return a.distance<b.distance

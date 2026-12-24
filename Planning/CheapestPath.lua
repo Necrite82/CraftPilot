@@ -346,7 +346,7 @@ function CP:CheapestPath(key,from,to)
           for item in pairs(mats) do if inStock(item) then fromStock=true;break end end
           candidates[#candidates+1]={id=id,name=self:RecipeName(key,id,recipe.name),cost=net,sale=sale,mats=mats,unit=unit,fromStock=fromStock,
             makes=type(recipe.makes)=="number" and recipe.makes or nil,units=math.max(1,recipe.count or recipe.yield or 1),perPoint=perPoint,chances=chances,rank=rank,
-            guess=recipe.guess and not how.learned or nil,
+            guess=(recipe.guess and not how.learned or self:StationMissing(id)) or nil,
             learned=how.learned,fee=how.fee or 0,feeUnknown=how.feeUnknown,source=how.source,vendor=how.vendor,item=how.item,at=how.at}
         end
       end
@@ -368,7 +368,8 @@ function CP:CheapestPath(key,from,to)
       local best,bestCost,bestSpent,bestUsed,bestValue
       local own,ownCost,ownSpent,ownUsed,ownValue
       for _,c in ipairs(allowed) do
-        local v,spent,used,value=point(c,k,taken)
+        local v,spent,used,value
+        if not c.guess then v,spent,used,value=point(c,k,taken) end
         value=value or 0
         local demand=v and later and c.makes and later[c.makes]
         if demand then
@@ -385,9 +386,15 @@ function CP:CheapestPath(key,from,to)
       end
       -- No going back and forth between two recipes when it saves no money.
       local before=pick[k-1]
-      if before and best and best~=before and not later then
+      if before and best and best~=before and not before.guess and not later then
         local v,spent,used=point(before,k,taken)
         if v and v<=bestCost*1.15 and spent<=bestSpent and before.chances[k]>=best.chances[k] then best,bestCost,bestSpent,bestUsed=before,v,spent,used end
+      end
+      -- a trainer nobody has confirmed, a tanning rack you do not have: only where nothing else goes on
+      for _,c in ipairs(best and NOTHING or allowed) do
+        local v,spent,used
+        if c.guess then v,spent,used=point(c,k,taken) end
+        if v and (not best or v<bestCost) then best,bestCost,bestSpent,bestUsed=c,v,spent,used end
       end
       if not best then return pick,total,k end
       pick[k]=best;ranks[k]=bestCost;spends[k]=bestSpent;total=total+bestSpent
@@ -439,7 +446,7 @@ function CP:CheapestPath(key,from,to)
   end
   local allowed={}
   local pending={}
-  for _,c in ipairs(candidates) do if c.learned then allowed[#allowed+1]=c elseif not c.feeUnknown then pending[#pending+1]=c end end
+  for _,c in ipairs(candidates) do if c.learned and not c.guess then allowed[#allowed+1]=c elseif not c.feeUnknown then pending[#pending+1]=c end end
   table.sort(pending,function(a,b) return a.id<b.id end)
   local pick,total,reached=solve(allowed)
   local fees=0
@@ -567,7 +574,7 @@ function CP:CheapestPath(key,from,to)
         if c~=pick[to-1] then switches=switches+1 end
         to=to+1
       end
-      if switches<3 then
+      if switches<3 or a.guess or b.guess then
         from=from+1
         while from<to and pick[from]==a do from=from+1 end
       else

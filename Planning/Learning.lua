@@ -218,12 +218,22 @@ function CP:RankGate(key)
   end
   -- 1.4.0: secondary professions learn Expert from a book and Artisan in the world or by a quest.
   local source=self:RankSource(key,rank)
+  local function zoneOf(npc)
+    if not npc or npc.zone~="" then return npc and npc.zone end
+    local info=C_Map and safe(C_Map.GetMapInfo,npc.map)
+    return type(info)=="table" and info.name or "?"
+  end
+  local zone=zoneOf(source)
   if source and source.how=="book" then
-    gate.how=string.format(L("Buch „%s“ bei %s (%s) kaufen und lesen"),self:ItemName(source.book),source.name,source.zone)
+    gate.how=string.format(L("Buch „%s“ bei %s (%s) kaufen und lesen"),self:ItemName(source.book),source.name,zone)
   elseif source and source.how=="quest" then
-    gate.how=string.format(L("Quest „%s“ bei %s (%s) abschließen"),self:RankQuestName(source),source.name,source.zone)
-  elseif source then
-    gate.how=string.format(L("bei %s (%s) lernen"),source.name,source.zone)
+    gate.how=string.format(L("Quest „%s“ bei %s (%s) abschließen"),self:RankQuestName(source),source.name,zone)
+  else
+    source=source or select(3,self:TrainerChoices(key))
+    zone=zoneOf(source)
+  end
+  if source and not gate.how then
+    gate.how=string.format(L("bei %s (%s) lernen"),source.name,zone)
   end
   if gate.how then
     if gate.ok then gate.text=string.format(L("%s (bis %d): %s."),gate.name,gate.cap,gate.how)
@@ -332,6 +342,7 @@ function CP:SpecCards(key)
     cards[#cards+1]={title=s.name.." · "..status,detail=#detail>0 and table.concat(detail,"\n") or (s.note or ""),
       footer=where and not s.known and L("Klick: Wegpunkt zum nächsten Schritt") or (s.note and s.known and "" or ""),
       color=s.known and "green" or (s.ready and "gold" or "blue"),icon=s.icon,
+      buttons=where and not s.known and {{label=L("Karte"),action=function() CP:ShowPlace(s.name,where,where.quest and "quest" or "trainer",where.quest) end}} or nil,
       action=where and not s.known and function() CP:SetWaypoint(where) end or nil}
   end
   return cards

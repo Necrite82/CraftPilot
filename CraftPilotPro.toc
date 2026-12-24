@@ -19,6 +19,7 @@ ThirdParty\Gathering\Gathering.lua
 Core\Data.lua
 Data\Maps\MapOverlays.lua
 Data\Catalog\Camp.lua
+Data\Catalog\Places.lua
 Data\Catalog\Alchemy.lua
 Data\Catalog\Blacksmithing.lua
 Data\Catalog\Enchanting.lua
@@ -81,6 +82,7 @@ Features\Round.lua
 Features\Endgame.lua
 Features\Wishlist.lua
 Features\MapPoints.lua
+Features\Stations.lua
 Features\ItemDB.lua
 Features\RaidStock.lua
 Features\Projects.lua

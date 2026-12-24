@@ -185,6 +185,11 @@ function CP:CollectionCards(key)
         if points[1] then source=points[1].title
         elseif row.recipe.unavailable then source=L("Bezugsquelle noch offen") end
       end
+      local place=not row.recipe.unavailable and self:StationText(id)
+      if place then
+        source=source.."\n"..place
+        if self:StationHasMap(id) then table.insert(buttons,math.min(2,#buttons+1),{label=L("Herstellungsort"),action=function() CP:ShowStationMap(id) end}) end
+      end
       cards[#cards+1]={title=(row.wished and self.WISH_MARK or "")..entry.name,detail=source,
         footer=row.learn>0 and (L("ab Skill ")..row.learn) or "",buttons=buttons,
         color=row.wished and "gold" or (pageKey=="knownPage" and "green" or "blue"),

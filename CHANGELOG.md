@@ -4,6 +4,11 @@
 
 - **Nächster Rang mit Ortsangabe:** Bei Kochen, Erste Hilfe und Angeln nennt CraftPilot jetzt den Verkäufer des Buchs und sein Gebiet, zum Beispiel Wulan in Desolace. Bisher stand dort nur „beim Händler“.
 - **Karte öffnet am richtigen Ort:** Steht der nächste Rang an, zeigt „Karte“ zuerst das Gebiet, in dem du ihn lernst, und beschriftet die Stelle. Vorher öffnete sie dein aktuelles Gebiet mit Lehrern, die dir nicht weiterhelfen.
+- **Herstellungsort bei jedem Rezept:** Über 1000 Rezepte gehen nur an einem bestimmten Ort. CraftPilot nennt ihn jetzt im Skillweg, in der Empfehlung, in der Rezeptsammlung und im Tooltip. Bei Amboss, Schmiede und Mondbrunnen steht der nächste Ort dabei, und „Karte“ zeigt alle für deine Fraktion.
+- **Lagerstationen wie Gerbrahmen, Spinnrad oder Nähmaschine:** CraftPilot sagt, ob du sie hast, ab welchem Skill du sie aufstellen kannst, bei welchem Boss der Bauplan fällt und was sie im Auktionshaus kosten. „Karte“ zeigt den Weg zum Dungeon.
+- **Kein Plan mit Stationen, die dir fehlen:** Solche Rezepte nimmt der Skillweg nur noch, wenn es sonst nicht weitergeht.
+- **Lehrer für den nächsten Rang** stehen bei allen Berufen mit Namen und Gebiet da, möglichst auf deinem Kontinent.
+- **Spezialisierungen** haben einen Knopf „Karte“ zum nächsten Schritt.
 - Neuer Knopf „Rang auf Karte“ im Skillweg, sobald dein Plan über deinen jetzigen Rang hinausgeht.
 
 ## 2.1.8

@@ -23,7 +23,8 @@ import compare_catalog  # noqa: E402
 
 TOC = ROOT / 'CraftPilotPro.toc'
 CATALOG = {**compare_catalog.FILES, 'herbalism': 'Herbalism', 'skinning': 'Skinning', 'fishing': 'Fishing'}
-OTHERS = {'Data/Catalog/Camp.lua': 'Camp features', 'ThirdParty/Trainers/Trainers.lua': 'Trainers',
+OTHERS = {'Data/Catalog/Camp.lua': 'Camp features', 'Data/Catalog/Places.lua': 'Crafting places',
+          'ThirdParty/Trainers/Trainers.lua': 'Trainers',
           'ThirdParty/Gathering/Gathering.lua': 'Gathering'}
 # What a recipe is made of and how it skills. The client hotfixes a handful at a time; when more change at once, the
 # source may have lost its hotfixes (December 2026: 29 recipes fell back to their old materials).

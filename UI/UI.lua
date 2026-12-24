@@ -606,7 +606,8 @@ U.rec.detail=text(U.rec,"GameFontHighlightSmall",54,-44,400,"");U.rec.detail:Set
 U.rec.search=primaryButton(U.rec,184,30,L("Rezept öffnen"),function() end)
 U.rec.map=button(U.rec,76,28,0,0,L("Karte"),function()
   local r=CP.currentRecommendation
-  if r and r.learningTarget then CP:ShowRecipeLearnMap(r.key,r.id,r.learningTarget) end
+  if r and r.learningTarget and r.learningTarget.location then CP:ShowRecipeLearnMap(r.key,r.id,r.learningTarget)
+  elseif r then CP:ShowStationMap(r.id) end
 end)
 U.rec.auction=button(U.rec,92,24,0,0,L("AH-Suche"),function() CP:SearchRecommendation() end)
 U.rec.pick=button(U.rec,110,28,0,0,L("Auswählen"),function()
@@ -2621,7 +2622,7 @@ function CP:RenderRecommendation(key,inner)
   local height=math.max(64,40+titleHeight+textHeight(U.rec.detail,13))
   U.rec.search:ClearAllPoints();U.rec.search:SetPoint("TOPRIGHT",U.rec,"TOPRIGHT",-12,-(height-30)/2)
   local learningTarget=rec.learningTarget
-  U.rec.map:SetShown(learningTarget and learningTarget.location~=nil or false)
+  U.rec.map:SetShown(learningTarget and learningTarget.location~=nil or self:StationHasMap(rec.id))
   if rec.learn then
     U.rec.search:SetText(self:LearnTargetLabel(learningTarget) or L("Kein Lernort hinterlegt"))
     U.rec.search:SetScript("OnClick",function()

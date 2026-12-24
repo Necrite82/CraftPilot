@@ -215,6 +215,8 @@ local function recipeCard(self,key,id,recipe,extra,infoRows,opts)
   if extra then lines[#lines+1]=extra end
   local who=not (opts and opts.crafters==false) and knownBy(self,key,id) or nil
   if who then lines[#lines+1]="|cffd8c9a8"..L("Kann: ").."|r"..who end
+  local place=self:StationText(id)
+  if place then lines[#lines+1]=place end
   local source=sourceText(self,key,id)
   local foot=L("Rezept: ")..source
   if recipe.unavailable then

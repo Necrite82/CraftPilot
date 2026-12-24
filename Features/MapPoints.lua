@@ -217,6 +217,18 @@ local function dropPoint(spawn,name,zone,entrance)
     "drop",name,mapName(spawn.map,zone))
 end
 
+-- The way into the dungeon an NPC stands in.
+function CP:DungeonMapPoints(npc,name)
+  local spawns=self:QuestieNpcPoints(npc)
+  local map=not spawns[1] and self:QuestieNpcMap(npc)
+  local p=dropPoint(spawns[1] or (map and {map=map}),name,self:QuestieNpcZone(npc),self:QuestieNpcEntrance(npc))
+  return p and {p} or {}
+end
+function CP:ShowPlace(heading,location,kind,sub)
+  local p=point(location,kind,location and location.name,sub)
+  return self:ShowMap(heading,p and {p} or {})
+end
+
 function CP:RecipeSourceMapPoints(key,id)
   local catalog=self:RecipeVendorCatalog(key)
   local recipe=catalog and catalog.recipes[id]

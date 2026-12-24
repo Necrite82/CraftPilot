@@ -8,10 +8,10 @@ Seit Version 0.2.3 baut CraftPilot seinen Rezeptkatalog (`Data/Catalog`) selbst.
 
 | Quelle | Was CraftPilot daraus liest |
 |---|---|
-| Tabellen des WoW-Forever-Clients (über [wago.tools](https://wago.tools)) | welche Zauber Rezepte sind, Skillfarben, Materialien, Ergebnis und Menge, Werkzeuge, Abklingzeiten, Rezeptgegenstände samt geforderter Stufe, Ruf und Spezialisierung, Händlerpreise, Camp-Objekte und ihre Boni |
-| [CMaNGOS classic-db](https://github.com/cmangos/classic-db) (GPL-3.0) | Lehrerkosten und Lernstufe, wo Forever ein Classic-Rezept beim Lehrer lässt; Quests, die ein Rezept oder eine Spezialisierung verleihen |
+| Tabellen des WoW-Forever-Clients (über [wago.tools](https://wago.tools)) | welche Zauber Rezepte sind, Skillfarben, Materialien, Ergebnis und Menge, Werkzeuge, Herstellungsort, Abklingzeiten, Rezeptgegenstände samt geforderter Stufe, Ruf und Spezialisierung, Händlerpreise, Camp-Objekte und ihre Boni |
+| [CMaNGOS classic-db](https://github.com/cmangos/classic-db) (GPL-3.0) | Lehrerkosten und Lernstufe, wo Forever ein Classic-Rezept beim Lehrer lässt; Quests, die ein Rezept oder eine Spezialisierung verleihen; Standorte von Ambossen, Schmieden und Mondbrunnen |
 | [QuestieDB](https://github.com/Questie/QuestieDB) (GPL-3.0, Forever-Releasepaket) | Händler, Drops und Questbelohnungen von Rezeptgegenständen, NPC-Namen und -Orte, Quest-Voraussetzungen |
-| [AllTheThings](https://github.com/ATTWoWAddon/AllTheThings) (MIT) | welche Rezepte Forevers Lehrer lehren, was noch nicht veröffentlicht ist, Merchant's-Favor-Preise und Rufstufen, Lernstufen neuer Forever-Rezepte |
+| [AllTheThings](https://github.com/ATTWoWAddon/AllTheThings) (MIT) | welche Rezepte Forevers Lehrer lehren, was noch nicht veröffentlicht ist, Merchant's-Favor-Preise und Rufstufen, Lernstufen neuer Forever-Rezepte, Eingänge der Dungeons |
 
 Übernommen werden nur Fakten (IDs, Zahlen, Namen), keine Dateien. Rezepte, die nur noch im Client stehen (z. B. aus Season of Discovery) oder laut AllTheThings noch nicht veröffentlicht sind, bleiben als `unavailable` im Katalog und werden nicht geplant. Lehrerkosten neuer Forever-Rezepte kennt keine Quelle; sie werden aus Rezepten ähnlicher Stufe geschätzt und als Schätzung gekennzeichnet.
 

@@ -111,6 +111,8 @@ function CP:Recommendation(key)
   if learningTarget then detail=self:LearnLocationText(learningTarget).."\n"..detail end
   local toolCatalog=self:RecipeVendorCatalog(key)
   local missingTools=self:MissingTools(toolCatalog and toolCatalog.recipes[best.id])
+  local place=self:StationText(best.id)
+  if place then detail=place.."\n"..detail end
   if #missingTools>0 then detail=L("Werkzeug fehlt: ")..table.concat(missingTools,", ").."\n"..detail end
   local pickups,fromAlts={},{}
   for _,mat in ipairs(cost.materials) do if (mat.alts or 0)>0 then fromAlts[#fromAlts+1]={id=mat.id,count=mat.alts} end end

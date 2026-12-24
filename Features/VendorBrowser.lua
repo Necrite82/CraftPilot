@@ -46,6 +46,8 @@ function CP:VendorRecipeBrowseOptions(key,query,sort)
       if not unrestricted then notes[#notes+1]=L("Händlerbedingungen beachten");blocked=true end
       local missingTools=self:MissingTools(recipe)
       if #missingTools>0 then notes[#notes+1]=L("Werkzeug fehlt: ")..table.concat(missingTools,", ") end
+      local place=self:StationText(id)
+      if place then notes[#notes+1]=place end
       if recipe.cooldown then notes[#notes+1]=L("Herstellung mit Abklingzeit") end
       local chance=self:RecipeChanceAt(key,id,recipe,skill)
       local status=learned and L("Bereits erlernt") or (blocked and L("Noch nicht nutzbar") or L("Noch nicht gelernt"))

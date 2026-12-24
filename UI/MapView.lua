@@ -13,9 +13,9 @@ local MAX_ZOOM=6
 local ICONS={
   trainer="Interface\\GossipFrame\\TrainerGossipIcon", vendor="Interface\\GossipFrame\\VendorGossipIcon",
   book="Interface\\Icons\\INV_Misc_Book_09", quest="Interface\\GossipFrame\\AvailableQuestIcon",
-  drop="Interface\\Icons\\INV_Misc_Head_Dragon_01", ah="Interface\\Icons\\INV_Misc_Coin_01",
+  drop="Interface\\Icons\\INV_Misc_Head_Dragon_01", station="Interface\\Icons\\Trade_BlackSmithing", ah="Interface\\Icons\\INV_Misc_Coin_01",
 }
-local KIND_NAMES={trainer=L("Lehrer"),vendor=L("Händler"),book=L("Buch beim Händler"),quest=L("Quest"),drop=L("Boss / Beute")}
+local KIND_NAMES={trainer=L("Lehrer"),vendor=L("Händler"),book=L("Buch beim Händler"),quest=L("Quest"),drop=L("Boss / Beute"),station=L("Herstellungsort")}
 local FILTERS={{key="all",label=L("Alle")},{key="trainer",label=L("Lehrer")},{key="vendor",label=L("Händler")}}
 
 local state={points={},maps={},map=nil,zoom=1,offsetX=0,offsetY=0,filter="all"}

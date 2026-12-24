@@ -117,6 +117,8 @@ function CP:DrawProductionTable(parent,rows,key,width)
       r=self:CreateFlatAction(parent,width,52,function() end);r.cells={}
       r.edit=CreateFrame("Button",nil,r,"BackdropTemplate");self:StyleActionButton(r.edit);r.edit:SetSize(68,24);r.edit:SetPoint("TOPRIGHT",r,"TOPRIGHT",-6,-6)
       r.learning=self:DisplayLabel(r,"GameFontDisableSmall",8,0,width-16,"")
+      r.place=self:DisplayLabel(r,"GameFontDisableSmall",8,0,width-16,"")
+      r.placeAction=CreateFrame("Button",nil,r,"BackdropTemplate");self:StyleActionButton(r.placeAction);r.placeAction:SetSize(86,24);r.placeAction:SetText(L("Karte"))
       r.learnAction=CreateFrame("Button",nil,r,"BackdropTemplate");self:StyleActionButton(r.learnAction);r.learnAction:SetSize(86,24)
       parent.productionRows[i]=r
     end
@@ -159,6 +161,17 @@ function CP:DrawProductionTable(parent,rows,key,width)
         end)
       end
       h=h+math.max(28,(r.learning:GetStringHeight() or 16)+8)
+    end
+    local place=self:StationText(row.id)
+    local placeMap=place and self:StationHasMap(row.id)
+    r.place:SetShown(place~=nil);r.placeAction:SetShown(not not placeMap)
+    if place then
+      r.place:ClearAllPoints();r.place:SetPoint("TOPLEFT",r,"TOPLEFT",8,-h);r.place:SetWidth(width-(placeMap and 104 or 16));r.place:SetText(place)
+      if placeMap then
+        r.placeAction:ClearAllPoints();r.placeAction:SetPoint("TOPRIGHT",r,"TOPRIGHT",-6,-h)
+        r.placeAction:SetScript("OnClick",function() CP:ShowStationMap(record.id) end)
+      end
+      h=h+math.max(placeMap and 28 or 18,(r.place:GetStringHeight() or 16)+8)
     end
     r:ClearAllPoints();r:SetPoint("TOPLEFT",parent,"TOPLEFT",0,-y);r:SetSize(width,h);r:Show()
     r:SetScript("OnClick",function() if native and native.learned then CP:OpenLearnedRecipe(recipeKey,record.id) else CP:OpenCostCalculation("recipe",recipeKey,record.id,record.quantity) end end)
