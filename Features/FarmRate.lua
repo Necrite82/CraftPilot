@@ -27,13 +27,18 @@ function CP:RecordGather(item,count,map,at)
   if not (self.GatheringItems and self.GatheringItems[item]) then return false end
   local rates=root(self);if not rates then return false end
   at=at or now();map=map or self:CurrentMapID()
-  local last=self.lastGatherAt
-  self.lastGatherAt=at
+  -- Ore and stone from one vein arrive together: both took the time since the vein before.
+  local moment=self.gatherMoment
+  if not moment or at-moment.at>1 or at<moment.at then
+    local gap=moment and at-moment.at or 0
+    moment={at=at,gap=gap>0 and gap<=GAP and gap or 0,seen={}}
+    self.gatherMoment=moment
+  end
   rates[item]=rates[item] or {}
   local z=rates[item][map] or {items=0,seconds=0}
   rates[item][map]=z
   z.items=z.items+(count or 1)
-  if last and at-last>0 and at-last<=GAP then z.seconds=z.seconds+(at-last) end
+  if not moment.seen[item] then moment.seen[item]=true;z.seconds=z.seconds+moment.gap end
   return true
 end
 

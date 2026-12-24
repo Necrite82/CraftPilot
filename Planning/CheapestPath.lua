@@ -32,7 +32,7 @@ function CP:ItemMakers(item)
       for charKey,c in pairs(self.account and self.account.characters or {}) do
         local p=c.professions and c.professions[entry.key]
         local learned=c.learned and c.learned[entry.key]
-        if charKey~=self.characterKey and p and c.realm==me.realm and c.faction==me.faction and (p.skill or 0)>=need
+        if charKey~=self.characterKey and p and self:SameHome(c,me) and (p.skill or 0)>=need
           and (not learned or learned[entry.id]) then
           out[#out+1]={key=entry.key,id=entry.id,recipe=recipe,alt=c.name or charKey,altSure=learned~=nil}
           break
@@ -554,7 +554,7 @@ function CP:CheapestPath(key,from,to)
   local charged={}
   for _,s in ipairs(segments) do
     s.crafts=math.max(1,math.ceil(s.expected-1e-9))
-    if not s.learned and not charged[s.id] then charged[s.id]=true;fees=fees+(s.fee or 0) end
+    if not s.learned and not charged[s.id] then charged[s.id]=true;fees=fees+(s.fee or 0) else s.again=not s.learned end
   end
   -- What the way really takes, step after step: products of earlier steps first, then your own things (also as raw
   -- material), the rest bought. Projects reserve and buy exactly this.
@@ -679,9 +679,9 @@ function CP:PathSummaryLines(path)
   local lines={}
   for _,s in ipairs(path.segments) do
     lines[#lines+1]=string.format(L("Skill %d–%d: ca. %d× %s"),s.first,s.last,s.crafts,s.name)
-      ..(s.learned and "" or (" · "..L("lernen")..(s.fee>0 and (" "..self:FormatCostMoney(s.fee)) or "")))
+      ..((s.learned or s.again) and "" or (" · "..L("lernen")..(s.fee>0 and (" "..self:FormatCostMoney(s.fee)) or "")))
       ..(s.source=="ah" and (" · "..L("Rezept im AH")) or "")
-      .."  ·  "..self:FormatCostMoney(s.cost+(s.fee or 0))
+      .."  ·  "..self:FormatCostMoney(s.cost+(s.again and 0 or s.fee or 0))
   end
   lines[#lines+1]=string.format(L("Gesamt bis %d: ca. %s"),path.reached,self:FormatCostMoney(path.total))
   for i,c in ipairs(path.altCrafts or {}) do
@@ -708,7 +708,7 @@ function CP:PathTooltip(path)
   end
   for _,s in ipairs(path.segments) do
     rows[#rows+1]={left=string.format("%d–%d   %d× %s",s.first,s.last,s.crafts,s.name),right=self:FormatCostMoney(s.cost),color=white}
-    if not s.learned then
+    if not s.learned and not s.again then
       rows[#rows+1]={left="      "..(SOURCE_TEXT[s.source] or L("lernen")),right=(s.fee or 0)>0 and self:FormatCostMoney(s.fee) or "",color=learn}
     end
   end

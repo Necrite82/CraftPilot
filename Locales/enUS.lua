@@ -1876,6 +1876,7 @@ CP.English = {
   ["Vorher bringen weitere Herstellungen keine Punkte."]="Until then further crafts give no points.",
   ["Zukauf %s · Lernen %s · %d Herstellungen · %d Lernwege"]="To buy %s · learn %s · %d crafts · %d learning trips",
   ["aus deinem Vorrat"]="from your own stock",
+  ["Was dieser Plan braucht, steht schon im Korb."]="What this plan needs is already in the basket.",
   ["das meiste hast du"]="you have most of it",
   ["liegt bereit: Rezept lernen"]="in your bags: learn the recipe",
   ["Materialwert %s · Lernen %s · %d Herstellungen · %d Lernwege"]="Material value %s · learn %s · %d crafts · %d learning trips",

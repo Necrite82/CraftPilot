@@ -22,10 +22,6 @@ end
 -- The client names the realm at one time and leaves it empty at another, so one character ended up in the store
 -- twice and its old bank counted as a second one. The newer scans stay, the rest is filled from the older entry.
 local function unnamed(c) return type(c.realm)~="string" or c.realm=="" end
-local function samePerson(a,b)
-  return a.name~=nil and a.name==b.name and a.class~=nil and a.class==b.class and a.faction==b.faction
-    and a.realm~=b.realm and (unnamed(a) or unnamed(b))
-end
 local function absorb(c,old)
   if (old.updated or 0)>(c.updated or 0) then c.bags,c.updated=old.bags,old.updated end
   if (old.bankScanned or 0)>(c.bankScanned or 0) then c.bank,c.bankScanned=old.bank,old.bankScanned end
@@ -35,33 +31,63 @@ local function absorb(c,old)
 end
 function CP:MergeCharacters()
   local characters=self.account.characters
-  local keys={}
-  for key,c in pairs(characters) do if type(c)=="table" then keys[#keys+1]=key end end
-  -- the character you play first, then the one seen last
-  table.sort(keys,function(a,b)
-    if (a==self.characterKey)~=(b==self.characterKey) then return a==self.characterKey end
-    local x,y=characters[a].updated or 0,characters[b].updated or 0
-    if x~=y then return x>y end
-    return a<b
-  end)
-  local merged=0
-  for i,key in ipairs(keys) do
-    for j=i+1,#keys do
-      local c,old=characters[key],characters[keys[j]]
-      if c and old and samePerson(c,old) then
-        c.learned=type(c.learned)=="table" and c.learned or {}
-        absorb(c,old);characters[keys[j]]=nil;merged=merged+1
-      end
+  local merged,nameless=0,{}
+  for key,c in pairs(characters) do if c.name~=nil and c.class~=nil and unnamed(c) then nameless[#nameless+1]=key end end
+  for _,key in ipairs(nameless) do
+    local c,twin,many=characters[key],nil,false
+    for other,o in pairs(characters) do
+      if not unnamed(o) and o.name==c.name and o.class==c.class and o.faction==c.faction then many=twin~=nil;twin=twin or other;if many then break end end
+    end
+    -- The same name on two realms: nobody can say which of them this is.
+    if twin and not many then
+      local keep,drop=key,twin
+      if twin==self.characterKey or key~=self.characterKey and (characters[twin].updated or 0)>(c.updated or 0) then keep,drop=twin,key end
+      local stays=characters[keep]
+      stays.learned=type(stays.learned)=="table" and stays.learned or {}
+      absorb(stays,characters[drop]);characters[drop]=nil;merged=merged+1
     end
   end
   return merged
+end
+-- Same realm and faction, so letters reach each other. Without a name it is the only realm there is, if there is one.
+function CP:SameHome(a,b)
+  if a.faction~=b.faction then return false end
+  if a.realm==b.realm then return true end
+  if not unnamed(a) and not unnamed(b) then return false end
+  if self.onlyRealm==nil then
+    local only
+    for _,c in pairs(self.account.characters) do
+      if not unnamed(c) then if only and only~=c.realm then only=false;break end;only=c.realm end
+    end
+    self.onlyRealm=only or false
+  end
+  return self.onlyRealm~=false or unnamed(a) and unnamed(b)
+end
+-- Damaged saved data: throw away what cannot be read instead of failing at every login.
+local function repair(characters)
+  for key,c in pairs(characters) do
+    if type(c)~="table" then characters[key]=nil
+    else
+      for _,field in ipairs({"bags","bank","mail","needs","learned","professions","cooldowns"}) do
+        if c[field]~=nil and type(c[field])~="table" then c[field]=nil end
+      end
+      for _,field in ipairs({"bags","bank","mail","needs"}) do
+        for id,n in pairs(c[field] or {}) do if type(id)~="number" or type(n)~="number" then c[field][id]=nil end end
+      end
+      for _,field in ipairs({"learned","professions","cooldowns"}) do
+        for id,v in pairs(c[field] or {}) do if type(v)~="table" then c[field][id]=nil end end
+      end
+      for _,field in ipairs({"updated","bankScanned","mailScanned"}) do if type(c[field])~="number" then c[field]=nil end end
+    end
+  end
 end
 
 function CP:InitializeAlts()
   if type(CraftPilotProAccountDB)~="table" then CraftPilotProAccountDB={} end
   local account=CraftPilotProAccountDB
   if type(account.characters)~="table" then account.characters={} end
-  self.account=account
+  repair(account.characters)
+  self.account=account;self.onlyRealm=nil
   local key,name,realm=self:CharacterKey()
   self.characterKey=key
   if not key then return end
@@ -75,7 +101,7 @@ function CP:InitializeAlts()
   entry.bank=type(entry.bank)=="table" and entry.bank or {}
   account.characters[key]=entry
   self:MergeCharacters()
-  self.altIndex=nil
+  self.altIndex=nil;self.onlyRealm=nil
   if self.db and type(self.db.ui.includeAlts)~="boolean" then self.db.ui.includeAlts=true end
 end
 
@@ -152,7 +178,8 @@ function CP:SnapshotCharacterBags(changing)
       if next(learned) then entry.learned[key]=learned end
     end
   end
-  entry.professions=profs
+  -- on the way out the client may name none any more
+  if next(profs) or not entry.professions then entry.professions=profs end
 end
 
 function CP:SnapshotCharacterBank()
@@ -223,7 +250,7 @@ function CP:AltStock(itemID)
       if bags+bank+mail>0 then
         local counts=self:AltStockCounts(c)
         out[#out+1]={name=c.name or key,realm=c.realm,faction=c.faction,bags=bags,bank=bank,mail=mail,count=bags+bank+mail,
-          reachable=me~=nil and c.realm==me.realm and c.faction==me.faction and counts,tooOld=not counts,ageDays=ageDays(c)}
+          reachable=me~=nil and self:SameHome(c,me) and counts,tooOld=not counts,ageDays=ageDays(c)}
       end
     end
   end
@@ -243,7 +270,7 @@ function CP:AltReachable(itemID)
     local index={}
     local me=self:CurrentCharacter()
     for key,c in pairs(self.account.characters) do
-      if key~=self.characterKey and me and c.realm==me.realm and c.faction==me.faction and self:AltStockCounts(c) then
+      if key~=self.characterKey and me and self:SameHome(c,me) and self:AltStockCounts(c) then
         for _,store in ipairs({c.bags or {},c.bank or {},mailOf(c)}) do
           for id,n in pairs(store) do index[id]=(index[id] or 0)+n end
         end

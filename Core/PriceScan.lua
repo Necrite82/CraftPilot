@@ -18,9 +18,13 @@ local function store(self)
   root.priceSeen=type(root.priceSeen)=="table" and root.priceSeen or {}
   local me=self.CurrentCharacter and self:CurrentCharacter()
   local realm=(me and me.realm) or "?"
-  root.priceSeen[realm]=root.priceSeen[realm] or {}
-  if me then self.priceSeenStore=root.priceSeen[realm] end
-  return root.priceSeen[realm]
+  local house=realm.."|"..tostring(me and me.faction or "?")
+  if type(root.priceSeen[house])~="table" then
+    root.priceSeen[house]=type(root.priceSeen[realm])=="table" and root.priceSeen[realm] or {}
+    root.priceSeen[realm]=nil
+  end
+  if me then self.priceSeenStore=root.priceSeen[house] end
+  return root.priceSeen[house]
 end
 local function sourceStore(self,key)
   local s=store(self);if not s then return nil end

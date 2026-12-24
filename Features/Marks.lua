@@ -28,15 +28,20 @@ function CP:ReservedItems()
   if cache and clock()-cache.at<60 then return cache.items end
   local items={}
   for _,owner in ipairs(self.db and self:PlanOwners() or {}) do
-    for id,n in pairs((self:PlanRequirements(owner))) do
-      if n>0 then
-        local r=items[id]
-        if not r then items[id]={kind="plan",need=n,raid=owner=="raid" or nil} elseif r.kind=="plan" then r.need=r.need+n;r.raid=nil end
-      end
-    end
+    -- What one plan needs now and keeps for later is the same stock; different plans add up.
+    local mine={}
+    for id,n in pairs((self:PlanRequirements(owner))) do if n>0 then mine[id]={kind="plan",need=n} end end
     -- Kept for a later step: marked even when there is enough, so it is not sold by mistake.
     for _,e in ipairs(self.KeepList and self.db.plans[owner] and self:KeepList(owner) or {}) do
-      items[e.item]={kind="keep",need=math.max(e.need,items[e.item] and items[e.item].need or 0),use=e.uses[1]}
+      mine[e.item]={kind="keep",need=math.max(e.need,mine[e.item] and mine[e.item].need or 0),use=e.uses[1]}
+    end
+    for id,m in pairs(mine) do
+      local r=items[id]
+      if not r then m.raid=owner=="raid" or nil;items[id]=m
+      else
+        r.need=r.need+m.need;r.raid=nil
+        if m.kind=="keep" and r.kind~="keep" then r.kind,r.use="keep",m.use end
+      end
     end
   end
   self.reservedCache={at=clock(),items=items}

@@ -52,7 +52,8 @@ function CP:RemoveBoughtItems()
   local list,kept,count=self:PersonalShopping(),{},0
   for id,n in pairs(list) do
     local since=type(self.db.manualSince)=="table" and self.db.manualSince[id] or 0
-    if self:OwnStock(id)-since>=n then count=count+1 else kept[id]=n end
+    local held=self:ReservationLedger().total[id] or 0 -- the plans take their share first
+    if self:OwnStock(id)-math.max(since,held)>=n then count=count+1 else kept[id]=n end
   end
   if count>0 then self.basketUndo={list=list};self.db.manualShopping=kept end
   self:Say(count>0 and string.format(L("%d gekaufte Gegenstände von deiner Liste genommen."),count) or L("Auf deiner Liste ist noch nichts vollständig gekauft."))
@@ -60,6 +61,7 @@ function CP:RemoveBoughtItems()
   return count
 end
 function CP:AddCostDeficits(context)
+  if context.kind=="plan" or context.kind=="camping" then self:Say(L("Was dieser Plan braucht, steht schon im Korb."));return false end
   local cost=self:CostCalculation(context.kind,context.key,context.id,context.quantity or 1)
   if cost.unknownRecipes>0 then self:Say(L("Zutaten unvollständig · zuerst Berufsfenster aktualisieren."));return false end
   local count=0

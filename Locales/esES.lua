@@ -1877,6 +1877,7 @@ CP.Spanish = {
   ["Vorher bringen weitere Herstellungen keine Punkte."]="Hasta entonces, crear más no da puntos.",
   ["Zukauf %s · Lernen %s · %d Herstellungen · %d Lernwege"]="Compras %s · aprender %s · %d creaciones · %d viajes de aprendizaje",
   ["aus deinem Vorrat"]="de tus existencias",
+  ["Was dieser Plan braucht, steht schon im Korb."]="Lo que necesita este plan ya está en la cesta.",
   ["das meiste hast du"]="ya tienes la mayor parte",
   ["liegt bereit: Rezept lernen"]="lista en tus bolsas: aprende la receta",
   ["Materialwert %s · Lernen %s · %d Herstellungen · %d Lernwege"]="Valor de materiales %s · aprender %s · %d creaciones · %d viajes de aprendizaje",

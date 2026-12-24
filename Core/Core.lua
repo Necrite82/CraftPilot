@@ -239,6 +239,12 @@ function CP:ForgetProfession(key)
   self.unseenProfessions[key]=nil
   self.db.professions[key]=nil
   for _,recipe in pairs(self.db.recipes[key] or {}) do recipe.learned=false end
+  local me=self.CurrentCharacter and self:CurrentCharacter()
+  if me then
+    if me.learned then me.learned[key]=nil end
+    if me.professions then me.professions[key]=nil end
+    for id,cd in pairs(me.cooldowns or {}) do if cd.key==key then me.cooldowns[id]=nil end end
+  end
   self.pathCache=nil
 end
 
@@ -993,6 +999,7 @@ events:SetScript("OnEvent",function(_,event,...)
   elseif CP.db and event=="BAG_UPDATE_DELAYED" and not (CP.frame and CP.frame:IsShown()) then
     -- nothing to redraw, but the helpers at the merchant and the bank ask for fresh numbers
     CP:InvalidateReservations()
+    if CP.companion and CP.companion:IsShown() then CP:FollowPlansSoon() end
     if (CP.personalShoppingWindow and CP.personalShoppingWindow:IsShown()) or (CP.costWindow and CP.costWindow:IsShown()) then schedule(false) end
   elseif CP.db and (event~="BAG_UPDATE_DELAYED" or (CP.frame and CP.frame:IsShown()) or (CP.personalShoppingWindow and CP.personalShoppingWindow:IsShown()) or (CP.costWindow and CP.costWindow:IsShown())) then
     schedule(event=="TRADE_SKILL_SHOW" or event=="TRADE_SKILL_LIST_UPDATE"

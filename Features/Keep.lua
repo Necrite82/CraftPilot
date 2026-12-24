@@ -310,8 +310,10 @@ function CP:Leftovers(key)
   for _,native in pairs(self.db.recipes[key] or {}) do if native.learned and type(native.outputItemID)=="number" then products[native.outputItemID]=true end end
   local keep={}
   for _,owner in ipairs(self:PlanOwners()) do
-    for item,n in pairs((self:PlanRequirements(owner))) do keep[item]=(keep[item] or 0)+n end
-    for _,e in ipairs(self.db.plans[owner] and self:KeepList(owner) or {}) do keep[e.item]=math.max(keep[e.item] or 0,e.need) end
+    local mine={}
+    for item,n in pairs((self:PlanRequirements(owner))) do mine[item]=n end
+    for _,e in ipairs(self.db.plans[owner] and self:KeepList(owner) or {}) do mine[e.item]=math.max(mine[e.item] or 0,e.need) end
+    for item,n in pairs(mine) do keep[item]=(keep[item] or 0)+n end
   end
   local enchanter
   for _,c in ipairs(self:AltProfessions("enchanting")) do enchanter=enchanter or c.name end

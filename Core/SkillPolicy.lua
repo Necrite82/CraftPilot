@@ -35,4 +35,5 @@ function CP:SkillPolicyAllows(key,id,recipe,skill,chance)
 end
 function CP:SkillPolicyChanged()
   self:CancelRouteBuild();self.routeAdvice=nil;self.unlockCache=nil;self:InvalidateReservations();self:Render()
+  if self.FollowPlansSoon then self:FollowPlansSoon() end
 end

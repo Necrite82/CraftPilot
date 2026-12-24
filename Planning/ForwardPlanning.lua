@@ -114,6 +114,29 @@ function CP:GenerateAutomaticRoute(key,first,last,preferences,materialPrefs,work
   return withReference(self,best,key,first,last,preferences,materialPrefs,work)
 end
 
+local function settings(self)
+  local ui=self.db.ui
+  return table.concat({self:SkillPolicyToken(),tostring(self.db.mode),tostring(ui.preferReliableSkill),tostring(ui.fastestSkill),tostring(ui.fewestTrips),
+    tostring(ui.knownRecipesOnly),tostring(ui.countSales)},"|")
+end
+-- You bought what the plan asked for: then it stays that way. Calculated from scratch the new stock would be spent on
+-- the first points that can use it, and the basket would fill up again for the later ones.
+local function keepBought(self,key,old,new,first,last,preferences,materialPrefs,context)
+  if not old or old.plannerVersion~=self.RoutePlannerVersion or old.settings~=new.settings or #(old.steps or {})==0 then return new end
+  local hints={}
+  for _,s in ipairs(old.steps) do for at=math.max(first,s.first),math.min(last,s.last)-1 do hints[at]=s.id end end
+  local same=self:GenerateLocalRoute(key,first,last,preferences,materialPrefs,hints,context)
+  if not same or same.unpriced>0 or same.reached<new.reached then return new end
+  local before=old.learning or 0
+  for _,m in ipairs(old.materials or {}) do before=before+m.missing*(self:PriceDetails(m.id).price or m.price or 0) end
+  same.invested=old.invested or before-cash(same)>.5
+  -- with everything at hand nothing sends you shopping again, not even a slightly cheaper way
+  if not same.invested or same.price>=1 and cash(same)>cash(new)+.5 then return new end
+  for _,step in ipairs(same.steps) do step.forward=false end
+  same.cheapestPath,same.forwardPlan,same.automaticReference,same.settings=new.cheapestPath,new.forwardPlan,new.automaticReference,new.settings
+  return same
+end
+
 local function mapToken(t)
   local rows={} for k,v in pairs(t or {}) do rows[#rows+1]=tostring(k).."="..tostring(v) end
   table.sort(rows);return table.concat(rows,",")
@@ -159,10 +182,14 @@ function CP:RequestRouteBuild(key,done,quiet)
   self.routeBuildJob=job
   local slice,iterations=GetTimePreciseSec(),0
   local co=coroutine.create(function()
-    return self:GenerateAutomaticRoute(key,job.first,job.last,job.preferences,job.materials,{yield=function()
+    local work={yield=function()
       iterations=iterations+1
       if iterations>=8 or GetTimePreciseSec()-slice>.01 then iterations=0;coroutine.yield() end
-    end})
+    end}
+    local route,err=self:GenerateAutomaticRoute(key,job.first,job.last,job.preferences,job.materials,work)
+    if route then route.settings=settings(self) end
+    if route and quiet then route=keepBought(self,key,p.autoRoute,route,job.first,job.last,job.preferences,job.materials,{candidates={},yield=work.yield}) end
+    return route,err
   end)
   local function resume()
     if self.routeBuildJob~=job then return end

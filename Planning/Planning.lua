@@ -43,6 +43,15 @@ function CP:PlanRequirements(owner)
             if recipe and recipe.mats then for _,mat in ipairs(recipe.mats) do add(required,mat[1],mat[2]*n) end else unknown=unknown+1 end
           end
         end
+        -- What the plan makes itself is not bought for its later steps.
+        for id,n in pairs(plan.crafts or {}) do
+          local recipe=(self.db.recipes[owner] or {})[id]
+          local made=type(n)=="number" and n>0 and recipe and type(recipe.outputMin)=="number" and recipe.outputItemID
+          if made and required[made] then
+            required[made]=required[made]-recipe.outputMin*n
+            if required[made]<=0 then required[made]=nil end
+          end
+        end
       end
     end
   end
