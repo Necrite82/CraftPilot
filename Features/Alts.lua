@@ -19,6 +19,44 @@ function CP:CharacterKey()
   return name.."-"..(type(realm)=="string" and realm or "?"),name,realm
 end
 
+-- The client names the realm at one time and leaves it empty at another, so one character ended up in the store
+-- twice and its old bank counted as a second one. The newer scans stay, the rest is filled from the older entry.
+local function unnamed(c) return type(c.realm)~="string" or c.realm=="" end
+local function samePerson(a,b)
+  return a.name~=nil and a.name==b.name and a.class~=nil and a.class==b.class and a.faction==b.faction
+    and a.realm~=b.realm and (unnamed(a) or unnamed(b))
+end
+local function absorb(c,old)
+  if (old.updated or 0)>(c.updated or 0) then c.bags,c.updated=old.bags,old.updated end
+  if (old.bankScanned or 0)>(c.bankScanned or 0) then c.bank,c.bankScanned=old.bank,old.bankScanned end
+  if (old.mailScanned or 0)>(c.mailScanned or 0) then c.mail,c.mailScanned=old.mail,old.mailScanned end
+  for field,value in pairs(old) do if c[field]==nil then c[field]=value end end
+  for key,ids in pairs(type(old.learned)=="table" and old.learned or {}) do if not c.learned[key] then c.learned[key]=ids end end
+end
+function CP:MergeCharacters()
+  local characters=self.account.characters
+  local keys={}
+  for key,c in pairs(characters) do if type(c)=="table" then keys[#keys+1]=key end end
+  -- the character you play first, then the one seen last
+  table.sort(keys,function(a,b)
+    if (a==self.characterKey)~=(b==self.characterKey) then return a==self.characterKey end
+    local x,y=characters[a].updated or 0,characters[b].updated or 0
+    if x~=y then return x>y end
+    return a<b
+  end)
+  local merged=0
+  for i,key in ipairs(keys) do
+    for j=i+1,#keys do
+      local c,old=characters[key],characters[keys[j]]
+      if c and old and samePerson(c,old) then
+        c.learned=type(c.learned)=="table" and c.learned or {}
+        absorb(c,old);characters[keys[j]]=nil;merged=merged+1
+      end
+    end
+  end
+  return merged
+end
+
 function CP:InitializeAlts()
   if type(CraftPilotProAccountDB)~="table" then CraftPilotProAccountDB={} end
   local account=CraftPilotProAccountDB
@@ -36,6 +74,7 @@ function CP:InitializeAlts()
   entry.bags=type(entry.bags)=="table" and entry.bags or {}
   entry.bank=type(entry.bank)=="table" and entry.bank or {}
   account.characters[key]=entry
+  self:MergeCharacters()
   self.altIndex=nil
   if self.db and type(self.db.ui.includeAlts)~="boolean" then self.db.ui.includeAlts=true end
 end

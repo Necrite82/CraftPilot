@@ -1,0 +1,71 @@
+-- 2.1.8: the bear meat case. Meat in the bank, a safe recipe, only the spice missing; a character stored twice.
+local CP=...
+local db=CP.db
+local names={"ItemAvailability","AvailableForPlan","PriceDetails","Render","OwnsProfession"}
+local keep,world={},{db.professions,db.recipes,db.plans,db.projects,db.raidStock,db.mode,db.lastCapture}
+for _,n in ipairs(names) do keep[n]=CP[n] end
+local ui={known=db.ui.knownRecipesOnly,reliable=db.ui.preferReliableSkill,source=db.ui.recSource}
+local level=UnitLevel
+local BEAR,LION,CLAMS,TUNA=3397,3398,6501,7827
+local MEAT,LIONMEAT,SPICE=3730,3731,2692
+UnitLevel=function() return 60 end
+CP.Render=function() end
+CP.OwnsProfession=function() return true end
+local stock,price={},{[MEAT]=290,[LIONMEAT]=123,[SPICE]=40,[6361]=12}
+CP.ItemAvailability=function(_,id) local n=stock[id] or 0;return n,n,0,true,true,0,0 end
+CP.AvailableForPlan=function(_,id) return stock[id] or 0 end
+CP.PriceDetails=function(_,id) local v=price[id];return {price=v,auction=v,ageDays=0,freshness=v and "fresh" or "missing"} end
+db.professions={cooking={skill=122,cap=150}}
+local function recipe(id,name,difficulty)
+  local mats={};for item,n in pairs(CP:Catalog("cooking").recipes[id].mats) do mats[#mats+1]={item,n} end
+  return {learned=true,name=name,mats=mats,difficulty=difficulty,snapshotSkill=122}
+end
+db.recipes={cooking={[BEAR]=recipe(BEAR,"Steak",0),[TUNA]=recipe(TUNA,"Tuna",2)}}
+db.lastCapture={key="cooking",skill=122}
+db.plans,db.projects,db.raidStock,db.mode={},nil,nil,"cash"
+db.ui.knownRecipesOnly=true;db.ui.recSource={}
+local function path() CP.pathCache=nil;CP:InvalidateReservations();return CP:CheapestPath("cooking") end
+
+for _,reliable in ipairs({true,false}) do
+  db.ui.preferReliableSkill=reliable
+  stock={[MEAT]=30}
+  local p=path()
+  assert(#p.segments==1 and p.segments[1].id==BEAR and p.reached==150,"Thirty bear meat are cooked, not thirty fish bought")
+  local rec=CP:Recommendation("cooking")
+  assert(rec.id==BEAR and rec.count==28)
+  for _,m in ipairs(rec.materials) do assert(m.id==SPICE or (m.quantity or 0)==0,"Only the spice is missing") end
+  assert(not table.concat({rec.detail or "",rec.extra or ""}," "):find("Spartipp",1,true),"No tip to buy fish instead")
+  assert(CP:GenerateAutomaticRoute("cooking",122,150).steps[1].id==BEAR,"The plan says the same")
+  -- rare meat is still not burned for a few copper
+  price[MEAT]=90000;assert(path().segments[1].id==TUNA);price[MEAT]=290
+end
+-- The recipe in the bags is seen although its meat would be gone by the time it is needed.
+db.ui.preferReliableSkill=true;stock={[MEAT]=19,[LIONMEAT]=12}
+db.recipes.cooking[LION]=recipe(LION,"Chops",0)
+local both=path();assert(both.reached==150)
+for _,s in ipairs(both.segments) do assert(s.id==BEAR or s.id==LION,"Two kinds of meat reach to the end") end
+
+for _,n in ipairs(names) do CP[n]=keep[n] end
+db.professions,db.recipes,db.plans,db.projects,db.raidStock,db.mode,db.lastCapture=(unpack or table.unpack)(world,1,7)
+db.ui.knownRecipesOnly,db.ui.preferReliableSkill,db.ui.recSource=ui.known,ui.reliable,ui.source
+UnitLevel=level;CP.pathCache=nil;CP:InvalidateReservations()
+
+-- One character under two realm names is one character.
+local account,me=CP.account,CP.characterKey
+CP.characterKey="Main-"
+CP.account={characters={
+  ["Main-"]={name="Main",realm="",class="SHAMAN",faction="Horde",updated=900,bags={},bank={}},
+  ["Bank-Old"]={name="Bank",realm="Old",class="SHAMAN",faction="Horde",updated=100,bankScanned=100,bags={},bank={[MEAT]=11},learned={cooking={[1]=true}}},
+  ["Bank-"]={name="Bank",realm="",class="SHAMAN",faction="Horde",updated=800,bankScanned=700,bags={},bank={[SPICE]=2}},
+  ["Bank-Else"]={name="Bank",realm="Else",class="MAGE",faction="Horde",updated=50,bags={},bank={[MEAT]=3}},
+  ["Main-New"]={name="Main",realm="New",class="SHAMAN",faction="Horde",updated=50,bankScanned=50,bags={},bank={[MEAT]=4}},
+}}
+assert(CP:MergeCharacters()==2)
+local c=CP.account.characters
+assert(not c["Bank-Old"] and not c["Bank-"].bank[MEAT] and c["Bank-"].bank[SPICE]==2,"The newer bank counts")
+assert(c["Bank-"].learned.cooking[1],"What only the old entry knew stays")
+assert(c["Main-"].bank[MEAT]==4 and not c["Main-New"],"A bank never read under the new name is taken over")
+assert(c["Bank-Else"],"Another character with that name is left alone")
+assert(CP:MergeCharacters()==0)
+CP.account,CP.characterKey=account,me;CP.altIndex=nil
+print("PASS: 2.1.8 meat from the bank before fish from the auction house, one entry per character")

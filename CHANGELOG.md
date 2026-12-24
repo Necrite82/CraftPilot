@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.1.8
+
+- **Material aus der Bank geht vor Einkauf:** Liegt der Hauptteil eines Rezepts bei dir oder deinen Twinks und fehlt nur eine Kleinigkeit wie ein Gewürz vom Händler, nimmt CraftPilot dieses Rezept. Bisher schickte es dich manchmal ins Auktionshaus, um Dutzende Zutaten für ein grünes Rezept mit wenig Aussicht auf Skillpunkte zu kaufen, nur weil das ein paar Kupfer sparte. Das gilt für alle Herstellungsberufe.
+- **Viele Herstellungen zählen als Aufwand:** Ein grünes Rezept muss jetzt spürbar günstiger sein, um ein sicheres zu verdrängen. Bei „Sichere Farben bevorzugen“ zählt das am stärksten.
+- **Rezepte in deinen Taschen** werden auch dann eingeplant, wenn ihr Material erst später auf dem Weg gebraucht wird.
+- **Weniger Hin und Her:** Der Skillweg wechselt nicht mehr zwischen zwei Rezepten, wenn das kein Geld spart.
+- **Keine doppelten Twinks mehr:** Manche Charaktere waren zweimal gespeichert, mit und ohne Realmnamen. Ihr alter Bankbestand zählte dann noch einmal mit. Beim nächsten Einloggen werden sie zusammengeführt, der neuere Stand gilt.
+- „Warum dieses Rezept?“ sagt dazu, wenn du das meiste schon hast. Der Spartipp rät dann nicht mehr zum Einkaufen.
+- Gespeicherte Pläne werden nach dem Update von selbst neu berechnet.
+
 ## 2.1.7
 
 - Datenaktualisierung: Alchemy.
