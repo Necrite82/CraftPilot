@@ -146,11 +146,20 @@ function CP:MailForTwinks()
   local me=self.CurrentCharacter and self:CurrentCharacter()
   local out={}
   if not me then return out end
+  -- Your own plans keep their share, and nothing is promised to two twinks.
+  local left,reserved={},self.ReservedItems and self:ReservedItems() or {}
+  local twinks={}
   for charKey,c in pairs(self.account and self.account.characters or {}) do
-    if charKey~=self.characterKey and c.realm==me.realm and c.faction==me.faction then
+    if charKey~=self.characterKey and self:SameHome(c,me) then twinks[#twinks+1]=charKey end
+  end
+  table.sort(twinks)
+  for _,charKey in ipairs(twinks) do
+    local c=self.account.characters[charKey]
+    do
       local items={}
       for id,n in pairs(c.needs or {}) do
-        local have=self:RawItemCount(id,false)
+        local have=left[id] or math.max(0,self:RawItemCount(id,false)-(reserved[id] and reserved[id].need or 0))
+        left[id]=have-math.min(have,n)
         if have>0 then items[#items+1]={id=id,count=math.min(have,n),name=self:ItemName(id)} end
       end
       if #items>0 then
@@ -577,7 +586,8 @@ frame:SetScript("OnEvent",function(_,event)
   elseif event=="PLAYER_MONEY" then
     CP:TrackMoney()
   elseif event=="MAIL_SHOW" or event=="MAIL_INBOX_UPDATE" then
-    CP:SnapshotMail()
+    -- Right after opening the inbox may not be there yet; the update that follows tells whether it is empty.
+    if event~="MAIL_SHOW" or (safe(GetInboxNumItems) or 0)>0 then CP:SnapshotMail() end
     if event=="MAIL_SHOW" then
       if not CP.sendMailHooked and type(hooksecurefunc)=="function" and type(SendMail)=="function" then
         CP.sendMailHooked=true
@@ -668,7 +678,7 @@ function CP:TwinkCards(key)
       profs[#profs+1]=(meta and meta.name or pkey).." "..(p.skill or 0).."/"..(p.cap or 0)
     end
     table.sort(profs)
-    local reach=me and c.realm==me.realm and c.faction==me.faction
+    local reach=me and self:SameHome(c,me)
     local seen=c.updated and type(date)=="function" and date("%d.%m. %H:%M",c.updated) or "?"
     cards[#cards+1]={title=(c.name or row.key)..(row.key==self.characterKey and L(" (du)") or "")..(c.level and (" · "..L("Stufe ")..c.level) or ""),
       detail=(#profs>0 and table.concat(profs," · ") or L("Keine Berufe erfasst")),

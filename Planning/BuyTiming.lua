@@ -13,19 +13,26 @@ local function store(self)
   root.priceTrend=root.priceTrend or {}
   local me=self.CurrentCharacter and self:CurrentCharacter()
   local realm=(me and me.realm) or "?"
-  root.priceTrend[realm]=root.priceTrend[realm] or {}
-  return root.priceTrend[realm]
+  -- Horde and Alliance have their own auction houses.
+  local house=realm.."|"..tostring(me and me.faction or "?")
+  if type(root.priceTrend[house])~="table" then
+    root.priceTrend[house]=type(root.priceTrend[realm])=="table" and root.priceTrend[realm] or {}
+    root.priceTrend[realm]=nil
+  end
+  return root.priceTrend[house]
 end
 
 -- Today's lowest seen price; days older than two weeks are dropped.
-function CP:RecordPrice(item,price)
+-- A price from an older scan belongs to the day of that scan.
+function CP:RecordPrice(item,price,age)
   if type(item)~="number" or type(price)~="number" or price<=0 then return end
   local s=store(self);if not s then return end
-  local d=today()
+  local d=today()-math.max(0,math.floor(tonumber(age) or 0))
+  if d<=today()-KEEP then return end
   local days=s[item] or {}
   s[item]=days
   if not days[d] or price<days[d] then days[d]=price end
-  for day in pairs(days) do if day<=d-KEEP then days[day]=nil end end
+  for day in pairs(days) do if day<=today()-KEEP then days[day]=nil end end
 end
 
 -- Average of the days before today, and how many there are.
@@ -41,16 +48,17 @@ end
 -- Materials the path still has to buy that are at least 20 % below their usual price, biggest saving first.
 function CP:BuyTimingDeals(key,limit)
   local path=self.CheapestPath and self:CheapestPath(key)
-  if not path or not path.quantities then return {} end
+  local wanted=path and (path.needs or path.quantities)
+  if not wanted then return {} end
   local out={}
-  for item,q in pairs(path.quantities) do
+  for item,q in pairs(wanted) do
     local p=self:PriceDetails(item)
     local now=p.auction
     if now then
-      self:RecordPrice(item,now)
+      self:RecordPrice(item,now,p.ageDays)
       local usual,days=self:UsualPrice(item)
-      local need=math.ceil(q)-(self:ItemAvailability(item) or 0)
-      if usual and days>=3 and need>0 and now<=usual*.8 and p.source~=L("Haendler") then
+      local need=math.ceil(q-1e-6)-(self:AvailableForPlan(item,key) or 0)
+      if usual and days>=3 and need>0 and p.freshness~="stale" and p.freshness~="aging" and now<=usual*.8 and p.source~=L("Haendler") then
         local saving=math.floor((usual-now)*need)
         if saving>=5000 then
           out[#out+1]={id=item,name=self:ItemName(item),now=now,usual=usual,need=need,saving=saving,

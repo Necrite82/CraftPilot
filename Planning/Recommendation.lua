@@ -138,9 +138,9 @@ function CP:Recommendation(key)
   if deal then extras[#extras+1]="|cff8fd6a6"..L("Jetzt günstig: ")..self:BuyTimingText(deal).."|r" end
   if #pickups>0 then extras[#extras+1]=L("Von Twinks: ")..table.concat(pickups,", ") end
   -- Saving tip: a recipe (perhaps still to learn) that is much cheaper per point right now than the pick,
-  -- e.g. a green one the "reliable" setting passes over.
+  -- e.g. a green one the "reliable" setting passes over. No reason to go shopping while the pick lies in the bank.
   local tip
-  if first and path and path.perPointNow then
+  if first and path and path.perPointNow and not (path.ownNow or {})[first.id] then
     local mine=path.perPointNow[first.id]
     for _,o in ipairs(path.optionsNow or {}) do
       if o.id~=first.id and mine and o.perPoint<mine*0.6 then tip=o;break end

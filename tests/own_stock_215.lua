@@ -89,7 +89,46 @@ for _,key in ipairs({"alchemy","blacksmithing","cooking","enchanting","engineeri
 end
 assert(#failed==0,#failed.." of "..checked..": "..table.concat(failed,"; ",1,math.min(5,#failed)))
 print("Info: own stock first in "..professions.." professions, "..checked.." cases, "..dear.." too dear to burn")
-stock={}
+
+-- The dearest material of a safe recipe lies on a twink, the small rest comes from the vendor: that goes before
+-- thirty green crafts bought at the auction house, and before any other purchase from scratch at half the price.
+-- First aid takes one material only and has no such case.
+local flat=CP.PriceDetails
+local main,rest
+CP.PriceDetails=function(_,id) local v=id==main and 290 or rest and rest[id] and 40 or 25;return {price=v,auction=v,ageDays=0,freshness="fresh"} end
+for _,reliable in ipairs({true,false}) do
+  db.ui.preferReliableSkill=reliable
+  local tried,bad=0,{}
+  for _,key in ipairs({"alchemy","blacksmithing","cooking","enchanting","engineering","firstaid","leatherworking","tailoring"}) do
+    for _,skill in ipairs({60,122,170,230,280}) do
+      db.professions={[key]={skill=skill,cap=300}};db.recipes={[key]={}}
+      local safe={}
+      for id,r in pairs(CP:Catalog(key).recipes) do
+        local chance=CP:CatalogSkillChance(r,skill)
+        if (r.learn or 1)<=skill and chance>0 and next(r.mats or {}) and not CP:LongCooldown(r) and not r.unavailable and not r.twin then
+          local mats={};for item,n in pairs(r.mats) do mats[#mats+1]={item,n} end
+          db.recipes[key][id]={learned=true,name=r.name,mats=mats,difficulty=CP:ReferenceDifficulty(r.colors,skill),snapshotSkill=skill}
+          local others=0;for _,m in ipairs(mats) do others=others+m[2] end
+          -- one spice beside the meat
+          if chance>=.99 and #mats==2 and others<=3 then safe[#safe+1]=id end
+        end
+      end
+      for _,id in ipairs(safe) do
+        rest={};main=nil
+        for item,n in pairs(CP:Catalog(key).recipes[id].mats) do if not main or n>CP:Catalog(key).recipes[id].mats[main] or (n==CP:Catalog(key).recipes[id].mats[main] and item<main) then main=item end end
+        for item in pairs(CP:Catalog(key).recipes[id].mats) do if item~=main then rest[item]=true end end
+        stock={[main]=30};CP.pathCache=nil;CP:InvalidateReservations()
+        local found=CP:CheapestPath(key,skill,skill+1)
+        local first=found and found.segments[1]
+        tried=tried+1
+        local uses=first and (found.needs[main] or 0)>0
+        if not uses then bad[#bad+1]=key.." "..skill.." "..id.." -> "..tostring(first and first.id).." costs "..tostring(first and first.cost) end
+      end
+    end
+  end
+  assert(tried>=40 and #bad==0,#bad.." of "..tried..": "..table.concat(bad,"; ",1,math.min(5,#bad)))
+end
+CP.PriceDetails=flat;db.ui.preferReliableSkill=false;stock={}
 assert(CP:LongCooldown({cooldown=86400}) and not CP:LongCooldown({cooldown=3}) and not CP:LongCooldown({}))
 
 -- Shopping round: fetching letters buys nothing, vendor and auction house add up.

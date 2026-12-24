@@ -8,10 +8,11 @@ local D=CP.Data
 -- Options for profession `key`: {item, need, via={key,id,recipe}, unitBuy, unitMake, saving, points, prof, skill}.
 function CP:SecondProfessionOptions(key)
   local path=self.CheapestPath and self:CheapestPath(key)
-  if not path or not path.quantities then return {} end
+  local wanted=path and (path.needs or path.quantities)
+  if not wanted then return {} end
   local out={}
-  for item,q in pairs(path.quantities) do
-    local need=math.ceil(q)-(self:ItemAvailability(item) or 0)
+  for item,q in pairs(wanted) do
+    local need=math.ceil(q-1e-6)-(self:AvailableForPlan(item,key) or 0)
     if need>0 then
       for _,p in ipairs(self.ItemProducers and self:ItemProducers(item) or {}) do
         local mine=p.key~=key and self.db.professions[p.key]

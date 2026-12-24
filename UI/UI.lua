@@ -1959,6 +1959,7 @@ end
 -- 1.4.4: catch up on what changed while the window was closed.
 frame:HookScript("OnShow",function()
   if CP.renderStale and CP.db then CP.renderStale=false;CP:Render() end
+  if CP.db then CP:FollowPlansSoon() end
 end)
 -- Re-render once after resizing settles instead of on every size step.
 local resizeToken=0

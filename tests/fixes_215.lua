@@ -67,6 +67,8 @@ db.plans={engineering={start=10,target=35,crafts={}}};CP:InvalidateReservations(
 assert(CP:ProjectRequirements()[600]==7,"An empty plan does not swallow the goal")
 db.plans.engineering.autoRoute={materials={}};CP:InvalidateReservations()
 assert(CP:ProjectRequirements()[600]==nil,"A real plan counts the materials itself")
+db.plans.engineering.autoRoute.target=35;CP:InvalidateReservations()
+assert(CP:ProjectRequirements()[600]==7,"A plan that ends earlier leaves the rest to the goal")
 db.projects=nil
 
 -- An open profession window does not pull the view back.

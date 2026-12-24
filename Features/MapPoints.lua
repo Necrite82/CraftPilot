@@ -254,7 +254,7 @@ function CP:RecipeMapPoints(key,id)
     end
   end
   for _,p in ipairs(self:RecipeSourceMapPoints(key,id)) do points[#points+1]=p end
-  local teacher=self:RecipeTeachers(key,id)[1]
+  local teacher=self:RecipeTeachers(key,id,300)[1]
   if teacher then
     local p=point(teacher.location,"trainer",teacher.name,teacher.approximate and L("Möglicher Lehrer") or nil)
     if p then points[#points+1]=p end

@@ -1,5 +1,28 @@
 # Changelog
 
+## 2.1.8
+
+- **Material aus der Bank geht vor Einkauf:** Liegt der Hauptteil eines Rezepts bei dir oder deinen Twinks und fehlt nur eine Kleinigkeit wie ein Gewürz vom Händler, nimmt CraftPilot dieses Rezept. Bisher schickte es dich manchmal ins Auktionshaus, um Dutzende Zutaten für ein grünes Rezept mit wenig Aussicht auf Skillpunkte zu kaufen, nur weil das ein paar Kupfer sparte. Das gilt für alle Herstellungsberufe.
+- **Viele Herstellungen zählen als Aufwand:** Ein grünes Rezept muss jetzt spürbar günstiger sein, um ein sicheres zu verdrängen. Bei „Sichere Farben bevorzugen“ zählt das am stärksten.
+- **Rezepte in deinen Taschen** werden auch dann eingeplant, wenn ihr Material erst später auf dem Weg gebraucht wird.
+- **Weniger Hin und Her:** Der Skillweg wechselt nicht mehr zwischen zwei Rezepten, wenn das kein Geld spart.
+- **Keine doppelten Twinks mehr:** Manche Charaktere waren zweimal gespeichert, mit und ohne Realmnamen. Ihr alter Bankbestand zählte dann noch einmal mit. Beim nächsten Einloggen werden sie zusammengeführt, der neuere Stand gilt.
+- „Warum dieses Rezept?“ sagt dazu, wenn du das meiste schon hast. Der Spartipp rät dann nicht mehr zum Einkaufen.
+- **Einmal einkaufen reicht:** Wer genau das gekauft hatte, was im Korb stand, bekam nach der Neuberechnung oft eine weitere Einkaufsliste. Jetzt bleibt der Plan bei dem, wofür du eingekauft hast.
+- **Kein Zickzack für Anfänger:** Statt „1 Stoffballen, 1 Hose, 1 Stoffballen …“ fasst der Skillweg solche Schritte zu Blöcken zusammen, wenn das kaum mehr kostet.
+- **„Wenig Wege“** wählt bei gleich vielen Wegen jetzt das günstigere Rezept.
+- **Nur vermutete Lehrer** sind die letzte Wahl. Bisher schickte der Skillweg dich manchmal wegen eines Rezepts auf Reisen, dessen Lehrer niemand bestätigt hat.
+- **Reservierte Mengen:** Brauchen zwei Berufe dasselbe Material, zählt beides zusammen. Die Verkaufswarnung und „Verwerten“ übersahen vorher einen Teil.
+- **Briefhilfe:** verspricht Material nicht mehr zwei Twinks zugleich und behält, was deine eigenen Pläne brauchen.
+- **„Jetzt günstig“** erscheint nur noch bei frischen Preisen. Preise von Horde und Allianz werden getrennt gemerkt.
+- **Projektziele** behalten das Material für den Rest des Weges, auch wenn ein Plan desselben Berufs früher endet.
+- **Einkaufskorb:** Selbst gemachte Zwischenprodukte stehen nicht mehr zusätzlich darin, „Fehlmengen zur Einkaufsliste“ verdoppelt nichts mehr, und „Gekauftes entfernen“ lässt stehen, was noch fehlt.
+- Änderungen an Gelb, Grün, Vorausplanen und AH-Abzug rechnen gespeicherte Pläne sofort neu.
+- „Karte“ zeigt Lehrer auch für Rezepte über deinem Skill und für fremde Berufe. Gemerkte Koch- und Erste-Hilfe-Rezepte fehlen nicht mehr auf der Wunschliste.
+- Lernkosten stehen im Skillweg nur noch einmal, verlernte Berufe verschwinden auch aus den Abklingzeiten, und das Sammeltempo stimmt bei mehreren Funden aus einer Ader.
+- Beschädigte Twink-Daten verhindern den Start nicht mehr.
+- Gespeicherte Pläne werden nach dem Update von selbst neu berechnet.
+
 ## 2.1.7
 
 - Datenaktualisierung: Alchemy.

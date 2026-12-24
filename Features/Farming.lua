@@ -43,7 +43,7 @@ function CP:Gatherers(prof,need)
   local me=self.CurrentCharacter and self:CurrentCharacter()
   for charKey,c in pairs(self.account and self.account.characters or {}) do
     local p=c.professions and c.professions[prof]
-    if charKey~=self.characterKey and me and p and c.realm==me.realm and c.faction==me.faction and (p.skill or 0)>=need then
+    if charKey~=self.characterKey and me and p and self:SameHome(c,me) and (p.skill or 0)>=need then
       out[#out+1]={name=c.name or charKey,skill=p.skill}
     end
   end

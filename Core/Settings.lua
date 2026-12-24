@@ -277,7 +277,7 @@ function CP:SettingsCards()
     slider(L("Gelb: weitere Skillpunkte "),ui.yellowPoints or 0,0,75,1,"",function(value) ui.yellowPoints=value;CP.pathCache=nil;CP:SkillPolicyChanged() end),
     slider(L("Grün: weitere Skillpunkte "),ui.greenPoints or 0,0,75,1,"",function(value) ui.greenPoints=value;CP.pathCache=nil;CP:SkillPolicyChanged() end),
     check("planAhead",L("Vorausschauend planen"),L("Vergleicht früh hergestellte Zwischenprodukte mit ihrem Bedarf in späteren Schritten."),ui.planAhead~=false,"advanced"),
-    slider(L("AH-Abzug beim Verkauf "),tonumber(ui.economyCut) or 5,0,30,1,"%",function(value) ui.economyCut=value;CP.pathCache=nil;CP:Render() end),
+    slider(L("AH-Abzug beim Verkauf "),tonumber(ui.economyCut) or 5,0,30,1,"%",function(value) ui.economyCut=value;CP.pathCache=nil;CP:Render();CP:FollowPlansSoon() end),
     {title=L("Merchant's Favor in Gold umrechnen"),detail=L("Was dich 1 Favor beim Füllen der Waylaid Crates kostet. Dann zählen Favor-Rezepte im günstigsten Weg mit. 0 = nicht umrechnen."),footer="",icon=ICON,color="blue",group="advanced"},
     slider(L("Silber je Favor "),math.floor((tonumber(ui.favorRate) or 0)/100),0,200,1,"s",function(value) ui.favorRate=value*100;CP.pathCache=nil;CP:SkillPolicyChanged() end),
     {title=self:QuestieStatus(),detail=L("Empfohlen, nicht nötig: liefert alle Lehrer, Händlerstandorte, Sammelgebiete und Bosse als Rezeptquelle. Ohne QuestieDB nutzt CraftPilot seine eigene Lehrerliste."),footer="",icon=ICON,color=self:QuestieProvider() and "green" or "gold",group="advanced"},

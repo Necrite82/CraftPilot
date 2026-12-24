@@ -5,7 +5,7 @@ function CP:TrainerRecipeFee(key,id,atSkill)
   local catalog=self:RecipeVendorCatalog(key)
   local recipe=catalog and catalog.recipes[id]
   local prof=self.db.professions[key]
-  if not recipe or not prof or recipe.spec or recipe.rep or recipe.unavailable or recipe.twin then return nil end
+  if not recipe or not (prof or atSkill) or recipe.spec or recipe.rep or recipe.unavailable or recipe.twin then return nil end
   local level=type(UnitLevel)=="function" and UnitLevel("player") or 0
   if (recipe.charLevel or recipe.reqLevel or 0)>level then return nil end
   local faction=type(UnitFactionGroup)=="function" and UnitFactionGroup("player")

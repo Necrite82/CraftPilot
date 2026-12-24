@@ -232,10 +232,14 @@ local function projectStatus(self,project,pool)
       st.text=string.format(L("%s auf %d (jetzt %d)"),profName(s.key),s.target,st.current)
       -- A plan of its own already counts these materials; an empty one (made by just looking at the page) does not.
       local plan=self.db.plans[s.key]
-      if not st.done and not (plan and (plan.autoRoute or next(plan.crafts or {}))) then
+      -- One that ends before the goal leaves the rest of the way to it.
+      local from
+      local ending=plan and plan.autoRoute and plan.autoRoute.target
+      if ending and ending<s.target then from=math.max(st.current,ending) end
+      if not st.done and (from or not (plan and (plan.autoRoute or next(plan.crafts or {})))) then
         -- Counted with the plain stock: the reservations are only being added up here.
         local busy=self.pathStockBusy;self.pathStockBusy=true
-        local ok,path=pcall(self.CheapestPath,self,s.key,nil,s.target)
+        local ok,path=pcall(self.CheapestPath,self,s.key,from,s.target)
         self.pathStockBusy=busy
         local shares=pool.shares;local share=shares and (shares[s.key] or {}) or {}
         if shares then shares[s.key]=share end
