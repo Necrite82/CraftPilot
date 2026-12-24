@@ -479,6 +479,14 @@ function CP:RankSources(key,rank)
   return rank and D.rankSources and D.rankSources[key] and D.rankSources[key][rank.cap] or nil
 end
 
+-- The one your faction can use.
+function CP:RankSource(key,rank)
+  local side=safe(UnitFactionGroup,"player")
+  for _,source in ipairs(self:RankSources(key,rank) or {}) do
+    if source.faction=="B" or source.faction==side then return source end
+  end
+end
+
 local function playerMap()
   return C_Map and safe(C_Map.GetBestMapForUnit,"player") or nil
 end

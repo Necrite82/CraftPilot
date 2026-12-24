@@ -16,6 +16,39 @@ local book,trainer
 for _,p in ipairs(points) do if p.kind=="book" then book=p end;if p.kind=="trainer" then trainer=p end end
 assert(book and book.map==1440 and book.location.name=="Shandrina","book vendor on the map")
 assert(trainer,"usual trainers on the map too")
+-- The next rank: every text names the vendor and the zone, the map opens there and not in the zone you stand in.
+do
+  local record,map=CP.db.professions,C_Map.GetBestMapForUnit
+  local before={record.firstaid,record.fishing}
+  C_Map.GetBestMapForUnit=function() return 1456 end
+  for side,places in pairs({Horde={cooking={"Wulan",1443},firstaid={"Balai Lok'Wein",1445},fishing={"Old Man Heming",1434}},
+    Alliance={cooking={"Shandrina",1440},firstaid={"Deneb Walker",1417},fishing={"Old Man Heming",1434}}}) do
+    UnitFactionGroup=function() return side end
+    for key,place in pairs(places) do
+      record[key]={skill=150,cap=150}
+      local text=CP:RankGate(key).text
+      assert(text:find(place[1],1,true) and text:find(CP:RankSource(key).zone,1,true),"vendor and zone named: "..text)
+      assert(CP:ShowTrainerMap(key))
+      local shown,zones=CP:MapPointsShown()
+      assert(zones[1].map==place[2],side.." "..key.." opens in the zone of the book")
+      local pins=0
+      for _,p in ipairs(shown) do if p.title==place[1] and p.map==place[2] then pins=pins+1;assert(p.kind=="book" and p.label==place[1]) end end
+      assert(pins==1,"one pin for the vendor")
+      -- nowhere near the cap: your own zone comes first, unless the rank is asked for
+      record[key]={skill=80,cap=150}
+      CP:ShowTrainerMap(key)
+      local _,mine=CP:MapPointsShown()
+      local home;for _,z in ipairs(mine) do if z.map==1456 then home=true end end
+      if home then assert(mine[1].map==1456,"own zone first") end
+      CP:ShowTrainerMap(key,true)
+      assert(select(2,CP:MapPointsShown())[1].map==place[2])
+    end
+  end
+  C_Map.GetBestMapForUnit=map
+  record.firstaid,record.fishing=before[1],before[2]
+  record.cooking={skill=140,cap=150}
+  UnitFactionGroup=function() return "Alliance" end
+end
 -- Artisan: needs 225, quest for first aid
 CP.db.professions.cooking={skill=225,cap=225}
 local artisan=CP:NextRank("cooking");assert(artisan.cap==300 and artisan.min==225)

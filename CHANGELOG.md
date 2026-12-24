@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.1.9
+
+- **Nächster Rang mit Ortsangabe:** Bei Kochen, Erste Hilfe und Angeln nennt CraftPilot jetzt den Verkäufer des Buchs und sein Gebiet, zum Beispiel Wulan in Desolace. Bisher stand dort nur „beim Händler“.
+- **Karte öffnet am richtigen Ort:** Steht der nächste Rang an, zeigt „Karte“ zuerst das Gebiet, in dem du ihn lernst, und beschriftet die Stelle. Vorher öffnete sie dein aktuelles Gebiet mit Lehrern, die dir nicht weiterhelfen.
+- Neuer Knopf „Rang auf Karte“ im Skillweg, sobald dein Plan über deinen jetzigen Rang hinausgeht.
+
 ## 2.1.8
 
 - **Material aus der Bank geht vor Einkauf:** Liegt der Hauptteil eines Rezepts bei dir oder deinen Twinks und fehlt nur eine Kleinigkeit wie ein Gewürz vom Händler, nimmt CraftPilot dieses Rezept. Bisher schickte es dich manchmal ins Auktionshaus, um Dutzende Zutaten für ein grünes Rezept mit wenig Aussicht auf Skillpunkte zu kaufen, nur weil das ein paar Kupfer sparte. Das gilt für alle Herstellungsberufe.

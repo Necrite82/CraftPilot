@@ -217,13 +217,13 @@ function CP:RankGate(key)
     gate.text=string.format(L("%s (bis %d) jetzt beim Lehrer lernbar."),gate.name,gate.cap)
   end
   -- 1.4.0: secondary professions learn Expert from a book and Artisan in the world or by a quest.
-  local source=self.RankSources and (self:RankSources(key,rank) or {})[1]
+  local source=self:RankSource(key,rank)
   if source and source.how=="book" then
-    gate.how=string.format(L("Buch „%s“ beim Händler kaufen und lesen"),self:ItemName(source.book))
+    gate.how=string.format(L("Buch „%s“ bei %s (%s) kaufen und lesen"),self:ItemName(source.book),source.name,source.zone)
   elseif source and source.how=="quest" then
-    gate.how=string.format(L("Quest „%s“ abschließen"),self:RankQuestName(source))
+    gate.how=string.format(L("Quest „%s“ bei %s (%s) abschließen"),self:RankQuestName(source),source.name,source.zone)
   elseif source then
-    gate.how=string.format(L("bei %s lernen"),source.name)
+    gate.how=string.format(L("bei %s (%s) lernen"),source.name,source.zone)
   end
   if gate.how then
     if gate.ok then gate.text=string.format(L("%s (bis %d): %s."),gate.name,gate.cap,gate.how)

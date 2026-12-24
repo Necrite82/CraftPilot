@@ -69,11 +69,26 @@ function CP:VendorMapPoints(key)
   return points
 end
 
-function CP:ShowTrainerMap(key)
-  local points={}
-  for _,p in ipairs(self:TrainerMapPoints(key)) do points[#points+1]=p end
-  for _,p in ipairs(self:VendorMapPoints(key)) do points[#points+1]=p end
-  return self:ShowMap(string.format(L("Lehrer & Händler · %s"),profName(self,key)),points)
+-- With the next rank due (or asked for) the map opens where it is taught, not in your zone: the book vendors of the
+-- secondary professions are far away from the city trainers.
+function CP:ShowTrainerMap(key,nextRank)
+  local points,byPlace={},{}
+  local _,rank,recommended=self:TrainerChoices(key)
+  local record=self.db.professions[key] or {}
+  local skill=record.skill or 0
+  local due=rank and (nextRank or skill>=rank.min and skill>=(record.cap or 0)-10)
+  local focus
+  for _,p in ipairs(self:TrainerMapPoints(key)) do
+    points[#points+1]=p
+    byPlace[p.map..":"..tostring(p.title)]=p
+    if due and p.location==recommended then focus=p;p.label=p.title end
+  end
+  for _,p in ipairs(self:VendorMapPoints(key)) do
+    -- a book vendor often sells recipes too: one pin for both
+    local same=byPlace[p.map..":"..tostring(p.title)]
+    if same then same.sub=same.sub.."\n"..p.sub else points[#points+1]=p end
+  end
+  return self:ShowMap(string.format(L("Lehrer & Händler · %s"),profName(self,key)),points,focus)
 end
 
 -- Tour stops (learning tour, collection tour) numbered in order.
