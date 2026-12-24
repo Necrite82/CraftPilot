@@ -124,11 +124,12 @@ end
 -- Missing amounts for Auctionator: materials for items to craft, the items themselves where buying is cheaper.
 function CP:RaidStockShopping()
   local missing,total,unknown={},0,0
+  local counted={}
   local ledger=self:ReservationLedger()
   local allocated=ledger.allocated.raid or {}
   for _,row in ipairs(self:RaidStockRows()) do
     if row.how=="buy" then
-      missing[row.item]=(missing[row.item] or 0)+row.missing;total=total+row.missing*row.ah
+      missing[row.item]=(missing[row.item] or 0)+row.missing;total=total+row.missing*row.ah;counted[row.item]=row.missing
     elseif row.how=="craft" then
       local crafts=math.ceil(row.missing/(row.yield or 1))
       for mat,n in pairs(row.mats) do
@@ -143,11 +144,9 @@ function CP:RaidStockShopping()
     if self:RaidStock()[mat] then
       for _,row in ipairs(self:RaidStockRows()) do if row.item==mat then own=math.max(0,own-math.min(row.have,row.count)) end end
     end
-    do
-      local left=math.max(0,n-own)
-      missing[mat]=left>0 and left or nil
-      if left>0 then total=total+left*(self:PriceDetails(mat).price or 0) end
-    end
+    local left=math.max(0,n-own)
+    missing[mat]=left>0 and left or nil
+    if left>0 then total=total+math.max(0,left-(counted[mat] or 0))*(self:PriceDetails(mat).price or 0) end
   end
   return missing,total,unknown
 end
