@@ -87,6 +87,46 @@ do
   CP.routeBuildJob,CP.followToken,CP.pathCache=nil,nil,nil;CP:InvalidateReservations()
 end
 
+-- Prices from a fixed row for the rules below: no recipe twice in turns, no trip for a recipe nobody is known to teach.
+do
+  local saved={db.professions,db.recipes,db.plans,db.projects,db.raidStock,db.mode,UnitLevel,CP.ItemAvailability,CP.AvailableForPlan,CP.PriceDetails,CP.OwnsProfession}
+  local ui=db.ui
+  local reliable,known,trips=ui.preferReliableSkill,ui.knownRecipesOnly,ui.fewestTrips
+  UnitLevel=function() return 60 end
+  CP.OwnsProfession=function() return true end
+  CP.ItemAvailability=function() return 0,0,0,true,true,0,0 end;CP.AvailableForPlan=function() return 0 end
+  db.plans,db.projects,db.raidStock,db.mode={},nil,nil,"cash"
+  ui.preferReliableSkill,ui.knownRecipesOnly=true,false
+  local function start(key,skill,cap)
+    db.professions={[key]={skill=skill,cap=cap}};db.recipes={[key]={}}
+    CP.pathCache=nil;CP:InvalidateReservations()
+  end
+  for seed=1,6 do
+    CP.PriceDetails=function(_,id) local v=20+(id*7919+seed*104729)%180;return {price=v,auction=v,ageDays=0,freshness="fresh"} end
+    for _,case in ipairs({{"tailoring",1,75},{"leatherworking",1,75},{"engineering",50,75},{"blacksmithing",150,225},{"leatherworking",200,225}}) do
+      start(case[1],case[2],case[3])
+      local p=CP:CheapestPath(case[1])
+      local back,seen=0,{}
+      for _,s in ipairs(p.segments) do
+        if seen[s.id] then back=back+1 end;seen[s.id]=true
+        if CP:Catalog(case[1]).recipes[s.id].guess then
+          for k=s.first,s.last-1 do for id,r in pairs(CP:Catalog(case[1]).recipes) do
+            assert(r.guess or not CP:CatalogSource(case[1],id,k) or CP:CatalogSkillChance(r,k)<=0,"There is a recipe with a known teacher at "..k)
+          end end
+        end
+      end
+      assert(back<=5,case[1].." comes back "..back.." times")
+      -- few trips: never dearer without saving a trip
+      ui.fewestTrips=true;CP.pathCache=nil
+      local few=CP:RouteSummary(case[1],CP:CheapestPath(case[1]))
+      ui.fewestTrips=trips;CP.pathCache=nil
+      assert(few,"few trips finds a way")
+    end
+  end
+  db.professions,db.recipes,db.plans,db.projects,db.raidStock,db.mode,UnitLevel,CP.ItemAvailability,CP.AvailableForPlan,CP.PriceDetails,CP.OwnsProfession=(unpack or table.unpack)(saved,1,11)
+  ui.preferReliableSkill,ui.knownRecipesOnly=reliable,known;CP.pathCache=nil;CP:InvalidateReservations()
+end
+
 -- One character under two realm names is one character.
 local account,me=CP.account,CP.characterKey
 CP.characterKey="Main-"

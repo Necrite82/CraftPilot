@@ -346,6 +346,7 @@ function CP:CheapestPath(key,from,to)
           for item in pairs(mats) do if inStock(item) then fromStock=true;break end end
           candidates[#candidates+1]={id=id,name=self:RecipeName(key,id,recipe.name),cost=net,sale=sale,mats=mats,unit=unit,fromStock=fromStock,
             makes=type(recipe.makes)=="number" and recipe.makes or nil,units=math.max(1,recipe.count or recipe.yield or 1),perPoint=perPoint,chances=chances,rank=rank,
+            guess=recipe.guess and not how.learned or nil,
             learned=how.learned,fee=how.fee or 0,feeUnknown=how.feeUnknown,source=how.source,vendor=how.vendor,item=how.item,at=how.at}
         end
       end
@@ -454,9 +455,12 @@ function CP:CheapestPath(key,from,to)
       if reached<target and solo[reached] then
         local span,cost=0,c.fee
         for k=reached,target-1 do if not solo[k] then break end;span=span+1;cost=cost+solo[k] end
-        local score=fewTrips and -span or cost/span
+        -- few trips: the longest stretch, and of equally long ones the cheapest
+        local score=fewTrips and -span+math.min(.999,cost/span/1e8) or cost/span
+        -- only assumed to be taught somewhere: the last way out, not a reason to travel
+        if c.guess then score=score+1e12 end
         if not extends or score<bestScore then bestScore,bestIndex,extends=score,i,true end
-      elseif reached>=target and not fewTrips then
+      elseif reached>=target and not fewTrips and not c.guess then
         local gain=savings(c,reached)
         if gain>least and (not bestScore or gain>bestScore) then bestScore,bestIndex=gain,i end
       end
@@ -492,7 +496,7 @@ function CP:CheapestPath(key,from,to)
       local bestGain,bestIndex
       for i,c in ipairs(pending) do
         local gain=savings(c,reached)
-        if gain>0 and (not bestGain or gain>bestGain) then bestGain,bestIndex=gain,i end
+        if gain>0 and not c.guess and (not bestGain or gain>bestGain) then bestGain,bestIndex=gain,i end
       end
       if not bestIndex then break end
       allowed[#allowed+1]=table.remove(pending,bestIndex)
@@ -522,7 +526,7 @@ function CP:CheapestPath(key,from,to)
       local later=demands()
       if not next(later) then break end
       local extra={}
-      for _,list in ipairs({pending,rejected}) do for _,c in ipairs(list) do if c.makes and later[c.makes] then extra[#extra+1]=c end end end
+      for _,list in ipairs({pending,rejected}) do for _,c in ipairs(list) do if c.makes and later[c.makes] and not c.guess then extra[#extra+1]=c end end end
       table.sort(extra,function(a,b) if a.fee~=b.fee then return a.fee<b.fee end return a.id<b.id end)
       local best,better=whole(pick,total),false
       for i=0,math.min(6,#extra) do
@@ -536,6 +540,64 @@ function CP:CheapestPath(key,from,to)
       if not better then break end
     end
   end
+
+  -- One bolt, one pair of trousers, one bolt again: craft them in two blocks where that costs no more.
+  local function replay(way)
+    local taken,sum,money,seen={},0,{},{}
+    for k=skill,reached-1 do
+      local c=way[k]
+      local v,spent,used=point(c,k,taken)
+      if not v then return nil end
+      money[k]=spent;sum=sum+spent
+      if not c.learned and not seen[c.id] then seen[c.id]=true;sum=sum+c.fee end
+      for item,n in pairs(used) do taken[item]=n end
+      if c.makes then taken[c.makes]=(taken[c.makes] or 0)-c.units/c.chances[k] end
+    end
+    return sum,money
+  end
+  local function blocks()
+    local tries,from=0,skill
+    local best,money
+    while from<reached and tries<40 do
+      -- the longest stretch from here with two recipes
+      local a,b,to,switches=pick[from],nil,from+1,0
+      while to<reached do
+        local c=pick[to]
+        if c~=a then if not b then b=c elseif c~=b then break end end
+        if c~=pick[to-1] then switches=switches+1 end
+        to=to+1
+      end
+      if switches<3 then
+        from=from+1
+        while from<to and pick[from]==a do from=from+1 end
+      else
+        if not best then best,money=replay(pick);if not best then return end end
+        local count=0;for k=from,to-1 do if pick[k]==a then count=count+1 end end
+        local len=to-from
+        local better
+        for _,pair in ipairs({{a,b,count},{b,a,len-count}}) do
+          local tried={}
+          for _,n in ipairs({pair[3],math.floor(len*.25),math.floor(len*.5),math.floor(len*.75),len}) do
+            if n>0 and not tried[n] then
+              tried[n]=true
+              local way,fits={},true
+              for k=skill,reached-1 do way[k]=pick[k] end
+              for k=from,to-1 do way[k]=k<from+n and pair[1] or pair[2];if not way[k].chances[k] then fits=false;break end end
+              if fits then
+                tries=tries+1
+                local sum,spent=replay(way)
+                if sum and sum<=(better and better.sum or best*1.01+switches*5) then better={sum=sum,money=spent,way=way} end
+              end
+            end
+          end
+        end
+        if better then pick,best,money=better.way,better.sum,better.money end
+        from=to
+      end
+    end
+    if best then spends=money;total=0;for k=skill,reached-1 do total=total+(money[k] or 0) end end
+  end
+  blocks()
 
   local segments={}
   for k=skill,reached-1 do

@@ -469,7 +469,9 @@ function CP:EndgameWishlistCards()
   local cards={}
   local current=self.db.view
   local any=false
-  for _,key in ipairs(CRAFTING) do
+  local all={"cooking","firstaid"}
+  for i,key in ipairs(CRAFTING) do table.insert(all,i,key) end
+  for _,key in ipairs(all) do
     if key~=current and next(self:Wishlist(key)) then
       any=true
       cards[#cards+1]={sectionHeader=true,title=professionName(key)}

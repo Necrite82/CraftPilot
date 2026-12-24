@@ -101,6 +101,7 @@ end
 local function better(a,b)
   if not b then return true end
   if a.unknown~=b.unknown then return a.unknown<b.unknown end
+  if a.guess~=b.guess then return not a.guess end
   if (a.greenPenalty or 0)~=(b.greenPenalty or 0) then return (a.greenPenalty or 0)<(b.greenPenalty or 0) end
   if a.delta~=b.delta then return a.delta<b.delta end
   if a.count~=b.count then return a.count<b.count end
@@ -148,6 +149,7 @@ function CP:GenerateLocalRoute(key,first,last,preferences,materialPrefs,hints,co
         preferred=desired==candidate.id,userPreferred=preferences and preferences[skill]==candidate.id or false,forward=hints and hints[skill]==candidate.id and not (preferences and preferences[skill]) or false,
         unknown=countSet(quote.missing)-countSet(state.missing)+countSet(quote.learningUnknown)-countSet(state.learningUnknown),
         delta=(quote.spent+quote.training-state.spent-state.training)/points,count=crafts,id=candidate.id,
+        guess=candidate.source~="known" and candidate.recipe.guess==true,
         greenPenalty=(self.db.ui.preferReliableSkill and candidate.chance<.5) and 1 or 0
       }
       -- Unknown material prices must not accidentally win as zero-cost items.
@@ -201,7 +203,7 @@ function CP:GenerateLocalRoute(key,first,last,preferences,materialPrefs,hints,co
     price=state.spent,learning=state.training,unpriced=countSet(state.missing)+countSet(state.learningUnknown),
     stale=countSet(state.stale),unknownAge=countSet(state.notes),
     assumptions=assumptions,blocked=noCandidate,preferencesApplied=preferencesApplied,ignoredPreferences=countSet(ignoredPreferences)+countSet(state.ignoredMaterials),
-    dataset=self.catalogBuild,source=self.catalogUpstream,
+    dataset=self.catalogBuild,source=self.catalogUpstream,settings=self:RouteSettings(),
     isEstimate=true,ownedMaterials=shallow(state.usedOwned)
   }
 end

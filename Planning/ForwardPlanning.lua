@@ -114,7 +114,8 @@ function CP:GenerateAutomaticRoute(key,first,last,preferences,materialPrefs,work
   return withReference(self,best,key,first,last,preferences,materialPrefs,work)
 end
 
-local function settings(self)
+-- The settings a route was made with.
+function CP:RouteSettings()
   local ui=self.db.ui
   return table.concat({self:SkillPolicyToken(),tostring(self.db.mode),tostring(ui.preferReliableSkill),tostring(ui.fastestSkill),tostring(ui.fewestTrips),
     tostring(ui.knownRecipesOnly),tostring(ui.countSales)},"|")
@@ -187,7 +188,6 @@ function CP:RequestRouteBuild(key,done,quiet)
       if iterations>=8 or GetTimePreciseSec()-slice>.01 then iterations=0;coroutine.yield() end
     end}
     local route,err=self:GenerateAutomaticRoute(key,job.first,job.last,job.preferences,job.materials,work)
-    if route then route.settings=settings(self) end
     if route and quiet then route=keepBought(self,key,p.autoRoute,route,job.first,job.last,job.preferences,job.materials,{candidates={},yield=work.yield}) end
     return route,err
   end)
