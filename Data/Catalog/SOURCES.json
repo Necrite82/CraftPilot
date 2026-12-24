@@ -1,8 +1,8 @@
 {
   "allthethings": {
-    "commit": "3329f277519c53cebe2369e227c852a3281b904a",
+    "commit": "92882fbf435059abb92872ae3444ad224e250303",
     "files": 192,
-    "sha256": "418fe843e186916e066479b671627bfa3221c888f1344ed4c08032a0385d1083"
+    "sha256": "56d19a810b17fcd91284e8d131950cd8109e93be74bf9042540e10d43afb0b7e"
   },
   "classicdb": {
     "sha256": "4f92db520868ab4e566726f68b5b2e380ae781209beaf22237b4f7f04600d0c0",
@@ -32,7 +32,7 @@
       "SpellMisc.csv.gz": "4e7104b26dfced8df41ae42e5d92f47a6753ce67a84d6408477dfb4107663b70",
       "SpellName.csv.gz": "3df83e98df82e4cdc55b6a62c4e932aa3b74b7f11d268a5409dd4240290a430f",
       "SpellReagents.csv.gz": "b05539ed4915eed4dd1c1e78c5f8c5d5ea1cc80cd41dc13354a7f79c2727177b",
-      "SpellReagents.hotfixes.json.gz": "32a55fc03d902cb374c430981b684dd96f52088fa332a6fe800b05d3fe9ae1a8",
+      "SpellReagents.hotfixes.json.gz": "6b4ddc88fbe2238a1577838d3089ea3e991b14abd9374fcf5ee78689611eafce",
       "SpellTotems.csv.gz": "43be02451227ce8a588e95ce9f8804b818a4e02cb7c5b9db0126266e65227471",
       "SpellTotems.hotfixes.json.gz": "19e2bbdab41a88ee031135645c588e5e7275bb3caf1d92da76c1d115e004e41c",
       "TotemCategory.csv.gz": "ba854281b52d07468935aed2384c7dbd7f663fc272dbc12d68028968270ca5ac",
@@ -64,7 +64,7 @@
       "skipped": 15,
       "sources": {
         "drop": 81,
-        "quest": 15,
+        "quest": 19,
         "start": 3,
         "trainer": 28,
         "trainer?": 18,

@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.1.7
+
+- Datenaktualisierung: Alchemy.
+
 ## 2.1.6
 
 - Datenaktualisierung: Blacksmithing, Enchanting, Engineering, Leatherworking, Tailoring, Cooking, FirstAid.
