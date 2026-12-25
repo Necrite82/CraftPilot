@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.1.10
+
+- **Weltkarte im Kampf:** Der Knopf „Weltkarte“ im Kartenfenster ist weg. Er konnte dazu führen, dass WoW seine Weltkarte im Kampf mit „Aktion blockiert“ sperrt.
+- **Selbst farmen:** Ein Klick auf ein Erz oder Kraut im Plan zeigt die Sammelstellen auf CraftPilots eigener Karte. Zoomen, ziehen, Klick setzt den Wegpunkt.
+
 ## 2.1.9
 
 - **Nächster Rang mit Ortsangabe:** Bei Kochen, Erste Hilfe und Angeln nennt CraftPilot jetzt den Verkäufer des Buchs und sein Gebiet, zum Beispiel Wulan in Desolace. Bisher stand dort nur „beim Händler“.

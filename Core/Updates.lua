@@ -4,7 +4,7 @@ local L=CP.L
 -- The TOC is the only place to bump the version. The fallback is for the offline tests and must match it.
 local metadata=(C_AddOns and C_AddOns.GetAddOnMetadata) or GetAddOnMetadata
 local ok,tocVersion=pcall(function() return metadata and metadata(addonName,"Version") end)
-CP.version=ok and type(tocVersion)=="string" and tocVersion~="" and tocVersion or "2.1.9"
+CP.version=ok and type(tocVersion)=="string" and tocVersion~="" and tocVersion or "2.1.10"
 CP.releaseURL="https://github.com/Necrite82/CraftPilot/releases"
 CP.discordURL="https://discord.gg/DpsBkHtQS"
 local PREFIX="CraftPilotVer"
