@@ -1,8 +1,8 @@
 {
   "allthethings": {
-    "commit": "92882fbf435059abb92872ae3444ad224e250303",
+    "commit": "45b3564555e6675c057e7a9ae03614cd2b6981dc",
     "files": 192,
-    "sha256": "56d19a810b17fcd91284e8d131950cd8109e93be74bf9042540e10d43afb0b7e"
+    "sha256": "135d0a3eb3e29b10d71c633842a3a084f4309a69292cd9aa6344be03918f9129"
   },
   "classicdb": {
     "sha256": "4f92db520868ab4e566726f68b5b2e380ae781209beaf22237b4f7f04600d0c0",
@@ -23,10 +23,12 @@
       "SkillLineAbility.csv.gz": "daaf05cbf00eeabc75701fbfb294bc679734a046bbcf13a1e3fd1881ead41603",
       "SkillLineAbility.hotfixes.json.gz": "4cc088af70eefa2fc75f8c8c170587b077e91139dbdf73e7cc39880b2009fc36",
       "Spell.csv.gz": "2ccd88f537d952fa57a03c1d4d6e629b6aaacc219e4c63db63aeda40514b676d",
+      "SpellCastingRequirements.csv.gz": "0885a7ec7d4bc52f0acd6db4f3813895f804470e19b2db27baad6db52f47abdb",
       "SpellCooldowns.csv.gz": "aefe61a1fe789687b26e79cfe728c389763540dfae9475029337fe75c982097c",
       "SpellCooldowns.hotfixes.json.gz": "6b0690aeec93147145e8b09135504d8635cec1286ec0fb88538736c3bafe63cd",
       "SpellDuration.csv.gz": "7960cf119cbc31cf204192db793fc38cd8c5e5b40839fc36a838c8b41be05e06",
       "SpellEffect.csv.gz": "fb676144a6abfbfa233d99daecbd91b0200f9678d08ad90bd739a3abf2e54306",
+      "SpellFocusObject.csv.gz": "b1a55c93823332c97019a2680ec4d9237ac57028d125a678fb11db4ef953dc5a",
       "SpellLevels.csv.gz": "25f51f47767c0d47306b02663a7e1882057802d3210c0fc4cce1dd37a3c4235e",
       "SpellLevels.hotfixes.json.gz": "42821668225c75e5c2092ca275724b2c032f71e59ab6dc342323afa489ae33e3",
       "SpellMisc.csv.gz": "4e7104b26dfced8df41ae42e5d92f47a6753ce67a84d6408477dfb4107663b70",
@@ -42,12 +44,12 @@
     }
   },
   "questiedb": {
-    "asset": "QuestieDB-1.1.16-Forever.zip",
+    "asset": "QuestieDB-1.1.17-Forever.zip",
     "files": {
       "questiedb-Forever.toc.gz": {
-        "bytes": 18365797,
+        "bytes": 18365900,
         "from": "QuestieDB/QuestieDB_Forever.toc",
-        "sha256": "3375ebe872bb7a58a3ae2b825214bad268f2e6177b44479a71dae1aea4fc5678"
+        "sha256": "504088c6a6183ee2658b33f4ed92cc589732675a5626f100a5ca5f86be90e162"
       },
       "questiedb-areaIdToUiMapId.lua.gz": {
         "bytes": 59485,
@@ -55,8 +57,8 @@
         "sha256": "805544d9e6234876c6cc1047fc0fbde1c034a46bb418d5f5b19384b8f615206b"
       }
     },
-    "sha256": "5fb4d92bb1d91a44e9946adcf6d2025582769d33146f4de4086bc76ff2159bd0",
-    "tag": "v1.1.16"
+    "sha256": "11b8cd23ad23a5438d7ca76171e652245ee7e0f9f8b7f0e2f42ab22ae229dcf5",
+    "tag": "v1.1.17"
   },
   "summary": {
     "alchemy": {
@@ -185,8 +187,8 @@
         "quest": 8,
         "start": 5,
         "trainer": 76,
-        "trainer?": 20,
-        "vendor": 363
+        "trainer?": 18,
+        "vendor": 368
       }
     }
   }

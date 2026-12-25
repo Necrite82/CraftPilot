@@ -1,8 +1,8 @@
 {
   "questiedb": {
     "source": "https://github.com/Questie/QuestieDB",
-    "tag": "v1.1.16",
-    "commit": "5a68449a377a079b5266ded5ce8bcc132586de17",
+    "tag": "v1.1.17",
+    "commit": "f310acfb7b5ab4b07231596264d84e75794ecbc8",
     "files": {
       "data/Forever/foreverNpcDB.lua": {
         "sha256": "a8c4169690726323dac3c6441f74f7a4d9cafcc08ec42231d72ff28c9471f0ee"

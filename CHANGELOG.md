@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.1.11
+
+- Datenaktualisierung: Enchanting, Tailoring.
+
 ## 2.1.10
 
 - **Weltkarte im Kampf:** Der Knopf „Weltkarte“ im Kartenfenster ist weg. Er konnte dazu führen, dass WoW seine Weltkarte im Kampf mit „Aktion blockiert“ sperrt.
