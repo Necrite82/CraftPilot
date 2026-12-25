@@ -93,4 +93,21 @@ CP.SetWaypoint=oldWaypoint
 assert(reached and reached.map==1427 and reached.indoor,"The map can set the portal waypoint without map art")
 CP.db.professions.cooking=saved
 UnitFactionGroup=savedFaction
+-- using the game's world map from an addon taints it: no file of ours may touch it
+do
+  local files = 0
+  for entry in io.lines("CraftPilotPro.toc") do
+    local file = entry:match("^([^#%s].-%.lua)%s*$")
+    if file then
+      file = "" .. file:gsub("\\", "/")
+      files = files + 1
+      for line in io.lines(file) do
+        local code = line:gsub("%-%-.*", "")
+        assert(not (code:find("WorldMapFrame", 1, true) or code:find("ToggleWorldMap", 1, true)
+          or code:find("OpenWorldMap", 1, true)), file .. " uses the world map: " .. line)
+      end
+    end
+  end
+  assert(files > 5, "files read from the TOC")
+end
 print("PASS: 1.4.0 map: trainers, rank books and quests, vendors, tour stops; secondary professions Expert/Artisan")

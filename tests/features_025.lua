@@ -87,6 +87,25 @@ local hint=CP:GatherHint(2770)
 assert(hint and hint:find("du",1,true),"This character can mine copper")
 local farm=CP:FarmCards({{id=2770,missing=20,cost=4000},{id=52001,missing=3,cost=30}})
 assert(#farm==2 and farm[1].sectionHeader and farm[2].tooltipItem==2770,"Only gatherable materials")
+do
+  -- the card opens our own map with the nodes and leaves the game's map alone
+  local worldMap,toggle,show=WorldMapFrame,ToggleWorldMap,CP.ShowMap
+  WorldMapFrame=setmetatable({},{__index=function(_,key) error("WorldMapFrame."..key.." used") end})
+  ToggleWorldMap=function() error("world map toggled") end
+  local nodes,focus
+  CP.ShowMap=function(_,_,points,zone) nodes,focus=points,zone;return true end
+  farm[2].action()
+  assert(#nodes>0 and focus.map==copper.zones[1].map,"copper nodes, best zone first")
+  local inBest=0
+  for _,p in ipairs(nodes) do
+    assert(p.kind=="node" and p.location.map==p.map)
+    if p.map==focus.map then inBest=inBest+1 end
+  end
+  assert(inBest>0,"nodes in the zone the map opens with")
+  CP.ShowMap=show
+  assert(CP:ShowGatherMap(2770),"the map window opens")
+  WorldMapFrame,ToggleWorldMap=worldMap,toggle
+end
 CP.OwnsProfession=owns;CP.db.professions.mining=savedMining
 
 -- Account fixtures: this character and a twink on the same realm and faction.
