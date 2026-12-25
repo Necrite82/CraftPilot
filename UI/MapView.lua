@@ -1,10 +1,11 @@
 -- Map window (taken over from GearPilot and shown in CraftPilot's look): a zoomable section of the zone map with
 -- trainers, rank books and quests, recipe vendors and tour stops, plus your own position. The map art comes from the
--- game (C_Map art layers), the detail pieces from Data/Maps/MapOverlays.lua; zones it cannot draw fall back to the
--- world map. Clicking a point sets the waypoint (TomTom or the game's own).
+-- game (C_Map art layers), the detail pieces from Data/Maps/MapOverlays.lua; for zones it cannot draw
+-- a button per point sets the waypoint. Clicking a point does the same (TomTom or the game's own).
+-- Never touch WorldMapFrame from here: that taints it, and the game then blocks the world map in combat.
 --
--- CP:ShowMap(title, points, focus): points = { { map, x, y (0..1), kind = "trainer"|"vendor"|"book"|"quest"|"drop",
---   title, sub, location } }  location = the destination CP:SetWaypoint takes.
+-- CP:ShowMap(title, points, focus): points = { { map, x, y (0..1), kind = "trainer"|"vendor"|"book"|"quest"|"drop"|"node",
+--   title, sub, icon, location } }  location = the destination CP:SetWaypoint takes.
 local _,CP=...
 local L=CP.L
 
@@ -15,11 +16,11 @@ local ICONS={
   book="Interface\\Icons\\INV_Misc_Book_09", quest="Interface\\GossipFrame\\AvailableQuestIcon",
   drop="Interface\\Icons\\INV_Misc_Head_Dragon_01", station="Interface\\Icons\\Trade_BlackSmithing", ah="Interface\\Icons\\INV_Misc_Coin_01",
 }
-local KIND_NAMES={trainer=L("Lehrer"),vendor=L("Händler"),book=L("Buch beim Händler"),quest=L("Quest"),drop=L("Boss / Beute"),station=L("Herstellungsort")}
+local KIND_NAMES={trainer=L("Lehrer"),vendor=L("Händler"),book=L("Buch beim Händler"),quest=L("Quest"),drop=L("Boss / Beute"),station=L("Herstellungsort"),node=L("Sammelstelle")}
 local FILTERS={{key="all",label=L("Alle")},{key="trainer",label=L("Lehrer")},{key="vendor",label=L("Händler")}}
 
 local state={points={},maps={},map=nil,zoom=1,offsetX=0,offsetY=0,filter="all"}
-local frame,view,canvas,message,title,zoneLabel,prevZone,nextZone,revealButton,worldButton
+local frame,view,canvas,message,title,zoneLabel,prevZone,nextZone,revealButton
 local fallback,previousPoint,nextPoint
 local filterButtons={}
 local tiles,overlayTiles,pins={},{},{}
@@ -110,10 +111,9 @@ function Map.Layout()
   for _,b in ipairs(filterButtons) do CP:StyleSegment(b,b.filterKey==state.filter) end
   local uiMap=state.map
   local info=uiMap and art(uiMap)
-  worldButton:SetEnabled(uiMap~=nil)
   if not info then
     message:SetWidth((view:GetWidth() or 300)-40)
-    message:SetText(uiMap and L("Diese Karte kann CraftPilot nicht zeichnen. Öffne sie auf der Weltkarte.") or L("Für diese Auswahl ist kein Ort bekannt."))
+    message:SetText(uiMap and L("Diese Karte kann CraftPilot nicht zeichnen.") or L("Für diese Auswahl ist kein Ort bekannt."))
     message:Show()
     local usable={}
     for _,p in ipairs(state.points) do
@@ -175,7 +175,9 @@ function Map.Layout()
       n=n+1
       local p=pin(n)
       p.point=point
-      p.icon:SetTexture(ICONS[point.kind] or ICONS.vendor)
+      p.icon:SetTexture(point.icon or ICONS[point.kind] or ICONS.vendor)
+      local size=point.kind=="node" and 14 or 22
+      p:SetSize(size,size)
       p.label:SetText(point.label or "")
       p:ClearAllPoints()
       p:SetPoint("CENTER",canvas,"TOPLEFT",point.x*info.width*scale,-point.y*info.height*scale)
@@ -286,21 +288,13 @@ local function build()
   header:SetScript("OnDragStop",function() frame:StopMovingOrSizing();save() end)
   title=frame:CreateFontString(nil,"OVERLAY","GameFontNormal");title:SetPoint("TOPLEFT",frame,"TOPLEFT",14,-14);title:SetJustifyH("LEFT");title:SetWordWrap(false)
   -- 1.4.1: buttons in the top row are children of the drag strip, otherwise the strip lies over them and takes
-  -- their clicks (close, world map, zoom, whole map did nothing).
+  -- their clicks (close, zoom, whole map did nothing).
   local function flat(w,caption,fn,parent)
     local b=CreateFrame("Button",nil,parent or frame,"BackdropTemplate");b:SetSize(w,24);CP:StyleActionButton(b);b:SetText(caption);b:SetScript("OnClick",fn)
     return b
   end
   local close=flat(26,"x",function() frame:Hide() end,header);close:SetPoint("TOPRIGHT",frame,"TOPRIGHT",-10,-10)
-  worldButton=flat(110,L("Weltkarte"),function()
-    if not state.map then return end
-    if WorldMapFrame and WorldMapFrame.SetMapID then
-      if not WorldMapFrame:IsShown() and ToggleWorldMap then ToggleWorldMap() end
-      WorldMapFrame:SetMapID(state.map)
-    elseif OpenWorldMap then OpenWorldMap(state.map) end
-  end,header)
-  worldButton:SetPoint("RIGHT",close,"LEFT",-8,0)
-  local zoomIn=flat(26,"+",function() Map.Zoom(1.25) end,header);zoomIn:SetPoint("RIGHT",worldButton,"LEFT",-8,0)
+  local zoomIn=flat(26,"+",function() Map.Zoom(1.25) end,header);zoomIn:SetPoint("RIGHT",close,"LEFT",-8,0)
   local zoomOut=flat(26,"-",function() Map.Zoom(.8) end,header);zoomOut:SetPoint("RIGHT",zoomIn,"LEFT",-4,0)
   revealButton=flat(110,"",function() if CP.db then CP.db.ui.mapReveal=CP.db.ui.mapReveal==false;Map.Layout() end end,header)
   revealButton:SetPoint("RIGHT",zoomOut,"LEFT",-8,0)

@@ -81,17 +81,32 @@ function CP:FarmCards(materials)
     text=text.."\n"..(pace or L("Eigenes Sammeltempo: noch nicht gemessen – CraftPilot misst beim Sammeln mit."))
     local map=info.zones[1] and info.zones[1].map
     cards[#cards+1]={title=m.missing.."× "..self:ItemName(m.id)..(m.cost and (" · "..L("spart ca. ")..self:FormatCostMoney(m.cost)) or ""),
-      detail=text,footer=#who==0 and L("Niemand auf dem Account hat den Sammelberuf hoch genug.") or (map and L("Klick: Gebiet auf der Weltkarte zeigen") or ""),
+      detail=text,footer=#who==0 and L("Niemand auf dem Account hat den Sammelberuf hoch genug.") or (map and L("Klick: Sammelstellen auf der Karte zeigen") or ""),
       color=#who>0 and "green" or "blue",tooltipItem=m.id,icon=self.Data.professionIcons and self.Data.professionIcons[info.prof],
-      action=map and function() CP:ShowZoneOnMap(map) end or nil}
+      action=map and function() CP:ShowGatherMap(m.id) end or nil}
   end
   return cards
 end
 
-function CP:ShowZoneOnMap(map)
-  local w=_G.WorldMapFrame
-  if type(w)~="table" then return false end
-  if type(ToggleWorldMap)=="function" and type(w.IsShown)=="function" and not w:IsShown() then pcall(ToggleWorldMap) end
-  if type(w.SetMapID)=="function" then pcall(w.SetMapID,w,map) end
-  return true
+-- Every node of the item in its best zones, on CraftPilot's own map.
+function CP:ShowGatherMap(item)
+  local info=self:GatherInfo(item)
+  if not info then return false end
+  local best={}
+  for _,z in ipairs(info.zones) do best[z.map]=true end
+  local icon=self.Data.professionIcons and self.Data.professionIcons[info.prof]
+  local points={}
+  for _,object in ipairs(self:QuestieItemObjects(item)) do
+    if self.GatheringNodes and self.GatheringNodes[object] then
+      local spawns,name=self:QuestieObjectPoints(object)
+      name=name or self:ItemName(item)
+      for _,s in ipairs(spawns) do
+        if best[s.map] then
+          points[#points+1]={map=s.map,x=s.x,y=s.y,kind="node",title=name,icon=icon,
+            location={name=name,zone=self:ZoneName(s.map),map=s.map,x=s.x,y=s.y}}
+        end
+      end
+    end
+  end
+  return self:ShowMap(self:ItemName(item),points,info.zones[1])
 end
