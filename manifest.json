@@ -1,0 +1,188 @@
+{
+  "allthethings": {
+    "commit": "7ba8f679baa2ceb499d7a94db9a810c390228bde",
+    "files": 192,
+    "sha256": "7e5c4d2f3e78f0be3bffcdb61481ea142e94b684eee51b70e741fdffe4ef01be"
+  },
+  "build": "1.60.1.71619",
+  "eraBuild": "1.15.9.71313",
+  "fetched": "2026-12-26T19:45Z",
+  "questiedb": {
+    "asset": "QuestieDB-1.1.17-Forever.zip",
+    "files": {
+      "questiedb-Forever.toc.gz": {
+        "bytes": 18365900,
+        "from": "QuestieDB/QuestieDB_Forever.toc",
+        "sha256": "504088c6a6183ee2658b33f4ed92cc589732675a5626f100a5ca5f86be90e162"
+      },
+      "questiedb-areaIdToUiMapId.lua.gz": {
+        "bytes": 59485,
+        "from": "QuestieDB/support/Forever/Zones/areaIdToUiMapId.lua",
+        "sha256": "805544d9e6234876c6cc1047fc0fbde1c034a46bb418d5f5b19384b8f615206b"
+      }
+    },
+    "sha256": "11b8cd23ad23a5438d7ca76171e652245ee7e0f9f8b7f0e2f42ab22ae229dcf5",
+    "tag": "v1.1.17"
+  },
+  "source": "https://wago.tools",
+  "tables": {
+    "AreaTable.csv.gz": {
+      "bytes": 154278,
+      "columns": "ID,ZoneName,AreaName_lang,ContinentID,ParentAreaID,AreaBit,SoundProviderPref,SoundProviderPrefUnderwater,AmbienceID,UwAmbience,ZoneMusic,UwZoneMusic,ExplorationLevel,IntroSound,UwIntroSound,FactionGroupMask,Ambient_multiplier,MountFlags,PvpCombatWorldStateID,WildBattlePetLevelMin,WildBattlePetLevelMax,WindSettingsID,ContentTuningID,Flags_0,Flags_1,LiquidTypeID_0,LiquidTypeID_1,LiquidTypeID_2,LiquidTypeID_3",
+      "rows": 1421,
+      "sha256": "a27b4d7e8fecd42b8841ab57738fc503417fb8fceeb8015be78755540de060bf"
+    },
+    "Faction.csv.gz": {
+      "bytes": 34944,
+      "columns": "ID,Name_lang,Description_lang,ReputationIndex,ParentFactionID,Expansion,FriendshipRepID,Flags,ParagonFactionID,RenownFactionID,RenownCurrencyID,RenownThresholdCurveID,ReputationClassMask_0,ReputationClassMask_1,ReputationClassMask_2,ReputationClassMask_3,ReputationFlags_0,ReputationFlags_1,ReputationFlags_2,ReputationFlags_3,ReputationBase_0,ReputationBase_1,ReputationBase_2,ReputationBase_3,ReputationMax_0,ReputationMax_1,ReputationMax_2,ReputationMax_3,ParentFactionMod_0,ParentFactionMod_1,ParentFactionCap_0,ParentFactionCap_1,ReputationRaceMasks0_0,ReputationRaceMasks0_1,ReputationRaceMasks1_0,ReputationRaceMasks1_1,ReputationRaceMasks2_0,ReputationRaceMasks2_1,ReputationRaceMasks3_0,ReputationRaceMasks3_1",
+      "rows": 253,
+      "sha256": "e2751652e3c5047fb872796e695f5eeb6688acdcd6816d3ccb9cd1df3d6fd538"
+    },
+    "Item.csv.gz": {
+      "bytes": 1447079,
+      "columns": "ID,ClassID,SubclassID,Material,InventoryType,SheatheType,ItemPetFoodID,Sound_override_subclassID,IconFileDataID,ItemGroupSoundsID,ContentTuningID,ModifiedCraftingReagentItemID,AmmunitionType,CraftingQualityID,ItemSquishEraID,RecraftReagentCountPercentage,OrderSource",
+      "rows": 32080,
+      "sha256": "f7c180615ed4d4f25087c22777a81eda38f51009f501d9d9a6d79c5335d48b40"
+    },
+    "ItemEffect.csv.gz": {
+      "bytes": 413764,
+      "columns": "ID,LegacySlotIndex,TriggerType,Charges,CoolDownMSec,CategoryCoolDownMSec,SpellCategoryID,SpellID,ChrSpecializationID,PlayerConditionID",
+      "rows": 12727,
+      "sha256": "418ea80f612afae5673f94a63619d5b36d33f9f71f7d6789a83328dac17458e4"
+    },
+    "ItemSparse.csv.gz": {
+      "bytes": 5388724,
+      "columns": "ID,Description_lang,Display3_lang,Display2_lang,Display1_lang,Display_lang,ExpansionID,DmgVariance,LimitCategory,DurationInInventory,QualityModifier,BagFamily,StartQuestID,LanguageID,ItemRange,StatPercentageOfSocket_0,StatPercentageOfSocket_1,StatPercentageOfSocket_2,StatPercentageOfSocket_3,StatPercentageOfSocket_4,StatPercentageOfSocket_5,StatPercentageOfSocket_6,StatPercentageOfSocket_7,StatPercentageOfSocket_8,StatPercentageOfSocket_9,StatPercentEditor_0,StatPercentEditor_1,StatPercentEditor_2,StatPercentEditor_3,StatPercentEditor_4,StatPercentEditor_5,StatPercentEditor_6,StatPercentEditor_7,StatPercentEditor_8,StatPercentEditor_9,StatModifier_bonusStat_0,StatModifier_bonusStat_1,StatModifier_bonusStat_2,StatModifier_bonusStat_3,StatModifier_bonusStat_4,StatModifier_bonusStat_5,StatModifier_bonusStat_6,StatModifier_bonusStat_7,StatModifier_bonusStat_8,StatModifier_bonusStat_9,Stackable,MaxCount,MinReputation,RequiredAbility,AllowableRace_0,AllowableRace_1,SellPrice,BuyPrice,VendorStackCount,PriceVariance,PriceRandomValue,Flags_0,Flags_1,Flags_2,Flags_3,Flags_4,OppositeFactionItemID,ModifiedCraftingReagentItemID,ContentTuningID,PlayerLevelToItemLevelCurveID,ItemLevelOffsetCurveID,ItemLevelOffsetItemLevel,ItemSquishEraID,ItemNameDescriptionID,RequiredTransmogHoliday,RequiredHoliday,Gem_properties,Socket_match_enchantment_ID,TotemCategoryID,InstanceBound,ZoneBound_0,ZoneBound_1,ItemSet,LockID,PageID,ItemDelay,MinFactionID,RequiredSkillRank,RequiredSkill,ItemLevel,AllowableClass,ArtifactID,SpellWeight,SpellWeightCategory,SocketType_0,SocketType_1,SocketType_2,SheatheType,Material,PageMaterialID,Bonding,DamageType,ContainerSlots,RequiredPVPMedal,RequiredPVPRank,RequiredLevel,InventoryType,OverallQualityID,AmmunitionType",
+      "rows": 19471,
+      "sha256": "b77a6e6d12f484bb5f46d40ee8afd432e2e7751d8a3c43a35edad22ad00b92bc"
+    },
+    "ItemXItemEffect.csv.gz": {
+      "bytes": 255021,
+      "columns": "ID,ItemEffectID,ItemID",
+      "rows": 12714,
+      "sha256": "270bff63a4f7a90a83aee95febb7f5d03caca57b44ad1af268352d903c736379"
+    },
+    "SkillLine.csv.gz": {
+      "bytes": 14266,
+      "columns": "DisplayName_lang,AlternateVerb_lang,Description_lang,HordeDisplayName_lang,NeutralDisplayName,ID,CategoryID,SpellIconFileID,CanLink,ParentSkillLineID,ParentTierIndex,Flags,SpellBookSpellID,ExpansionNameSharedStringID,HordeExpansionNameSharedStringID",
+      "rows": 154,
+      "sha256": "f3867d43ab42d1f5278e6e5028d0151bc06e4ef8e5cbd790a20df6ee57aa654d"
+    },
+    "SkillLineAbility.csv.gz": {
+      "bytes": 407573,
+      "columns": "AbilityVerb_lang,AbilityAllVerb_lang,ID,SkillLine,Spell,MinSkillLineRank,ClassMask,SupercedesSpell,AcquireMethod,TrivialSkillLineRankHigh,TrivialSkillLineRankLow,Flags,NumSkillUps,UniqueBit,TradeSkillCategoryID,SkillupSkillLineID,CharacterPoints_0,CharacterPoints_1,RaceMasks_0,RaceMasks_1",
+      "rows": 7854,
+      "sha256": "daaf05cbf00eeabc75701fbfb294bc679734a046bbcf13a1e3fd1881ead41603"
+    },
+    "SkillLineAbility.hotfixes.json.gz": {
+      "rows": 99,
+      "sha256": "4cc088af70eefa2fc75f8c8c170587b077e91139dbdf73e7cc39880b2009fc36"
+    },
+    "Spell.csv.gz": {
+      "bytes": 2292636,
+      "columns": "ID,NameSubtext_lang,Description_lang,AuraDescription_lang",
+      "rows": 38479,
+      "sha256": "2ccd88f537d952fa57a03c1d4d6e629b6aaacc219e4c63db63aeda40514b676d"
+    },
+    "SpellCastingRequirements.csv.gz": {
+      "bytes": 88523,
+      "columns": "ID,SpellID,FacingCasterFlags,MinFactionID,MinReputation,RequiredAreasID,RequiredAuraVision,RequiresSpellFocus",
+      "rows": 3326,
+      "sha256": "0885a7ec7d4bc52f0acd6db4f3813895f804470e19b2db27baad6db52f47abdb"
+    },
+    "SpellCooldowns.csv.gz": {
+      "bytes": 122055,
+      "columns": "ID,DifficultyID,CategoryRecoveryTime,RecoveryTime,StartRecoveryTime,AuraSpellID,SpellID",
+      "rows": 4594,
+      "sha256": "aefe61a1fe789687b26e79cfe728c389763540dfae9475029337fe75c982097c"
+    },
+    "SpellCooldowns.hotfixes.json.gz": {
+      "rows": 111,
+      "sha256": "6b0690aeec93147145e8b09135504d8635cec1286ec0fb88538736c3bafe63cd"
+    },
+    "SpellDuration.csv.gz": {
+      "bytes": 2894,
+      "columns": "ID,Duration,DurationPerLevel,MaxDuration,DurationPerResource",
+      "rows": 137,
+      "sha256": "7960cf119cbc31cf204192db793fc38cd8c5e5b40839fc36a838c8b41be05e06"
+    },
+    "SpellEffect.csv.gz": {
+      "bytes": 4019908,
+      "columns": "ID,EffectAura,DifficultyID,EffectIndex,Effect,EffectAmplitude,EffectAttributes,EffectAuraPeriod,EffectBonusCoefficient,EffectChainAmplitude,EffectChainTargets,EffectItemType,EffectMechanic,EffectPointsPerResource,EffectPos_facing,EffectRealPointsPerLevel,EffectTriggerSpell,BonusCoefficientFromAP,PvpMultiplier,Coefficient,Variance,ResourceCoefficient,GroupSizeBasePointsCoefficient,EffectBasePointsF,ScalingClass,Node__Field_12_0_0_63534_001,EffectMiscValue_0,EffectMiscValue_1,EffectRadiusIndex_0,EffectRadiusIndex_1,EffectSpellClassMask_0,EffectSpellClassMask_1,EffectSpellClassMask_2,EffectSpellClassMask_3,ImplicitTarget_0,ImplicitTarget_1,SpellID",
+      "rows": 44538,
+      "sha256": "fb676144a6abfbfa233d99daecbd91b0200f9678d08ad90bd739a3abf2e54306"
+    },
+    "SpellFocusObject.csv.gz": {
+      "bytes": 6471,
+      "columns": "ID,Name_lang",
+      "rows": 246,
+      "sha256": "b1a55c93823332c97019a2680ec4d9237ac57028d125a678fb11db4ef953dc5a"
+    },
+    "SpellLevels.csv.gz": {
+      "bytes": 319187,
+      "columns": "ID,DifficultyID,MaxLevel,MaxPassiveAuraLevel,BaseLevel,SpellLevel,SpellID",
+      "rows": 13203,
+      "sha256": "25f51f47767c0d47306b02663a7e1882057802d3210c0fc4cce1dd37a3c4235e"
+    },
+    "SpellLevels.hotfixes.json.gz": {
+      "rows": 129,
+      "sha256": "42821668225c75e5c2092ca275724b2c032f71e59ab6dc342323afa489ae33e3"
+    },
+    "SpellMisc.csv.gz": {
+      "bytes": 3161585,
+      "columns": "ID,Attributes_0,Attributes_1,Attributes_2,Attributes_3,Attributes_4,Attributes_5,Attributes_6,Attributes_7,Attributes_8,Attributes_9,Attributes_10,Attributes_11,Attributes_12,Attributes_13,Attributes_14,Attributes_15,Attributes_16,DifficultyID,CastingTimeIndex,DurationIndex,PvPDurationIndex,RangeIndex,SchoolMask,Speed,LaunchDelay,MinDuration,SpellIconFileDataID,ActiveIconFileDataID,ContentTuningID,ShowFutureSpellPlayerConditionID,SpellVisualScript,ActiveSpellVisualScript,SpellID",
+      "rows": 33175,
+      "sha256": "4e7104b26dfced8df41ae42e5d92f47a6753ce67a84d6408477dfb4107663b70"
+    },
+    "SpellName.csv.gz": {
+      "bytes": 868743,
+      "columns": "ID,Name_lang",
+      "rows": 33199,
+      "sha256": "3df83e98df82e4cdc55b6a62c4e932aa3b74b7f11d268a5409dd4240290a430f"
+    },
+    "SpellReagents.csv.gz": {
+      "bytes": 292931,
+      "columns": "ID,SpellID,Reagent_0,Reagent_1,Reagent_2,Reagent_3,Reagent_4,Reagent_5,Reagent_6,Reagent_7,ReagentCount_0,ReagentCount_1,ReagentCount_2,ReagentCount_3,ReagentCount_4,ReagentCount_5,ReagentCount_6,ReagentCount_7,ReagentReCraftCount_0,ReagentReCraftCount_1,ReagentReCraftCount_2,ReagentReCraftCount_3,ReagentReCraftCount_4,ReagentReCraftCount_5,ReagentReCraftCount_6,ReagentReCraftCount_7,ReagentSource_0,ReagentSource_1,ReagentSource_2,ReagentSource_3,ReagentSource_4,ReagentSource_5,ReagentSource_6,ReagentSource_7",
+      "rows": 3337,
+      "sha256": "b05539ed4915eed4dd1c1e78c5f8c5d5ea1cc80cd41dc13354a7f79c2727177b"
+    },
+    "SpellReagents.hotfixes.json.gz": {
+      "rows": 227,
+      "sha256": "6b4ddc88fbe2238a1577838d3089ea3e991b14abd9374fcf5ee78689611eafce"
+    },
+    "SpellTotems.csv.gz": {
+      "bytes": 25486,
+      "columns": "ID,SpellID,RequiredTotemCategoryID_0,RequiredTotemCategoryID_1,Totem_0,Totem_1",
+      "rows": 1124,
+      "sha256": "43be02451227ce8a588e95ce9f8804b818a4e02cb7c5b9db0126266e65227471"
+    },
+    "SpellTotems.hotfixes.json.gz": {
+      "rows": 2,
+      "sha256": "19e2bbdab41a88ee031135645c588e5e7275bb3caf1d92da76c1d115e004e41c"
+    },
+    "TotemCategory.csv.gz": {
+      "bytes": 867,
+      "columns": "ID,Name_lang,TotemCategoryType,TotemCategoryMask",
+      "rows": 29,
+      "sha256": "ba854281b52d07468935aed2384c7dbd7f663fc272dbc12d68028968270ca5ac"
+    },
+    "era-SkillLineAbility.csv.gz": {
+      "bytes": 289820,
+      "columns": "ID,SkillLine,Spell,MinSkillLineRank,ClassMask,SupercedesSpell,AcquireMethod,TrivialSkillLineRankHigh,TrivialSkillLineRankLow,Flags,NumSkillUps,UniqueBit,TradeSkillCategoryID,Field_5_5_4_67090_013,Field_5_5_4_67090_014_0,Field_5_5_4_67090_014_1,RaceMask_0,RaceMask_1",
+      "rows": 6143,
+      "sha256": "5bb0ddce9943379976192bbb3cd6a438db47fd1abc2f642d89de500de19a02b3"
+    },
+    "era-SpellEffect.csv.gz": {
+      "bytes": 3658064,
+      "columns": "ID,DifficultyID,EffectIndex,Effect,EffectAmplitude,EffectAttributes,EffectAura,EffectAuraPeriod,EffectBasePoints,EffectBonusCoefficient,EffectChainAmplitude,EffectChainTargets,EffectDieSides,EffectItemType,EffectMechanic,EffectPointsPerResource,EffectPos_facing,EffectRealPointsPerLevel,EffectTriggerSpell,BonusCoefficientFromAP,PvpMultiplier,Coefficient,Variance,ResourceCoefficient,GroupSizeBasePointsCoefficient,EffectBasePointsF,Field_5_5_4_67090_025,EffectMiscValue_0,EffectMiscValue_1,EffectRadiusIndex_0,EffectRadiusIndex_1,EffectSpellClassMask_0,EffectSpellClassMask_1,EffectSpellClassMask_2,EffectSpellClassMask_3,ImplicitTarget_0,ImplicitTarget_1,SpellID",
+      "rows": 40250,
+      "sha256": "7f61c558042e0f95045dfcdd54f8bd8df8f33fb1e4e05aa0887871c3ffb7b0d1"
+    },
+    "era-SpellName.csv.gz": {
+      "bytes": 813507,
+      "columns": "ID,Name_lang",
+      "rows": 31249,
+      "sha256": "5ac8f81bc9b8aae4838c40cceb2e97bf5ca461838d9133eb2dd602cc7b0ebdd8"
+    }
+  }
+}
