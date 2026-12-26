@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.1.12
+
+- Datenaktualisierung: Blacksmithing.
+
 ## 2.1.11
 
 - Datenaktualisierung: Enchanting, Tailoring.

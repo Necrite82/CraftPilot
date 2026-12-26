@@ -1,8 +1,8 @@
 {
   "allthethings": {
-    "commit": "45b3564555e6675c057e7a9ae03614cd2b6981dc",
+    "commit": "21f7555bc631a288165a9c1e30447d087bfa616f",
     "files": 192,
-    "sha256": "135d0a3eb3e29b10d71c633842a3a084f4309a69292cd9aa6344be03918f9129"
+    "sha256": "e4998af30bf8097132b89b56b6aae8a06f5682aa46a1c043790f345942cf0f11"
   },
   "classicdb": {
     "sha256": "4f92db520868ab4e566726f68b5b2e380ae781209beaf22237b4f7f04600d0c0",
@@ -78,7 +78,7 @@
       "skipped": 19,
       "sources": {
         "drop": 214,
-        "quest": 35,
+        "quest": 38,
         "start": 5,
         "trainer": 77,
         "trainer?": 12,
