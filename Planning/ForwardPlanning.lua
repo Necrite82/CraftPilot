@@ -118,7 +118,7 @@ end
 function CP:RouteSettings()
   local ui=self.db.ui
   return table.concat({self:SkillPolicyToken(),tostring(self.db.mode),tostring(ui.preferReliableSkill),tostring(ui.fastestSkill),tostring(ui.fewestTrips),
-    tostring(ui.knownRecipesOnly),tostring(ui.countSales)},"|")
+    tostring(ui.knownRecipesOnly),tostring(ui.countSales),self:BuyingOff() and "noBuy" or nil},"|")
 end
 -- You bought what the plan asked for: then it stays that way. Calculated from scratch the new stock would be spent on
 -- the first points that can use it, and the basket would fill up again for the later ones.
@@ -129,7 +129,7 @@ local function keepBought(self,key,old,new,first,last,preferences,materialPrefs,
   local same=self:GenerateLocalRoute(key,first,last,preferences,materialPrefs,hints,context)
   if not same or same.unpriced>0 or same.reached<new.reached then return new end
   local before=old.learning or 0
-  for _,m in ipairs(old.materials or {}) do before=before+m.missing*(self:PriceDetails(m.id).price or m.price or 0) end
+  for _,m in ipairs(old.materials or {}) do before=before+m.missing*(self:PlanPrice(m.id).price or m.price or 0) end
   same.invested=old.invested or before-cash(same)>.5
   -- with everything at hand nothing sends you shopping again, not even a slightly cheaper way
   if not same.invested or same.price>=1 and cash(same)>cash(new)+.5 then return new end

@@ -43,18 +43,23 @@ end
 
 -- Is a mail recipient one of the account's characters on this realm? Forever names have a first and a
 -- last name; a match on the full name or on the first name followed by a space counts.
-function CP:IsOwnCharacter(name)
+function CP:OwnCharacterNamed(name)
   name=plain(name)
-  if type(name)~="string" then return false end
+  if type(name)~="string" then return nil end
   name=name:lower():gsub("^%s+",""):gsub("%s+$",""):gsub("%-.*$","")
-  if name=="" then return false end
+  if name=="" then return nil end
   local me=self.CurrentCharacter and self:CurrentCharacter()
+  local close
   for _,c in pairs(self.account and self.account.characters or {}) do
     local own=type(c.name)=="string" and c.name:lower()
-    if own and (not me or c.realm==me.realm) and (own==name or name:sub(1,#own+1)==own.." " or own:sub(1,#name+1)==name.." ") then return true end
+    if own and (not me or c.realm==me.realm or self:SameHome(c,me)) then
+      if own==name then return c end
+      if name:sub(1,#own+1)==own.." " or own:sub(1,#name+1)==name.." " then close=c end
+    end
   end
-  return false
+  return close
 end
+function CP:IsOwnCharacter(name) return self:OwnCharacterNamed(name)~=nil end
 
 function CP:CheckMailAttachments()
   if not self.db or self.db.ui.itemMarks==false then return end

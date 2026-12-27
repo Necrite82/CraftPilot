@@ -87,6 +87,14 @@ function CP:Recommendation(key)
     end
   end
   if #missing>3 then parts[#parts+1]=string.format(L("+%d weitere"),#missing-3) end
+  local farmOnly=self:BuyingOff()
+  local farm
+  for _,mat in ipairs(farmOnly and cost.materials or {}) do
+    if (mat.missing or 0)>0 and mat.kind=="farm" and not farm then
+      local zone=self:FarmZoneText(mat.id)
+      farm=zone and string.format(L("%s am besten in %s farmen"),self:ItemName(mat.id),zone)
+    end
+  end
   local title=(target or 0)>record.skill
     and string.format(L("Empfehlung: %d× %s · etwa bis Skill %d"),count,best.name,target)
     or (L("Empfehlung: ")..best.name)
@@ -105,7 +113,7 @@ function CP:Recommendation(key)
     detail=L("Alles in der Tasche · direkt herstellen")
   else
     detail=L("Fehlt: ")..table.concat(parts,", ").." · "
-      ..(cost.cashComplete and (L("Zukauf ca. ")..self:FormatCostMoney(cost.buy)) or L("Preis unvollständig"))
+      ..(farm or farmOnly and L("selbst beschaffen: siehe Route") or cost.cashComplete and (L("Zukauf ca. ")..self:FormatCostMoney(cost.buy)) or L("Preis unvollständig"))
   end
   local learningTarget=learn and (learn.target or self:LearnTarget(key,best.id,record.skill,learn))
   if learningTarget then detail=self:LearnLocationText(learningTarget).."\n"..detail end
@@ -125,7 +133,7 @@ function CP:Recommendation(key)
   if change and change.key==key and (type(time)=="function" and time() or 0)-(change.at or 0)<600 then extras[#extras+1]=change.text end
   local projectText=self.ProjectNextText and self:ProjectNextText()
   if projectText then extras[#extras+1]=projectText end
-  if alternative and alternative.source=="cheapest" and (alternative.perPointGap or 0)>0 then
+  if not farmOnly and alternative and alternative.source=="cheapest" and (alternative.perPointGap or 0)>0 then
     extras[#extras+1]=string.format(L("Günstiger: %s · spart ca. %s je Punkt"),alternative.name,self:FormatCostMoney(math.floor(alternative.perPointGap)))
   elseif alternative and alternative.source=="plan" then
     extras[#extras+1]=string.format(L("Dein Plan: %s"),alternative.name)
@@ -136,13 +144,18 @@ function CP:Recommendation(key)
     local second=self.SecondProfessionOptions and self:SecondProfessionOptions(key)[1]
     if second then extras[#extras+1]=L("Zweiter Beruf: ")..self:SecondProfessionText(second) end
   end
-  local deal=self.BuyTimingDeals and self:BuyTimingDeals(key,1)[1]
+  local deal=not farmOnly and self.BuyTimingDeals and self:BuyTimingDeals(key,1)[1]
   if deal then extras[#extras+1]="|cff8fd6a6"..L("Jetzt günstig: ")..self:BuyTimingText(deal).."|r" end
-  if #pickups>0 then extras[#extras+1]=L("Von Twinks: ")..table.concat(pickups,", ") end
+  -- One trip for the whole way instead of one for every step.
+  local supply=self.RouteSupply and self:RouteSupply(key,self:RouteReach(key),path)
+  local whole=supply and self:SupplyTwinkText(supply)
+  if whole then
+    extras[#extras+1]=L("Von Twinks: ")..(#pickups>0 and table.concat(pickups,", ").." – " or "")..string.format(L("für die ganze Route Material bei %s"),whole)
+  elseif #pickups>0 then extras[#extras+1]=L("Von Twinks: ")..table.concat(pickups,", ") end
   -- Saving tip: a recipe (perhaps still to learn) that is much cheaper per point right now than the pick,
   -- e.g. a green one the "reliable" setting passes over. No reason to go shopping while the pick lies in the bank.
   local tip
-  if first and path and path.perPointNow and not (path.ownNow or {})[first.id] then
+  if not farmOnly and first and path and path.perPointNow and not (path.ownNow or {})[first.id] then
     local mine=path.perPointNow[first.id]
     for _,o in ipairs(path.optionsNow or {}) do
       if o.id~=first.id and mine and o.perPoint<mine*0.6 then tip=o;break end
@@ -155,7 +168,7 @@ function CP:Recommendation(key)
       self:CompactMoney(tip.perPoint),self:CompactMoney(path.perPointNow[first.id]))
   end
   if path and #path.segments>0 then
-    extras[#extras+1]=string.format(L("Ganzer Weg bis %d: ca. %s"),path.reached,self:FormatCostMoney(path.total))
+    extras[#extras+1]=string.format(farmOnly and L("Ohne Zukauf bis %d: ca. %s") or L("Ganzer Weg bis %d: ca. %s"),path.reached,self:FormatCostMoney(path.total))
   elseif not first then
     for _,offer in ipairs(self:TrainerOffersCached(key)) do
       local saving=offer.comparison and offer.comparison.cashSaving
@@ -179,7 +192,7 @@ function CP:Recommendation(key)
   local allExtra=#order>0 and table.concat(order,"  ·  ") or nil
   local extra=#order>0 and table.concat({order[1],order[2]},"  ·  ") or nil
   return {key=key,id=best.id,name=best.name,count=count,target=target,title=title,detail=detail,extra=extra,allExtra=allExtra,extraParts=order,tip=tip,source=source,alternative=alternative,buy=cost.buy,buyComplete=cost.cashComplete,fromAlts=fromAlts,
-    missing=#missing,materials=missing,inBags=inBags,path=path,learn=learn,learningTarget=learningTarget,missingTools=missingTools,prices=path and self:PriceSummary(path.priceItems or {})}
+    missing=#missing,materials=missing,inBags=inBags,path=path,learn=learn,learningTarget=learningTarget,missingTools=missingTools,farmOnly=farmOnly or nil,prices=path and not farmOnly and self:PriceSummary(path.priceItems or {})}
 end
 
 -- Trainer offers compare costs per recipe; compute them once per render.

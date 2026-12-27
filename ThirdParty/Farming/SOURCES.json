@@ -1,0 +1,26 @@
+{
+  "foreverdb": {
+    "source": "https://github.com/foreverfraddons/forever-db",
+    "version": "2026.12.27.347",
+    "files": {
+      "ForeverDB.lua": {
+        "sha256": "15cc5d83d9b06b5b4ecaedd0fbcdf7d2580e341bef77ac3cc63f4e62f14948f9"
+      },
+      "ForeverDB_2.lua": {
+        "sha256": "947d766d538e155a3cb67ec28548abdf5844d12ed4ae98fad30ab621377a4f24"
+      },
+      "ForeverDB_3.lua": {
+        "sha256": "b0b60cf8674d40c33cc347384260d322b0d75a3b8713c6a61c792940fc86c51a"
+      },
+      "ForeverDB_4.lua": {
+        "sha256": "c7a5e7eee3001d9fc77c69d71e3b9b90f029d7d41870f9f17f723d51871e2bd3"
+      },
+      "ForeverDB_5.lua": {
+        "sha256": "eca6fe46c8f1a1d358cc0015541ddf0ffed3fdf345e952f3158f8774b9adea33"
+      },
+      "ForeverDB_6.lua": {
+        "sha256": "bbd583df20500116eb05fcd3ebb5f4cb1728240d342943540e308ee2458ce7bd"
+      }
+    }
+  }
+}

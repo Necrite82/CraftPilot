@@ -452,6 +452,12 @@ for i,area in ipairs(U.areas) do
   U.areaTabs[i]=b
 end
 U.areaPages={}
+-- With or without purchases: the auction house, or only your own things and what you farm.
+U.buying={segment(header,98,26,L("Mit Zukauf"),function() CP:SetBuying(true) end),segment(header,98,26,L("Ohne Zukauf"),function() CP:SetBuying(false) end)}
+tooltip(U.buying[1],L("Mit Zukauf"),function() return {L("Fehlendes Material kommt aus dem Auktionshaus oder vom Händler, der günstigste Weg gewinnt.")} end)
+tooltip(U.buying[2],L("Ohne Zukauf"),function() return {L("Skillen ohne Gold für Material: zuerst dein Vorrat, der Rest wird gefarmt, mit dem besten Gebiet dafür."),L("Nur Kleinteile vom Händler und das Lernen kosten noch etwas.")} end)
+for _,b in ipairs(U.buying) do b:Hide() end
+CP.buyingSwitch=U.buying
 for i=1,6 do
   local b=segment(header,112,26,"",function(self) CP:OpenArea(CP.db.ui.area or "skill",self.pageKey) end)
   b:Hide()
@@ -2097,6 +2103,7 @@ local function hideAll()
   for _,c in ipairs(U.merchant.controls) do c:Hide() end
   for _,c in ipairs(U.camp) do c:Hide() end
   for _,b in ipairs(U.stageButtons) do b:Hide() end
+  for _,b in ipairs(U.buying) do b:Hide() end
   U.campFilter:Hide();U.settingsDone:Hide();U.back:Hide()
   U.listPanel:Hide();U.detailPanel:Hide();U.contentPanel:Hide();U.section:Hide();U.rec:Hide();U.budget:Hide()
   for _,bg in pairs(U.segBg) do bg:Hide() end
@@ -2239,6 +2246,8 @@ local function renderAreaChrome(self,tab,inner)
   -- The item search belongs to the areas and the item pages, not to settings, help or the alts.
   -- Six pages of Endgame leave no room for it in a narrow window.
   local room=area~="endgame" or (type(frame.GetWidth)=="function" and (frame:GetWidth() or W) or W)>=870
+  -- the switch for purchases takes a part of the row
+  U.itemSearch:SetWidth(area=="skill" and 145 or 200)
   U.itemSearch:SetShown((area~=nil and area~="book" and room) or tab=="items")
   if not (type(U.itemSearch.HasFocus)=="function" and U.itemSearch:HasFocus()) then U.itemSearch:SetText(self.db.ui.itemQuery or "") end
   local count=self:BasketCount()
@@ -2273,6 +2282,17 @@ local function renderAreaChrome(self,tab,inner)
   U.sideFoot:SetText("CraftPilot "..tostring(self.version or ""))
 end
 
+local function showBuying(self,prof)
+  local area=U.newDesign and self.db.ui.tab=="area"
+  if (prof.gathering and not prof.crafting) or (area and (self.db.ui.area or "skill")~="skill") then return end
+  local off=self:BuyingOff()
+  for i,b in ipairs(U.buying) do
+    b:ClearAllPoints()
+    if area then b:SetPoint("TOPLEFT",header,"TOPLEFT",372+(i-1)*98,-61) else b:SetPoint("TOPRIGHT",frame,"TOPRIGHT",-18-(2-i)*98,-62) end
+    b.selectionMarker:SetShown((i==2)==off);b:Show()
+  end
+end
+
 local function recipeEntries(self,key,chosen,options,current)
   local ui=self.db.ui
   local offers=self:VendorRecipeOptions(key)
@@ -2298,6 +2318,7 @@ local function recipeEntries(self,key,chosen,options,current)
 end
 
 local function renderNow(self,key,prof,record,inner)
+  showBuying(self,prof)
   local gatheringOnly=prof.gathering and not prof.crafting
   if gatheringOnly then
     showContent(U.pageTop)
@@ -2386,6 +2407,7 @@ local function renderNow(self,key,prof,record,inner)
 end
 
 local function renderPlan(self,key,prof,record,inner)
+  showBuying(self,prof)
   local ui=self.db.ui
   local gatheringOnly=prof.gathering and not prof.crafting
   local skill=record and record.skill or 0
@@ -2445,7 +2467,7 @@ local function renderPlan(self,key,prof,record,inner)
   y=tabsY+38
   local plan=self:PlanFor(key)
   local route=self:AutoRouteShopping(key)
-  local workflow=string.format(L("Bereich planen %s Material holen oder kaufen %s Herstellen"),ARROW_RIGHT,ARROW_RIGHT)
+  local workflow=string.format((self:BuyingOff() and L("Bereich planen %s Material holen oder farmen %s Herstellen") or L("Bereich planen %s Material holen oder kaufen %s Herstellen")),ARROW_RIGHT,ARROW_RIGHT)
   if route then
     local seen, learn={},0
     for _,steps in ipairs({route.steps or {},route.intermediates or {}}) do
@@ -2456,10 +2478,10 @@ local function renderPlan(self,key,prof,record,inner)
         end
       end
     end
-    workflow=learn>0 and string.format(L("%d Rezepte lernen %s Material holen oder kaufen %s Herstellen"),learn,ARROW_RIGHT,ARROW_RIGHT)
-      or string.format(L("Material holen oder kaufen %s Herstellen %s Neu bewerten"),ARROW_RIGHT,ARROW_RIGHT)
+    workflow=learn>0 and string.format((self:BuyingOff() and L("%d Rezepte lernen %s Material holen oder farmen %s Herstellen") or L("%d Rezepte lernen %s Material holen oder kaufen %s Herstellen")),learn,ARROW_RIGHT,ARROW_RIGHT)
+      or string.format((self:BuyingOff() and L("Material holen oder farmen %s Herstellen %s Neu bewerten") or L("Material holen oder kaufen %s Herstellen %s Neu bewerten")),ARROW_RIGHT,ARROW_RIGHT)
   elseif next(plan.crafts) then
-    workflow=string.format(L("Material holen oder kaufen %s Herstellen %s Neu bewerten"),ARROW_RIGHT,ARROW_RIGHT)
+    workflow=string.format((self:BuyingOff() and L("Material holen oder farmen %s Herstellen %s Neu bewerten") or L("Material holen oder kaufen %s Herstellen %s Neu bewerten")),ARROW_RIGHT,ARROW_RIGHT)
   end
   U.plan.workflow:SetWidth(inner-20)
   U.plan.workflow:SetText(workflow)
@@ -2509,7 +2531,7 @@ local function renderPlan(self,key,prof,record,inner)
     place(U.plan.total,18,h-66,260);U.plan.total:Show()
     U.plan.totalLabel:SetText((c.fee>0 or c.feeUnknown) and L("Gesamt inkl. Lernen") or L("Geschätzter Zukauf"))
     U.plan.total:SetText(pending and L("Berechne…") or self:PurchaseEstimate(c.cash,c.cashComplete))
-    place(U.plan.export,18+inner-150,h-80,150);U.plan.export:Show();setPrimaryEnabled(U.plan.export,not pending)
+    place(U.plan.export,18+inner-150,h-80,150);U.plan.export:SetShown(not self:BuyingOff());setPrimaryEnabled(U.plan.export,not pending)
     place(U.plan.print,18+inner-150-8-140,h-80,140);U.plan.print:Show()
     place(U.plan.manual,18+inner-150-8-140-8-150,h-80,150);U.plan.manual:Show()
   end
@@ -2632,11 +2654,14 @@ function CP:RenderRecommendation(key,inner)
   elseif rec.missing>0 then
     local missing=0
     for _,material in ipairs(rec.materials) do missing=missing+material.quantity end
+    if rec.farmOnly then U.rec.search:SetText(L("Farmgebiete ansehen"));U.rec.search:SetScript("OnClick",function() CP.db.ui.planPage="crafts";CP:OpenTab("plan") end)
+    else
     U.rec.search:SetText(missing==1 and L("1 fehlendes Teil zur Liste") or string.format(L("%d fehlende Teile zur Liste"),missing))
     U.rec.search:SetScript("OnClick",function()
       local r=CP.currentRecommendation
       if r then CP:AddCostDeficits({kind="recipe",key=r.key,id=r.id,quantity=r.count}) end
     end)
+    end
   elseif not rec.inBags then
     U.rec.search:SetText(L("Vorräte ansehen"))
     U.rec.search:SetScript("OnClick",function()
@@ -2663,7 +2688,7 @@ function CP:RenderRecommendation(key,inner)
   if rec.alternative then
     U.rec.switch:SetText(rec.alternative.source=="cheapest" and L("Günstigsten nehmen") or L("Meinen Plan nehmen"))
   end
-  U.rec.auction:SetShown(not rec.learn and rec.missing>0)
+  U.rec.auction:SetShown(not rec.learn and rec.missing>0 and not rec.farmOnly)
   local x=54
   for _,b in ipairs({U.rec.map,U.rec.pick,U.rec.auction,U.rec.prices,U.rec.switch}) do
     if b:IsShown() then

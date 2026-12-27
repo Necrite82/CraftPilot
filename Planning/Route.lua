@@ -42,7 +42,7 @@ local function consume(st,id,needed,owner,skill,active,depth)
   st.stock[id]=st.stock[id]-available
   local short=needed-available
   if short<=0 then return end
-  local market=CP:PriceDetails(id)
+  local market=CP:PlanPrice(id)
   local preference=st.materialPrefs and st.materialPrefs[id]
   local chosen,chosenState,chosenCost,chosenUnknown
   if depth<8 and not active[id] and preference~=0 then
@@ -180,7 +180,7 @@ function CP:GenerateLocalRoute(key,first,last,preferences,materialPrefs,hints,co
   end
   local materials={}
   for itemID,quantity in pairs(state.bought) do
-    local info=self:PriceDetails(itemID)
+    local info=self:PlanPrice(itemID)
     materials[#materials+1]={
       id=itemID,name=self:ItemName(itemID),missing=quantity,
       price=info.price,cost=info.price and quantity*info.price or nil,

@@ -353,8 +353,10 @@ function CP:DrawMaterialTable(parent,rows,width,outputs,planSummary)
       local notes={}
       if mat.fromBank>0 and not mat.bankLive then notes[#notes+1]=L("Bankstand gespeichert") end
       if mat.alts>0 then notes[#notes+1]=self:AltPickupText(mat.id,mat.alts) end
-      if m.auction then notes[#notes+1]=L("AH / Stück").." "..self:DisplayMoney(m.auction) end
-      if mat.missing>0 then notes[#notes+1]=L("Zukauf").." "..self:PurchaseEstimate(mat.buy or 0,mat.buy~=nil) end
+      if m.auction and not mat.kind then notes[#notes+1]=L("AH / Stück").." "..self:DisplayMoney(m.auction) end
+      if mat.missing>0 and mat.kind=="farm" then notes[#notes+1]=L("selbst farmen")
+      elseif mat.missing>0 and mat.kind=="make" then notes[#notes+1]=L("selbst herstellen")
+      elseif mat.missing>0 then notes[#notes+1]=L("Zukauf").." "..self:PurchaseEstimate(mat.buy or 0,mat.buy~=nil) end
       if #notes>0 then pickup=table.concat(notes," · ").."\n" end
     elseif mat.showPickup then
       local bank=mat.fromBank>0 and not mat.bankLive and L(" · Bankstand gespeichert") or ""
@@ -447,10 +449,12 @@ local function reagentTooltip(tile)
   local bags=CP:RawItemCount(mat.item,false)
   local bank,_,known=CP:BankCount(mat.item)
   local alts=CP.AltReachable and CP:AltReachable(mat.item) or 0
-  local have=bags+bank+alts
+  local mail=CP:OwnMail(mat.item)
+  local have=bags+bank+mail+alts
   GameTooltip:AddDoubleLine(L("Benötigt"),tostring(mat.count),.8,.8,.8,1,1,1)
   GameTooltip:AddDoubleLine(L("In den Taschen"),tostring(bags),.8,.8,.8,1,1,1)
   GameTooltip:AddDoubleLine(L("Auf der Bank"),known and tostring(bank) or "?",.8,.8,.8,1,1,1)
+  if mail>0 then GameTooltip:AddDoubleLine(L("Im Briefkasten"),tostring(mail),.8,.8,.8,1,1,1) end
   if alts>0 then GameTooltip:AddDoubleLine(L("Bei Twinks"),tostring(alts),.8,.8,.8,1,1,1) end
   if have>=mat.count then GameTooltip:AddLine(L("Genug vorhanden"),.37,.88,.54)
   else GameTooltip:AddLine(string.format(L("Es fehlen %d"),mat.count-have),1,.65,.3) end

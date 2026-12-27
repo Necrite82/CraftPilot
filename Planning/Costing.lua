@@ -11,7 +11,7 @@ end
 local function add(out,id,n)
   if type(id)=="number" and type(n)=="number" and n>0 then out[id]=(out[id] or 0)+n end
 end
-function CP:CalculateMaterialCosts(requirements,fee,feeUnknown,owner)
+function CP:CalculateMaterialCosts(requirements,fee,feeUnknown,owner,farmOnly)
   local cut=math.max(0,math.min(30,tonumber(self.db.ui.economyCut) or 5))/100
   local result={buy=0,fee=fee or 0,stockValue=0,missingBuy=0,missingStock=0,feeUnknown=feeUnknown==true,
     stale=0,unknownAge=0,unknownBank=0,materials={},cut=cut}
@@ -27,20 +27,24 @@ function CP:CalculateMaterialCosts(requirements,fee,feeUnknown,owner)
     local missing=quantity-used
     local price=self:PriceDetails(id)
     local net=price.auction and math.floor(price.auction*(1-cut))
-    if missing>0 then
+    local kind=missing>0 and farmOnly and self:SupplyKind(id,owner)
+    if kind=="vendor" then price=self:PlanPrice(id) end
+    if kind=="farm" or kind=="make" then result.farming=(result.farming or 0)+1
+    elseif kind=="none" then result.missingBuy=result.missingBuy+1
+    elseif missing>0 then
       if price.price then result.buy=result.buy+missing*price.price else result.missingBuy=result.missingBuy+1 end
     end
     if used>0 then
       if net then result.stockValue=result.stockValue+used*net else result.missingStock=result.missingStock+1 end
     end
-    local ahRelevant=(missing>0 and price.source=="Auctionator") or (used>0 and net~=nil)
+    local ahRelevant=(missing>0 and not farmOnly and price.source=="Auctionator") or (used>0 and net~=nil)
     if ahRelevant then
       if price.ageDays==nil then result.unknownAge=result.unknownAge+1
       elseif price.ageDays>3 then result.stale=result.stale+1 end
     end
     if self.db.includeBank and not known then result.unknownBank=result.unknownBank+1 end
     result.materials[#result.materials+1]={id=id,quantity=quantity,used=used,missing=missing,bag=bag,bank=bank,
-      reserved=reserved or 0,bankKnown=known,buy=price.price and missing*price.price,stock=net and used*net,alts=fromAlts,
+      reserved=reserved or 0,bankKnown=known,kind=kind or nil,buy=(not kind or kind=="vendor") and price.price and missing*price.price or nil,stock=net and used*net,alts=fromAlts,
       fromBags=fromBags,fromBank=fromBank,fromMail=fromMail,mail=mail or 0,altStock=altStock or 0,bankLive=live}
   end
   table.sort(result.materials,function(a,b) return a.id<b.id end)
@@ -78,7 +82,7 @@ function CP:RecipeAcquisitionCost(key,id,owner,atSkill)
       cheapest,source,seller=vendor.cost,"vendor",vendor
     end
   end
-  if reference.item then
+  if reference.item and not self:BuyingOff() then
     local market=self:PriceDetails(reference.item)
     if market.auction and (not cheapest or market.auction<cheapest) then
       return market.auction,false,market.ageDays,true,nil,"ah"
@@ -174,7 +178,7 @@ function CP:CostCalculation(kind,key,id,quantity,routeOverride)
       end
     end
   end
-  local result=self:CalculateMaterialCosts(required,fee,feeUnknown,owner)
+  local result=self:CalculateMaterialCosts(required,fee,feeUnknown,owner,self:BuyingOff() and (kind=="plan" or kind=="recipe"))
   result.title=title;result.kind=kind;result.quantity=quantity;result.sale=sale;result.points=points;result.saleBlocked=saleBlocked
   result.unknownRecipes=unknown
   if unknown>0 then result.cashComplete=false;result.economicComplete=false end
