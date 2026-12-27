@@ -34,6 +34,10 @@ Seit 0.21 stammt die Lehrerliste aus [ThirdParty/Trainers](ThirdParty/Trainers/S
 
 Seit 0.25 zeigt CraftPilot für Erze, Steine und Kräuter die Gebiete mit den meisten Vorkommen ([ThirdParty/Gathering](ThirdParty/Gathering/SOURCE.md)). Seit 0.29 kommen die Standorte zur Laufzeit aus dem QuestieDB-Addon; mitgeliefert werden nur die IDs der Vorkommen und ihr Sammel-Skill. `tools/import_gathering.py` erzeugt die Datei reproduzierbar; der Abgleich-Workflow aktualisiert sie mit.
 
+## Farmgebiete
+
+Für „Ohne Zukauf“ nennt CraftPilot das beste Gebiet für Leder, Stoffe, Fleisch, Elementare und Ähnliches ([ThirdParty/Farming](ThirdParty/Farming/SOURCE.md)). Mitgeliefert werden nur die IDs der Kreaturen und Schwärme mit ihrer Drop-Chance, abgeleitet aus **ForeverDB** (GPL-3.0; darin u. a. „Drop Tables contributors“, CC BY-SA 4.0). Wo sie stehen, liest CraftPilot zur Laufzeit aus dem QuestieDB-Addon. `tools/import_farming.py` erzeugt die Datei reproduzierbar.
+
 ## Spezialisierungen
 
 Die Schritte zu Waffen-/Rüstungsschmied (samt Meister-Spezialisierungen), Gnomen-/Goblin-Ingenieur und Drachen-/Elementar-/Stammeslederer leitet `tools/catalog/spec_guides.py` ab: die verleihende Quest aus CMaNGOS, die Vorquests aus QuestieDB, die verlangten Gegenstände aus CMaNGOS.

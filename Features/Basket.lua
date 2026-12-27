@@ -97,7 +97,10 @@ function CP:Basket(all)
     row.owners[owner]=(row.owners[owner] or 0)+n
   end
   for _,owner in ipairs(self:ReservationOrder()) do
-    for id,n in pairs(self:PlanShortfall(owner)) do add(id,n,owner) end
+    for id,n in pairs(self:PlanShortfall(owner)) do
+      -- without purchases only the vendor's things are left to buy
+      if not (self:BuyingOff() and self.Data.professions[owner]) or self:PlanPrice(id).freshness=="vendor" then add(id,n,owner) end
+    end
   end
   for id,n in pairs(self:PersonalShopping()) do add(id,tonumber(n),"manual") end
   -- Forget what nobody needs any more, but not while a plan is being calculated and needs nothing for a moment.

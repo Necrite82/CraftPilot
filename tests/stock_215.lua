@@ -38,7 +38,7 @@ local n,live,known=CP:BankCount(2);assert(n==3 and not live and known,"Known wit
 n,live,known=CP:BankCount(77);assert(n==0 and known,"Read and not there is zero, not a question mark")
 
 -- own mailbox and a twink nobody played for a month
-CP:AddMail(me,1,10)
+me.mailScanned=today;CP:AddMail(me,1,10)
 CP:InvalidateReservations()
 local total,bag,bank,_,_,alts,mail=CP:ItemAvailability(1)
 assert(bag==7 and bank==20 and mail==10 and alts==15 and total==52,"Bags, bank, mailbox and twink add up, got "..total)
@@ -55,7 +55,7 @@ local rows={}
 for _,l in ipairs(CP:TooltipLines(1)) do rows[l[1]]=l[5] end
 assert(rows.Tasche=="7" and rows.Bank=="20" and rows.Briefkasten=="10","Three places")
 assert(rows["Nimue (Tasche, Bank, Briefkasten) · vor 30 Tagen"]=="15","The twink with the places and the age")
-me.mailScanned=nil;CP.tooltipCache=nil
+me.mailScanned,me.mailPending=nil,nil;CP.tooltipCache=nil
 for _,l in ipairs(CP:TooltipLines(1)) do rows[l[1]]=l[5] end
 assert(rows.Briefkasten=="?","A mailbox never opened is unknown")
 CP.IsCraftItem=saved.craft
@@ -64,7 +64,7 @@ CP.IsCraftItem=saved.craft
 local current=CP.CurrentCharacter
 GetSendMailItem=function(i) if i==1 then return "Bar",1,1,4 end end
 CP:NoteLetter("Nimue");CP:LetterSent();GetSendMailItem=nil
-assert(alt.mail[1]==10,"The twink gets it right away")
+CP.altIndex=nil;assert(CP:AltStock(1)[1].mail==10,"The twink gets it right away")
 
 -- plans follow the skill: 141 to 165 becomes 150 to 165
 local timers={}

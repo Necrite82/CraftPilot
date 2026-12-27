@@ -201,6 +201,12 @@ end
 function CP:BudgetLine(key,rec)
   local gold=tonumber(self.db.ui.budgetGold) or 0
   local path=self.CheapestPath and self:CheapestPath(key)
+  if self:BuyingOff() then
+    local far=path and (path.reached or 0)>(path.from or 0)
+    local text=far and string.format(L("Ohne Zukauf bis %d · nur Händler und Lehrer: ca. %s"),path.reached,self:FormatCostMoney(path.total)) or L("Ohne Zukauf geht es gerade nicht weiter")
+    if far and path.reached<path.target then text=text.." · "..L("danach nur mit Zukauf") end
+    return {text=text,short=text,action=L("Budget festlegen"),off=true}
+  end
   if gold<=0 then
     if path and path.total and path.reached and path.reached>(path.from or 0) then
       local reserve=self.PathReserve and self:PathReserve(path) or 0
@@ -489,7 +495,10 @@ function CP:StockLines(item)
   local lines,stock={},self:StockOf(item)
   amount(lines,L("Tasche"),stock.bags)
   amount(lines,L("Bank"),stock.bank,not stock.bankKnown)
-  amount(lines,L("Briefkasten"),stock.mail,not stock.mailKnown)
+  local state=self:MailState(self:CurrentCharacter())
+  local mailbox=L("Briefkasten")
+  if state and state.scanned and (type(time)=="function" and time() or 0)-state.scanned>=3600 then mailbox=mailbox.." · "..self:AgeText(state.scanned) end
+  amount(lines,mailbox,stock.mail,not stock.mailKnown and stock.mail==0)
   for i,a in ipairs(stock.alts) do
     if i>4 then amount(lines,string.format(L("+%d weitere"),#stock.alts-4),0,false,true);lines[#lines][5]="";break end
     local where={}

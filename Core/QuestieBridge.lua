@@ -140,6 +140,24 @@ function CP:QuestieNpcRecord(id)
   return {name=name,faction=FACTIONS[faction] or "B",title=type(title)=="string" and title or "",point=points[1]}
 end
 
+-- A creature for the farm places: levels, sides it is friendly to and its spawns per UiMap.
+function CP:QuestieCreature(id)
+  local lib=self:QuestieProvider()
+  local maps=lib and readMaps(lib)
+  if not maps then return nil end
+  local spawns=call(lib.Npc.Get,id,"spawns")
+  local low,high=call(lib.Npc.Get,id,"minLevel"),call(lib.Npc.Get,id,"maxLevel")
+  if type(spawns)~="table" or type(low)~="number" then return nil end
+  local side=call(lib.Npc.Get,id,"friendlyToFaction")
+  side=type(side)=="string" and side or ""
+  local zones={}
+  for area,locations in pairs(spawns) do
+    local map=maps[area]
+    if map and type(locations)=="table" and #locations>0 then zones[map]=(zones[map] or 0)+#locations end
+  end
+  return {low=low,high=type(high)=="number" and high or low,friendly={A=side:find("A",1,true)~=nil,H=side:find("H",1,true)~=nil},zones=zones}
+end
+
 -- Node counts per UiMap for a list of objects (gathering nodes), from QuestieDB spawns.
 function CP:QuestieObjectZones(objects)
   local lib=self:QuestieProvider()

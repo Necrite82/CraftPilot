@@ -55,7 +55,7 @@ local function unitPrice(self,memo,item,depth)
   memo.visiting=memo.visiting or {}
   if memo.visiting[item] then return nil end
   memo.visiting[item]=true
-  local price=self:PriceDetails(item).price
+  local price=self:PlanPrice(item).price
   memo.items[item]=true
   if depth<2 then
     for _,maker in ipairs(self:ItemMakers(item)) do
@@ -178,7 +178,7 @@ local function acquisition(self,key,id,recipe,target)
   if recipe.item then
     local drop=false
     for _,source in ipairs(recipe.get or {}) do if source.kind=="drop" then drop=true end end
-    local d=drop and self:PriceDetails(recipe.item)
+    local d=drop and not self:BuyingOff() and self:PriceDetails(recipe.item)
     if d and d.auction and d.freshness~="stale" then ah=d.auction end
   end
   if cheapest and (not ah or cheapest.cost<=ah) then return {learned=false,fee=cheapest.cost,at=recipe.learn or 1,source="vendor",vendor=cheapest} end
@@ -194,7 +194,7 @@ function CP:CheapestPath(key,from,to)
   local skill,target=from or record.skill or 0,to or record.cap or 0
   if target<=skill then return nil end
   local ui=self.db.ui
-  local token=table.concat({key,skill,target,tostring(self.SkillPolicyToken and self:SkillPolicyToken()),tostring(ui.knownRecipesOnly),
+  local token=table.concat({key,skill,target,tostring(self.SkillPolicyToken and self:SkillPolicyToken()),tostring(ui.knownRecipesOnly),tostring(ui.noBuy),
     tostring(ui.preferReliableSkill),tostring(ui.countSales),tostring(ui.economyCut),tostring(ui.includeAlts),
     tostring(self.pathModeOverride or ""),tostring(ui.fewestTrips),
     tostring(ui.fastestSkill),tostring(ui.favorRate),tostring(ui.planAhead),tostring(self.db.mode),tostring(self.stockStamp or 0),
@@ -628,10 +628,16 @@ function CP:CheapestPath(key,from,to)
   -- What the way really takes, step after step: products of earlier steps first, then your own things (also as raw
   -- material), the rest bought. Projects reserve and buy exactly this.
   local needs={}
+  local farmOnly,cash,learned=self:BuyingOff(),0,{}
   do
     local use,made,buy={},{},{}
+    local kinds={}
+    local function kindOf(item)
+      if not kinds[item] then kinds[item]={self:SupplyKind(item,key)} end
+      return kinds[item][1],kinds[item][2]
+    end
     local function left(item) return math.max(0,owned(item)+(made[item] or 0)-(use[item] or 0)) end
-    local function draw(item,n)
+    local function draw(item,n,depth)
       local have=math.min(n,left(item))
       use[item]=(use[item] or 0)+have;n=n-have
       for _,maker in ipairs(n>1e-9 and makers(item) or {}) do
@@ -643,6 +649,16 @@ function CP:CheapestPath(key,from,to)
           n=n-runs*yield
         end
         if n<=1e-9 then break end
+      end
+      -- Bought nowhere: down to the cloth, ore or hide it is made from.
+      if n>1e-9 and farmOnly and (depth or 0)<4 then
+        local kind,maker=kindOf(item)
+        if kind=="make" then
+          if not maker.alt and not ((self.db.recipes[maker.key] or {})[maker.id] or {}).learned then learned[maker.id]=maker end
+          for mat,q in pairs(maker.mats) do draw(mat,q*n/math.max(1,maker.yield),(depth or 0)+1) end
+          return
+        end
+        if kind=="vendor" then cash=cash+n*self:PlanPrice(item).price end
       end
       if n>1e-9 then buy[item]=(buy[item] or 0)+n end
     end
@@ -663,6 +679,11 @@ function CP:CheapestPath(key,from,to)
       end
     end
   end
+  for id,maker in pairs(learned) do
+    if not charged[id] then charged[id]=true;fees=fees+((self:TrainerRecipeFee(maker.key,id,target)) or 0) end
+  end
+  -- What farming is worth decides between recipes, but nobody pays it.
+  if farmOnly then total=cash end
   local perPointNow,optionsNow,ownNow={},{},{}
   for _,c in ipairs(candidates) do
     local _,spentNow=alone(c)
@@ -729,7 +750,7 @@ function CP:CheapestPath(key,from,to)
       end
     end
   end
-  local path={key=key,from=skill,target=target,reached=reached,segments=segments,total=total+fees,fees=fees,
+  local path={key=key,from=skill,target=target,reached=reached,segments=segments,total=total+fees,fees=fees,farmOnly=farmOnly or nil,
     unpriced=unpriced,perPointNow=perPointNow,optionsNow=optionsNow,ownNow=ownNow,priceItems=priceItems,altCrafts=altCrafts,priceLimits=priceLimits,quantities=quantities,needs=needs,maybeAlts=memo.maybe}
   self.pathCache=true
   for old,entry in pairs(self.pathCaches) do if now()-entry.at>=CACHE_SECONDS then self.pathCaches[old]=nil end end
@@ -750,7 +771,7 @@ function CP:PathSummaryLines(path)
     lines[#lines+1]=string.format(L("Skill %d–%d: ca. %d× %s"),s.first,s.last,s.crafts,s.name)
       ..((s.learned or s.again) and "" or (" · "..L("lernen")..(s.fee>0 and (" "..self:FormatCostMoney(s.fee)) or "")))
       ..(s.source=="ah" and (" · "..L("Rezept im AH")) or "")
-      .."  ·  "..self:FormatCostMoney(s.cost+(s.again and 0 or s.fee or 0))
+      ..(path.farmOnly and "" or "  ·  "..self:FormatCostMoney(s.cost+(s.again and 0 or s.fee or 0)))
   end
   lines[#lines+1]=string.format(L("Gesamt bis %d: ca. %s"),path.reached,self:FormatCostMoney(path.total))
   for i,c in ipairs(path.altCrafts or {}) do
@@ -769,6 +790,7 @@ end
 local SOURCE_TEXT={start=L("Mit dem Beruf erlernt"),book=L("liegt bereit: Rezept lernen"),trainer=L("beim Lehrer lernen"),vendor=L("beim Händler kaufen"),ah=L("im AH kaufen")}
 function CP:PathTooltip(path)
   local rows={}
+  local farm=path.farmOnly
   local white,grey,gold,learn={1,1,1},{.65,.68,.72},{1,.82,.30},{.55,.80,1}
   local nextLearn=self:NextLearnStep(path)
   if nextLearn then
@@ -776,22 +798,23 @@ function CP:PathTooltip(path)
     rows[#rows+1]={left=" "}
   end
   for _,s in ipairs(path.segments) do
-    rows[#rows+1]={left=string.format("%d–%d   %d× %s",s.first,s.last,s.crafts,s.name),right=self:FormatCostMoney(s.cost),color=white}
+    rows[#rows+1]={left=string.format("%d–%d   %d× %s",s.first,s.last,s.crafts,s.name),right=farm and "" or self:FormatCostMoney(s.cost),color=white}
     if not s.learned and not s.again then
       rows[#rows+1]={left="      "..(SOURCE_TEXT[s.source] or L("lernen")),right=(s.fee or 0)>0 and self:FormatCostMoney(s.fee) or "",color=learn}
     end
   end
   rows[#rows+1]={left=" "}
-  rows[#rows+1]={left=string.format(L("Gesamt bis Skill %d"),path.reached),right=self:FormatCostMoney(path.total),color=gold}
+  rows[#rows+1]={left=string.format(farm and L("Händler und Lehrer bis Skill %d") or L("Gesamt bis Skill %d"),path.reached),right=self:FormatCostMoney(path.total),color=gold}
   local notes={}
-  if path.reached<path.target then notes[#notes+1]=string.format(L("Ab %d fehlen Preise oder Rezepte für einen sicheren Weg."),path.reached) end
+  if farm and path.reached<path.target then notes[#notes+1]=string.format(L("Ab %d geht es ohne Zukauf nicht weiter."),path.reached)
+  elseif path.reached<path.target then notes[#notes+1]=string.format(L("Ab %d fehlen Preise oder Rezepte für einen sicheren Weg."),path.reached) end
   for i,c in ipairs(path.altCrafts or {}) do
     if i<=3 then notes[#notes+1]=string.format(L("%s: %s kann es herstellen · spart ca. %s je Stück"),self:ItemName(c.item),c.alt,self:FormatCostMoney(c.saving)) end
   end
   if self.db.ui.countSales then notes[#notes+1]=L("Händlererlös der hergestellten Dinge ist abgezogen.") end
-  local p=path.priceItems and self:PriceSummary(path.priceItems)
+  local p=not farm and path.priceItems and self:PriceSummary(path.priceItems)
   if p and p.stale>0 then notes[#notes+1]=string.format(L("%d Preise älter als 3 Tage · am AH neu scannen."),p.stale) end
-  if path.unpriced>0 then notes[#notes+1]=string.format(L("%d Rezepte ohne vollständige Preise nicht verglichen · AH scannen."),path.unpriced) end
+  if path.unpriced>0 and not farm then notes[#notes+1]=string.format(L("%d Rezepte ohne vollständige Preise nicht verglichen · AH scannen."),path.unpriced) end
   if #notes>0 then rows[#rows+1]={left=" "} end
   for _,n in ipairs(notes) do rows[#rows+1]={left=n,color=grey,wrap=true} end
   return rows
@@ -832,7 +855,9 @@ function CP:WhyRecipeLines(key,id)
   local why=self:WhyRecipe(key,id)
   if not why then return nil end
   local function line(r,mark)
-    local parts={r.perPoint<1 and L("aus deinem Vorrat") or string.format(L("%s je Punkt"),self:FormatCostMoney(math.floor(r.perPoint))),string.format(L("Chance %d%%"),math.floor(r.chance*100+.5))}
+    local parts={string.format(L("Chance %d%%"),math.floor(r.chance*100+.5))}
+    if r.perPoint<1 then table.insert(parts,1,L("aus deinem Vorrat"))
+    elseif not self:BuyingOff() then table.insert(parts,1,string.format(L("%s je Punkt"),self:FormatCostMoney(math.floor(r.perPoint)))) end
     if r.own and r.perPoint>=1 then parts[#parts+1]=L("das meiste hast du") end
     if r.fee>0 then parts[#parts+1]=L("lernen ")..self:FormatCostMoney(r.fee) end
     if r.usedLater then parts[#parts+1]=L("Ergebnis später gebraucht") end
@@ -847,7 +872,7 @@ end
 -- 1.3.0: budget with a reserve. Yellow and green recipes need a varying number of crafts: per point the crafts
 -- follow a geometric distribution (variance (1-p)/p²). The reserve covers about 9 of 10 runs (1.28 σ).
 function CP:PathReserve(path)
-  if not path or not path.segments then return 0 end
+  if not path or not path.segments or path.farmOnly then return 0 end
   local variance=0
   for _,s in ipairs(path.segments) do
     local points=math.max(0,(s.last or 0)-(s.first or 0))
@@ -945,6 +970,7 @@ function CP:UseRouteMode(mode)
   if self.Render then self:Render() end
 end
 function CP:RouteCompareCards(key,first,last)
+  if self:BuyingOff() then return {} end
   local record=self.db.professions[key] or {}
   first,last=first or record.skill or 0,last or record.cap or 0
   local routes=self:CompareRoutes(key,first,last)

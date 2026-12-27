@@ -80,6 +80,9 @@ function CP:HelpCards()
   cards[#cards+1]=card(L("Auktionshaus"),L("Beim Öffnen bietet CraftPilot eine Einkaufsrunde an: Posten für Posten mit Preisgrenze, Gekauftes wird abgezählt. Reservierte Gegenstände lösen beim Einstellen eine Warnung aus, ebenso beim Zerstören, Entzaubern oder Verschicken an fremde Charaktere."))
   cards[#cards+1]=card(L("Händler"),L("Ein kleines Fenster zeigt, was dein Plan braucht und dieser Händler verkauft; „Kaufen“ kauft genau die fehlende Menge. Verkaufst du etwas Reserviertes, bietet CraftPilot „Zurückkaufen“ an."))
   cards[#cards+1]=card(L("Bank und Briefkasten"),L("An der Bank: was du für den Plan mitnehmen solltest. Am Briefkasten: was deine Twinks brauchen, mit „Brief vorbereiten“."))
+  cards[#cards+1]=card(L("Skillen ohne Zukauf"),L("Der Schalter „Mit Zukauf / Ohne Zukauf“ steht oben auf den Seiten unter Skillen. Ohne Zukauf lässt CraftPilot das Auktionshaus weg: zuerst zählt dein Vorrat, der Rest wird gefarmt. Bei jedem fehlenden Material steht, in welchem Gebiet es sich am besten farmen lässt; ein Klick zeigt es auf der Karte."))
+  cards[#cards+1]=card(L("Material für die ganze Route"),L("Skillen > Route zeigt oben je Charakter alles, was du für die Route brauchst: einmal einloggen, alles schicken. „Weniger“ und „Mehr“ bestimmen, wie weit die Liste reicht. Bei jedem Schritt steht, woher das Material kommt."),
+    function() CP.db.ui.planPage="crafts";CP:OpenTab("plan") end)
   cards[#cards+1]=card(L("Taschen, Bank und Tooltips"),L("Goldener Punkt: für einen späteren Schritt aufheben. Blauer Punkt: dein Plan braucht es. Funktioniert mit den üblichen Taschen-Addons. Im Tooltip stehen Bedarf, Twink-Bestände und die Preisgrenze."))
 
   cards[#cards+1]=header(L("GUT ZU WISSEN"))

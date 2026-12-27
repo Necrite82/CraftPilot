@@ -11,6 +11,14 @@ local function safe(fn,...)
 end
 
 local function now() return type(time)=="function" and time() or 0 end
+-- "gerade eben", "vor 20 Min.", "vor 3 Std.", "vor 2 Tagen": the age of a saved number.
+function CP:AgeText(at)
+  local age=math.max(0,now()-(at or 0))
+  if age<120 then return L("gerade eben") end
+  if age<3600 then return string.format(L("vor %d Min."),math.floor(age/60)) end
+  if age<2*86400 then return string.format(L("vor %d Std."),math.floor(age/3600)) end
+  return string.format(L("vor %d Tagen"),math.floor(age/86400))
+end
 
 function CP:CharacterKey()
   local name=safe(UnitName,"player")
@@ -25,7 +33,7 @@ local function unnamed(c) return type(c.realm)~="string" or c.realm=="" end
 local function absorb(c,old)
   if (old.updated or 0)>(c.updated or 0) then c.bags,c.updated=old.bags,old.updated end
   if (old.bankScanned or 0)>(c.bankScanned or 0) then c.bank,c.bankScanned=old.bank,old.bankScanned end
-  if (old.mailScanned or 0)>(c.mailScanned or 0) then c.mail,c.mailScanned=old.mail,old.mailScanned end
+  if (old.mailScanned or 0)>(c.mailScanned or 0) then c.mail,c.mailScanned,c.mailEnds,c.mailMore=old.mail,old.mailScanned,old.mailEnds,old.mailMore end
   for field,value in pairs(old) do if c[field]==nil then c[field]=value end end
   for key,ids in pairs(type(old.learned)=="table" and old.learned or {}) do if not c.learned[key] then c.learned[key]=ids end end
 end
@@ -77,7 +85,16 @@ local function repair(characters)
       for _,field in ipairs({"learned","professions","cooldowns"}) do
         for id,v in pairs(c[field] or {}) do if type(v)~="table" then c[field][id]=nil end end
       end
-      for _,field in ipairs({"updated","bankScanned","mailScanned"}) do if type(c[field])~="number" then c[field]=nil end end
+      for _,field in ipairs({"updated","bankScanned","mailScanned","mailMore"}) do if type(c[field])~="number" then c[field]=nil end end
+      for _,field in ipairs({"mailEnds","mailPending"}) do
+        local letters=type(c[field])=="table" and {} or nil
+        for _,letter in ipairs(letters and c[field] or {}) do
+          local fine=type(letter)=="table" and type(letter.at)=="number" and type(letter.items)=="table"
+          for id,n in pairs(fine and letter.items or {}) do if type(id)~="number" or type(n)~="number" then fine=false;break end end
+          if fine then letters[#letters+1]=letter end
+        end
+        c[field]=letters
+      end
     end
   end
 end
@@ -192,10 +209,87 @@ function CP:SnapshotCharacterBank()
   self.availabilityCache=nil
 end
 
--- Letters are sent back or deleted after a month; older mailbox stock is not there any more.
+-- c.mail is what the last visit to the mailbox showed, c.mailEnds when each of those letters runs out, c.mailPending
+-- what was sent or bought since then. Letters are sent back or deleted after a month.
+local MONTH,ARRIVES=30*86400,65*60
+local NONE={}
+local merged=setmetatable({},{__mode="k"})
+local function dropExpired(c,t)
+  if not c.mailEnds then return end
+  local gone,stay
+  for _,letter in ipairs(c.mailEnds) do if letter.at<=t then gone=true;break end end
+  if not gone then return end
+  local mail={};stay={}
+  for id,n in pairs(c.mail or NONE) do mail[id]=n end
+  for _,letter in ipairs(c.mailEnds) do
+    if letter.at>t then stay[#stay+1]=letter
+    else for id,n in pairs(letter.items) do local left=(mail[id] or 0)-n;mail[id]=left>0 and left or nil end end
+  end
+  c.mail,c.mailEnds=mail,stay
+end
 local function mailOf(c)
-  if c.mailScanned and now()-c.mailScanned>30*86400 then return {} end
-  return c.mail or {}
+  local t=now()
+  local cache=merged[c]
+  if cache and cache.at==t and cache.mail==c.mail and cache.pending==c.mailPending and cache.scanned==c.mailScanned then return cache.sum end
+  dropExpired(c,t)
+  -- an older saved count does not know its letters: it ends a month after the visit
+  local old=not c.mailEnds and c.mailScanned and t-c.mailScanned>MONTH
+  local read=not old and c.mail or NONE
+  local sum=read
+  if c.mailPending then
+    sum={}
+    for id,n in pairs(read) do sum[id]=n end
+    for _,letter in ipairs(c.mailPending) do
+      if t-letter.at<=MONTH then for id,n in pairs(letter.items) do sum[id]=(sum[id] or 0)+n end end
+    end
+  end
+  merged[c]={at=t,mail=c.mail,pending=c.mailPending,scanned=c.mailScanned,sum=sum}
+  return sum
+end
+local function mailChanged(self)
+  self.altIndex=nil;self.availabilityCache=nil;self.tooltipCache=nil
+  self.stockStamp=(self.stockStamp or 0)+1;self.planningDirty=true
+end
+-- How far the mailbox count can be trusted: last visit, letters the client did not show, things on their way.
+function CP:MailState(c)
+  if not c then return nil end
+  local state={scanned=c.mailScanned,more=c.mailMore or 0,pending=0}
+  for _,letter in ipairs(c.mailPending or NONE) do
+    if now()-letter.at<=MONTH then for _,n in pairs(letter.items) do state.pending=state.pending+n end end
+  end
+  return state
+end
+-- letters: {at=when it runs out, items={[id]=count}} as the inbox shows them, more: how many it does not show.
+function CP:StoreMail(c,letters,more)
+  local t=now()
+  local mail,seen={},{}
+  for i,letter in ipairs(letters) do
+    seen[i]=letter
+    for id,n in pairs(letter.items) do mail[id]=(mail[id] or 0)+n end
+  end
+  -- On its way until it was seen here once. A letter that should have arrived long ago is not coming.
+  local pending={}
+  for _,wait in ipairs(c.mailPending or NONE) do
+    local arrived
+    for i,letter in pairs(seen) do
+      local equal=true
+      for id,n in pairs(wait.items) do if (letter.items[id] or 0)<n then equal=false;break end end
+      if equal then arrived=i;break end
+    end
+    if arrived then seen[arrived]=nil
+    elseif more>0 or t-wait.at<ARRIVES then pending[#pending+1]=wait end
+  end
+  c.mail,c.mailScanned,c.mailEnds,c.mailMore=mail,t,letters,more>0 and more or nil
+  c.mailPending=#pending>0 and pending or nil
+  mailChanged(self)
+end
+-- Taken out, but the mailbox was closed before the client confirmed it.
+function CP:RemoveMail(c,items)
+  local mail={}
+  for id,n in pairs(c.mail or NONE) do mail[id]=n end
+  for id,n in pairs(items) do local left=(mail[id] or 0)-n;mail[id]=left>0 and left or nil end
+  c.mail=mail
+  mailChanged(self)
 end
 -- What waits in this character's own mailbox, and whether the mailbox was ever read.
 function CP:OwnMail(itemID)
@@ -205,12 +299,15 @@ function CP:OwnMail(itemID)
 end
 -- Something is on its way to a character: a letter from you or an auction you won.
 function CP:AddMail(c,itemID,count)
-  if not c or type(itemID)~="number" or type(count)~="number" or count<=0 then return end
-  local mail={}
-  for id,n in pairs(mailOf(c)) do mail[id]=n end -- without what has gone back in the meantime
-  mail[itemID]=(mail[itemID] or 0)+count
-  c.mail,c.mailScanned=mail,now()
-  self.altIndex=nil;self.availabilityCache=nil;self.tooltipCache=nil
+  if type(itemID)=="number" and type(count)=="number" and count>0 then self:AddLetter(c,{[itemID]=count}) end
+end
+function CP:AddLetter(c,items)
+  if not c or not next(items) then return end
+  local pending={}
+  for _,letter in ipairs(c.mailPending or NONE) do if now()-letter.at<=MONTH then pending[#pending+1]=letter end end
+  pending[#pending+1]={at=now(),items=items}
+  c.mailPending=pending
+  mailChanged(self)
 end
 -- One place for every view: where an item lies.
 function CP:StockOf(itemID)
@@ -250,7 +347,8 @@ function CP:AltStock(itemID)
       if bags+bank+mail>0 then
         local counts=self:AltStockCounts(c)
         out[#out+1]={name=c.name or key,realm=c.realm,faction=c.faction,bags=bags,bank=bank,mail=mail,count=bags+bank+mail,
-          reachable=me~=nil and self:SameHome(c,me) and counts,tooOld=not counts,ageDays=ageDays(c)}
+          reachable=me~=nil and self:SameHome(c,me) and counts,tooOld=not counts,ageDays=ageDays(c),
+          updated=c.updated,bankScanned=c.bankScanned,mailScanned=c.mailScanned}
       end
     end
   end

@@ -146,7 +146,7 @@ function CP:CatalogSource(key,recipeID,skill)
     if (self:ItemAvailability(recipe.item) or 0)>0 then return "book",recipe end
     local drop=false
     for _,source in ipairs(recipe.get or {}) do if source.kind=="drop" then drop=true end end
-    local d=drop and self:PriceDetails(recipe.item)
+    local d=drop and not self:BuyingOff() and self:PriceDetails(recipe.item)
     if d and d.auction and d.freshness~="stale" then return "ah",recipe end
   end
   return nil

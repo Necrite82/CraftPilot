@@ -44,7 +44,7 @@ function CP:Gatherers(prof,need)
   for charKey,c in pairs(self.account and self.account.characters or {}) do
     local p=c.professions and c.professions[prof]
     if charKey~=self.characterKey and me and p and self:SameHome(c,me) and (p.skill or 0)>=need then
-      out[#out+1]={name=c.name or charKey,skill=p.skill}
+      out[#out+1]={name=c.name or charKey,skill=p.skill,level=c.level}
     end
   end
   table.sort(out,function(a,b) if a.me~=b.me then return a.me==true end return (a.skill or 0)>(b.skill or 0) end)

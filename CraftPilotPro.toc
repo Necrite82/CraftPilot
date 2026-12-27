@@ -16,6 +16,7 @@ Locales\enUS.lua
 Locales\esES.lua
 ThirdParty\Trainers\Trainers.lua
 ThirdParty\Gathering\Gathering.lua
+ThirdParty\Farming\Farming.lua
 Core\Data.lua
 Data\Maps\MapOverlays.lua
 Data\Catalog\Camp.lua
@@ -56,6 +57,8 @@ Planning\RawMaterials.lua
 Planning\BuyTiming.lua
 Planning\SecondProfession.lua
 Planning\Planning.lua
+Planning\RouteStock.lua
+Planning\FarmOnly.lua
 Features\Market.lua
 Features\Shopping.lua
 Features\Basket.lua

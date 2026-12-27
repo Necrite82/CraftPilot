@@ -136,7 +136,7 @@ end
 function CP:PlanFingerprint(owner)
   local required,unknown,recipes=self:PlanRequirements(owner)
   local parts={"unknown="..unknown,"bank="..tostring(self.db.includeBank),"cut="..tostring(self.db.ui.economyCut),
-    "policy="..self:SkillPolicyToken(),"mode="..tostring(self.db.mode),"known="..tostring(self.db.ui.knownRecipesOnly),"reliable="..tostring(self.db.ui.preferReliableSkill)}
+    "policy="..self:SkillPolicyToken(),"mode="..tostring(self.db.mode),"known="..tostring(self.db.ui.knownRecipesOnly),"reliable="..tostring(self.db.ui.preferReliableSkill),self:BuyingOff() and "noBuy" or nil}
   local watched={};for id in pairs(required) do watched[id]=true end
   if owner~="camping" and owner~="raid" and owner~="project" then
     local prof=self.db.professions[owner] or {}

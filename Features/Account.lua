@@ -6,8 +6,8 @@ local L=CP.L
 
 local function safe(fn,...)
   if type(fn)~="function" then return nil end
-  local ok,a,b,c,d,e,f=pcall(fn,...)
-  if ok then return a,b,c,d,e,f end
+  local ok,a,b,c,d,e,f,g=pcall(fn,...)
+  if ok then return a,b,c,d,e,f,g end
 end
 local function now() return type(time)=="function" and time() or 0 end
 
@@ -83,8 +83,15 @@ function CP:SnapshotNeeds(leaving)
   -- all plans together against the stock once, or an item two plans need would be counted as there twice
   local total={}
   for _,owner in ipairs(self:PlanOwners()) do
-    for id,n in pairs((self:PlanRequirements(owner))) do total[id]=(total[id] or 0)+n end
+    -- you chose to fetch less than the whole route
+    local reach=self.Data.professions[owner] and self.RouteReach and self:RouteReach(owner)
+    local supply=reach and self:RouteSupply(owner,reach)
+    for id,n in pairs(supply and supply.required or (self:PlanRequirements(owner))) do total[id]=(total[id] or 0)+n end
   end
+  -- Without a plan the whole recommended way counts, not only its next step.
+  local rec=self.currentRecommendation
+  local way=rec and rec.path and self.RouteSupply and self:RouteSupply(rec.key,nil,rec.path)
+  if way and way.source=="path" then for id,n in pairs(way.required) do total[id]=(total[id] or 0)+n end end
   for id,n in pairs(total) do
     local have=self:RawItemCount(id,false)+(self:BankCount(id))+(self:OwnMail(id))
     if n>have then needs[id]=n-have end
@@ -122,26 +129,43 @@ function CP:BankPickups()
 end
 
 -- Mail ---------------------------------------------------------------------------------------------------------
+local function attachment(letter,slot)
+  local _,itemID,_,count,_,_,currency=safe(GetInboxItem,letter,slot)
+  if type(itemID)=="number" and type(count)=="number" and count>0 and not currency then return itemID,count end
+end
 function CP:SnapshotMail()
   local entry=self.CurrentCharacter and self:CurrentCharacter()
   if not entry or type(GetInboxNumItems)~="function" then return end
-  local mail={}
-  local n=safe(GetInboxNumItems) or 0
+  local letters={}
+  local n,total=safe(GetInboxNumItems)
+  n=n or 0
   local attachments=_G.ATTACHMENTS_MAX_RECEIVE or 16
   for i=1,n do
-    local _,_,_,_,_,cod=safe(GetInboxHeaderInfo,i)
+    local _,_,_,_,_,cod,days=safe(GetInboxHeaderInfo,i)
+    local items={}
     -- cash on delivery is not yours before you pay
     for j=1,(tonumber(cod) or 0)>0 and 0 or attachments do
-      local _,itemID,_,count=safe(GetInboxItem,i,j)
-      if type(itemID)=="number" and type(count)=="number" and count>0 then mail[itemID]=(mail[itemID] or 0)+count end
+      local itemID,count=attachment(i,j)
+      if itemID then items[itemID]=(items[itemID] or 0)+count end
     end
+    if next(items) then letters[#letters+1]={at=now()+math.floor((tonumber(days) or 30)*86400),items=items} end
   end
-  entry.mail=mail
-  entry.mailScanned=now()
-  self.altIndex=nil;self.availabilityCache=nil;self.tooltipCache=nil
+  self.mailTaken=nil
+  self:StoreMail(entry,letters,math.max(0,(tonumber(total) or n)-n))
+end
+-- What was just clicked out of a letter (all of it without a slot); the client confirms it a moment later.
+function CP:NoteTaken(index,slot)
+  local _,_,_,_,_,cod=safe(GetInboxHeaderInfo,index)
+  if (tonumber(cod) or 0)>0 then return end
+  self.mailTaken=self.mailTaken or {}
+  for j=slot or 1,slot or _G.ATTACHMENTS_MAX_RECEIVE or 16 do
+    local itemID,count=attachment(index,j)
+    if itemID then self.mailTaken[itemID]=(self.mailTaken[itemID] or 0)+count end
+  end
 end
 
--- Items in this character's bags that a twink on the same realm and faction still needs for its plans.
+-- What a twink on the same realm and faction still needs for its plans and this character has: items lie in the bags
+-- and can be sent now, bank and mail have to be fetched first.
 function CP:MailForTwinks()
   local me=self.CurrentCharacter and self:CurrentCharacter()
   local out={}
@@ -156,15 +180,25 @@ function CP:MailForTwinks()
   for _,charKey in ipairs(twinks) do
     local c=self.account.characters[charKey]
     do
-      local items={}
+      local found={items={},bank={},mail={}}
       for id,n in pairs(c.needs or {}) do
-        local have=left[id] or math.max(0,self:RawItemCount(id,false)-(reserved[id] and reserved[id].need or 0))
-        left[id]=have-math.min(have,n)
-        if have>0 then items[#items+1]={id=id,count=math.min(have,n),name=self:ItemName(id)} end
+        if not left[id] then
+          local own=reserved[id] and reserved[id].need or 0
+          left[id]={items=self:RawItemCount(id,false),bank=(self:BankCount(id)),mail=(self:OwnMail(id))}
+          for _,place in ipairs({"items","bank","mail"}) do
+            local kept=math.min(own,left[id][place]);left[id][place]=left[id][place]-kept;own=own-kept
+          end
+        end
+        for _,place in ipairs({"items","bank","mail"}) do
+          local take=math.min(n,left[id][place])
+          left[id][place]=left[id][place]-take;n=n-take
+          if take>0 then table.insert(found[place],{id=id,count=take,name=self:ItemName(id)}) end
+        end
       end
-      if #items>0 then
-        table.sort(items,function(a,b) return a.name<b.name end)
-        out[#out+1]={name=c.name or charKey,items=items}
+      if #found.items+#found.bank+#found.mail>0 then
+        for _,list in pairs(found) do table.sort(list,function(a,b) return a.name<b.name end) end
+        found.name=c.name or charKey
+        out[#out+1]=found
       end
     end
   end
@@ -199,7 +233,9 @@ end
 
 -- What a letter to one of your characters carries. Sent, it is no longer missing there.
 function CP:NoteLetter(recipient)
-  local letter={name=type(recipient)=="string" and recipient:lower():gsub("%-.*$","") or "",items={}}
+  local letter={name=recipient,items={}}
+  -- until it is paid for, a letter with a price is nobody's
+  if (tonumber((safe(GetSendMailCOD))) or 0)>0 then self.letter=nil;return end
   for i=1,_G.ATTACHMENTS_MAX_SEND or 12 do
     local _,id,_,count=safe(GetSendMailItem,i)
     if type(id)=="number" then letter.items[id]=(letter.items[id] or 0)+(tonumber(count) or 1) end
@@ -209,15 +245,13 @@ end
 function CP:LetterSent()
   local letter=self.letter;self.letter=nil
   if not letter then return end
-  local me=self.CurrentCharacter and self:CurrentCharacter()
-  for _,c in pairs(self.account and self.account.characters or {}) do
-    if me and c~=me and c.realm==me.realm and type(c.name)=="string" and c.name:lower()==letter.name then
-      for id,n in pairs(letter.items) do
-        local left=((c.needs or {})[id] or 0)-n
-        if c.needs then c.needs[id]=left>0 and left or nil end
-        self:AddMail(c,id,n) -- on its way: it does not disappear until that character opens the mailbox
-      end
+  local c=self:OwnCharacterNamed(letter.name)
+  if c and c~=self:CurrentCharacter() then
+    for id,n in pairs(letter.items) do
+      local left=((c.needs or {})[id] or 0)-n
+      if c.needs then c.needs[id]=left>0 and left or nil end
     end
+    self:AddLetter(c,letter.items) -- on its way: it does not disappear until that character opens the mailbox
   end
   if self.MailHelper and self.MailHelper:IsShown() then self:ShowMailHelper() end
 end
@@ -414,31 +448,52 @@ local function fillPanel(f,title,rows)
   f:Show()
 end
 
+local function itemList(items,limit)
+  local parts={}
+  for i,it in ipairs(items) do if i<=limit then parts[#parts+1]=it.count.."× "..it.name end end
+  if #items>limit then parts[#parts+1]=string.format(L("+%d weitere"),#items-limit) end
+  return table.concat(parts,", ")
+end
 function CP:ShowBankHelper()
   if not self.db then return end
   local pickups=self:BankPickups()
-  local parts={};for _,p in ipairs(pickups) do parts[#parts+1]=p.count.."× "..p.name end
-  local signature=table.concat(parts,";")
-  if #pickups==0 or not helperWanted(self,"BankHelper","bankHelper",signature) then if self.BankHelper then self.BankHelper:Hide() end;return end
+  local rows,sig={},{}
+  if #pickups>0 then
+    local parts={};for _,p in ipairs(pickups) do parts[#parts+1]=p.count.."× "..p.name end
+    rows[1]={text=table.concat(parts,"\n")};sig[1]=table.concat(parts,";")
+  end
+  for _,t in ipairs(self:MailForTwinks()) do
+    if #t.bank>0 then
+      rows[#rows+1]={text="|cffffd200"..string.format(L("Zum Verschicken an %s:"),t.name).."|r\n"..itemList(t.bank,15):gsub(", ","\n")}
+      sig[#sig+1]=t.name..":"..itemList(t.bank,99)
+    end
+  end
+  local signature=table.concat(sig,";")
+  if #rows==0 or not helperWanted(self,"BankHelper","bankHelper",signature) then if self.BankHelper then self.BankHelper:Hide() end;return end
   local f=helperPanel(self,"BankHelper",_G.BankFrame)
   f.signature=signature
-  fillPanel(f,L("CraftPilot · aus der Bank mitnehmen"),{{text=table.concat(parts,"\n")},{text="|cff8c8c8c"..L("Ziehen zum Verschieben · X blendet aus, bis sich die Liste ändert").."|r"}})
+  rows[#rows+1]={text="|cff8c8c8c"..L("Ziehen zum Verschieben · X blendet aus, bis sich die Liste ändert").."|r"}
+  fillPanel(f,L("CraftPilot · aus der Bank mitnehmen"),rows)
 end
 
 function CP:ShowMailHelper()
   if not self.db then return end
   local twinks=self:MailForTwinks()
   local sig={}
-  for _,t in ipairs(twinks) do for _,it in ipairs(t.items) do sig[#sig+1]=t.name..":"..it.count..":"..it.name end end
+  for _,t in ipairs(twinks) do
+    for _,place in ipairs({"items","bank","mail"}) do for _,it in ipairs(t[place]) do sig[#sig+1]=t.name..":"..place..it.count..":"..it.name end end
+  end
   local signature=table.concat(sig,";")
   if #twinks==0 or not helperWanted(self,"MailHelper","mailHelper",signature) then if self.MailHelper then self.MailHelper:Hide() end;return end
   local rows={}
   for _,t in ipairs(twinks) do
-    local parts={};for i,it in ipairs(t.items) do if i<=4 then parts[#parts+1]=it.count.."× "..it.name end end
-    if #t.items>4 then parts[#parts+1]=string.format(L("+%d weitere"),#t.items-4) end
     local name,items=t.name,t.items
-    rows[#rows+1]={text=string.format(L("%s braucht: %s"),t.name,table.concat(parts,", ")),caption=string.format(L("Brief an %s packen"),t.name),
-      action=function() CP:PrepareMail(name,items) end}
+    if #items>0 then
+      rows[#rows+1]={text=string.format(L("%s braucht: %s"),name,itemList(items,12)),caption=string.format(L("Brief an %s packen"),name),
+        action=function() CP:PrepareMail(name,items) end}
+    end
+    if #t.mail>0 then rows[#rows+1]={text=string.format(L("Für %s erst hier aus der Post nehmen: %s"),name,itemList(t.mail,12))} end
+    if #t.bank>0 then rows[#rows+1]={text=string.format(L("Für %s noch in deiner Bank: %s"),name,itemList(t.bank,12))} end
   end
   local f=helperPanel(self,"MailHelper",_G.MailFrame)
   f.signature=signature
@@ -567,7 +622,8 @@ end
 
 -- Events --------------------------------------------------------------------------------------------------------
 local frame=CreateFrame("Frame")
-for _,event in ipairs({"PLAYER_LOGIN","PLAYER_MONEY","MAIL_SHOW","MAIL_INBOX_UPDATE","MAIL_SEND_SUCCESS","MAIL_CLOSED","BAG_UPDATE_DELAYED","BANKFRAME_OPENED","BANKFRAME_CLOSED","PLAYER_LOGOUT"}) do
+CP.MailEvents=frame
+for _,event in ipairs({"PLAYER_LOGIN","PLAYER_MONEY","MAIL_SHOW","MAIL_INBOX_UPDATE","MAIL_FAILED","MAIL_SEND_SUCCESS","MAIL_CLOSED","BAG_UPDATE_DELAYED","BANKFRAME_OPENED","BANKFRAME_CLOSED","PLAYER_LOGOUT"}) do
   pcall(frame.RegisterEvent,frame,event)
 end
 local announced=false
@@ -587,8 +643,16 @@ frame:SetScript("OnEvent",function(_,event)
     CP:TrackMoney()
   elseif event=="MAIL_SHOW" or event=="MAIL_INBOX_UPDATE" then
     -- Right after opening the inbox may not be there yet; the update that follows tells whether it is empty.
-    if event~="MAIL_SHOW" or (safe(GetInboxNumItems) or 0)>0 then CP:SnapshotMail() end
+    -- Away from the mailbox an empty inbox only means that the client does not know it.
+    local letters=(safe(GetInboxNumItems) or 0)>0
+    if event=="MAIL_SHOW" then CP.mailOpen=true end
+    if letters or event~="MAIL_SHOW" and CP.mailOpen then CP:SnapshotMail() end
     if event=="MAIL_SHOW" then
+      if not CP.takeMailHooked and type(hooksecurefunc)=="function" and type(TakeInboxItem)=="function" then
+        CP.takeMailHooked=true
+        hooksecurefunc("TakeInboxItem",function(index,slot) CP:NoteTaken(index,slot or 1) end)
+        if type(AutoLootMailItem)=="function" then hooksecurefunc("AutoLootMailItem",function(index) CP:NoteTaken(index) end) end
+      end
       if not CP.sendMailHooked and type(hooksecurefunc)=="function" and type(SendMail)=="function" then
         CP.sendMailHooked=true
         hooksecurefunc("SendMail",function(recipient) CP:NoteLetter(recipient) end)
@@ -598,9 +662,20 @@ frame:SetScript("OnEvent",function(_,event)
   elseif event=="MAIL_SEND_SUCCESS" then
     CP:LetterSent()
   elseif event=="BAG_UPDATE_DELAYED" then
-    -- the bank panel follows what you take out
+    -- the panels follow what you take out
     if CP.BankHelper and CP.BankHelper:IsShown() then CP:ShowBankHelper() end
+    if CP.mailOpen and not CP.mailHelperSoon then
+      -- emptying a full mailbox changes the bags many times in a row
+      CP.mailHelperSoon=true
+      local function show() CP.mailHelperSoon=nil;if CP.mailOpen and not CP.mailPacking then CP:ShowMailHelper() end end
+      if C_Timer and type(C_Timer.After)=="function" then C_Timer.After(.5,show) else show() end
+    end
+  elseif event=="MAIL_FAILED" then
+    CP.mailTaken=nil
   elseif event=="MAIL_CLOSED" then
+    local me=CP:CurrentCharacter()
+    if me and CP.mailOpen and CP.mailTaken then CP:RemoveMail(me,CP.mailTaken) end
+    CP.mailOpen,CP.mailTaken=nil,nil
     if CP.MailHelper then CP.MailHelper:Hide() end
   elseif event=="BANKFRAME_OPENED" then
     local function show() CP:ShowBankHelper() end
@@ -631,33 +706,15 @@ function CP:TwinkCards(key)
         color=cd.ready and "green" or "blue",icon=self.Data.professionIcons and self.Data.professionIcons[cd.key]}
     end
   end
-  -- Stock on twinks for this profession's plan and the recommendation
-  local need={}
-  for id,n in pairs((self:PlanRequirements(key))) do need[id]=n end
+  -- What twinks should send for this profession: the same list as on the route page
+  local path=self.CheapestPath and self:CheapestPath(key)
   local rec=self.currentRecommendation
-  for _,m in ipairs(rec and rec.key==key and rec.materials or {}) do need[m.id]=math.max(need[m.id] or 0,m.required or m.quantity) end
-  local stock={}
-  for id,n in pairs(need) do
-    for _,a in ipairs(self:AltStock(id)) do
-      if a.reachable then
-        local where={}
-        if a.bags>0 then where[#where+1]=a.bags.." "..L("Taschen") end
-        if a.bank>0 then where[#where+1]=a.bank.." "..L("Bank") end
-        if (a.mail or 0)>0 then where[#where+1]=a.mail.." "..L("Post") end
-        stock[#stock+1]={id=id,name=self:ItemName(id),alt=a.name,where=table.concat(where,", "),need=n}
-      end
-    end
-  end
-  if #stock>0 then
-    table.sort(stock,function(a,b) if a.alt~=b.alt then return a.alt<b.alt end return a.name<b.name end)
+  local wanted=self:SupplyTwinkCards(self:RouteSupply(key,self:RouteReach(key),rec and rec.key==key and rec.path or path))
+  if #wanted>0 then
     cards[#cards+1]={sectionHeader=true,title=L("BEI TWINKS FÜR DEINEN PLAN")}
-    for _,s in ipairs(stock) do
-      cards[#cards+1]={title=s.name.." · "..s.alt,detail=s.where..string.format(L(" · Plan braucht %d"),s.need),tooltipItem=s.id,color="gold",
-        footer=L("Per Post schicken lassen; der Briefkasten des Twinks zeigt es auch an.")}
-    end
+    for _,card in ipairs(wanted) do cards[#cards+1]=card end
   end
   -- Twinks who make materials cheaper than the auction house
-  local path=self.CheapestPath and self:CheapestPath(key)
   if path and #path.altCrafts>0 then
     cards[#cards+1]={sectionHeader=true,title=L("TWINKS KÖNNEN HERSTELLEN")}
     for _,c in ipairs(path.altCrafts) do
@@ -682,7 +739,8 @@ function CP:TwinkCards(key)
     local seen=c.updated and type(date)=="function" and date("%d.%m. %H:%M",c.updated) or "?"
     cards[#cards+1]={title=(c.name or row.key)..(row.key==self.characterKey and L(" (du)") or "")..(c.level and (" · "..L("Stufe ")..c.level) or ""),
       detail=(#profs>0 and table.concat(profs," · ") or L("Keine Berufe erfasst")),
-      footer=string.format(L("Stand %s · Bank %s · Post %s"),seen,c.bankScanned and L("erfasst") or L("noch nicht geöffnet"),c.mailScanned and L("erfasst") or L("noch nicht geöffnet"))
+      footer=string.format(L("Stand %s · Bank %s · Post %s"),seen,c.bankScanned and self:AgeText(c.bankScanned) or L("noch nicht geöffnet"),c.mailScanned and self:AgeText(c.mailScanned) or L("noch nicht geöffnet"))
+        ..((c.mailMore or 0)>0 and (" · "..string.format(L("%d weitere Briefe waren nicht sichtbar"),c.mailMore)) or "")
         ..((reach or row.key==self.characterKey) and "" or ("  ·  "..L("anderes Realm oder Fraktion: nur Info"))),
       color=row.key==self.characterKey and "gold" or (reach and "blue" or "red")}
   end

@@ -33,8 +33,10 @@ function CP:PlanPageCards(key,page)
     end
     for _,card in ipairs(self:RouteCompareCards(key,plan.start,plan.target)) do cards[#cards+1]=card end
     for _,card in ipairs(self:SecondProfessionCards(key)) do cards[#cards+1]=card end
-    for _,card in ipairs(self:BuyTimingCards(key)) do cards[#cards+1]=card end
-    for _,card in ipairs(self:BudgetCards(key)) do cards[#cards+1]=card end
+    if not self:BuyingOff() then
+      for _,card in ipairs(self:BuyTimingCards(key)) do cards[#cards+1]=card end
+      for _,card in ipairs(self:BudgetCards(key)) do cards[#cards+1]=card end
+    end
     cards[#cards+1]={sectionHeader=true,title=L("PLAN TEILEN")}
     cards[#cards+1]={title=L("Plan als Text teilen"),detail=L("Rezepte und Mengen als kurzer Text, z. B. für Gildenmitglieder, die für dich sammeln."),footer=L("Klick: Text anzeigen"),color="blue",
       action=function() CP:OpenShareWindow(key,"export") end}
@@ -54,25 +56,41 @@ function CP:PlanPageCards(key,page)
   if route and route.plannerVersion~=self.RoutePlannerVersion then cards[#cards+1]={title=L("Gespeicherte Route aktualisieren"),detail=L("Oben Plan erstellen wählen, um Lernkosten und neue Routenvorgaben vollständig neu zu berechnen."),color="gold"} end
   if route and route.blocked then cards[#cards+1]={title=L("Route unvollständig"),detail=string.format(L("Berechnet bis %d statt %d · Rezeptdaten oder Bereich prüfen."),route.reached,route.target).."\n"..L("Auch die erlaubten Skillfarben und Punktgrenzen in den Einstellungen prüfen."),color="gold"} end
   if page=="crafts" then
-    if route and route.forwardPlan and route.forwardPlan.enabled then
+    if route and route.forwardPlan and route.forwardPlan.enabled and not self:BuyingOff() then
       local f=route.forwardPlan
       cards[#cards+1]={title=L("Vorausschau für diesen Skillbereich"),detail=f.missingPrices and L("Fehlende Preise verhindern einen verlässlichen Vergleich der Folgeschritte.") or string.format(L("Ersparnis zum direkten Weg: %s · %d zusätzliche Herstellungen vermieden"),self:FormatCostMoney(f.saved or 0),math.max(0,f.craftsSaved or 0)),footer=L("Folgebedarf wird nur innerhalb des gewählten Bereichs verglichen; kein garantiertes globales Optimum."),color="blue"}
     end
     local rows={}
+    local supply=self:RouteSupply(key)
+    local reach=self:RouteReach(key)
     if route then
       local roots={}
-      for _,s in ipairs(route.steps) do roots[s.id]=true;rows[#rows+1]={id=s.id,quantity=s.crafts,first=s.first,last=s.last,name=s.name,preferred=s.preferred,forward=s.forward,automatic=true} end
-      for _,s in ipairs(route.intermediates or {}) do if not roots[s.id] then rows[#rows+1]={id=s.id,key=s.key,quantity=s.count,first=s.skill,last=s.skill and s.skill+1,name=s.name,automatic=true,materialID=s.output,units=s.units,intermediate=true} end end
+      for i,s in ipairs(route.steps) do roots[s.id]=true;rows[#rows+1]={supply=supply and supply.steps[i],id=s.id,quantity=s.crafts,first=s.first,last=s.last,name=s.name,preferred=s.preferred,forward=s.forward,automatic=true} end
+      for _,s in ipairs(route.intermediates or {}) do if not roots[s.id] then rows[#rows+1]={supply=supply and supply.makes[s.id],id=s.id,key=s.key,quantity=s.count,first=s.skill,last=s.skill and s.skill+1,name=s.name,automatic=true,materialID=s.output,units=s.units,intermediate=true} end end
     else
       for _,s in ipairs(self:PlanShopping(key).steps) do rows[#rows+1]={id=s.id,quantity=s.quantity,name=s.name} end
     end
-    if #rows==0 then return {{title=L("Noch keine Herstellungen geplant"),detail=L("Oben einen Bereich planen oder in Jetzt skillen ein Rezept wählen und hier hinzufügen."),color="blue"}} end
-    if route and ((route.preferencesApplied or 0)>0 or next(plan.materialPreferences or {})) then
+    if #rows==0 then
+      local empty={{title=L("Noch keine Herstellungen geplant"),detail=L("Oben einen Bereich planen oder in Jetzt skillen ein Rezept wählen und hier hinzufügen."),color="blue"}}
+      -- until there is a plan: the material of the recommended way
+      local path=(self.lastPathByKey or {})[key]
+      if path and path.from==(self.db.professions[key] or {}).skill then
+        for _,card in ipairs(self:RouteSupplyCards(self:RouteSupply(key,nil,path))) do empty[#empty+1]=card end
+      end
+      return empty
+    end
+    if supply and not route then
+      local byID={};for _,s in pairs(supply.steps) do byID[s.id]=s end
+      for _,row in ipairs(rows) do row.supply=byID[row.id] end
+    end
+    if route and not self:BuyingOff() and ((route.preferencesApplied or 0)>0 or next(plan.materialPreferences or {})) then
       local reference=route.automaticReference
       cards[#cards+1]={title=L("Deine Rezeptwahl · Rest der Route neu berechnet"),
         detail=reference and reference.complete and c.cashComplete and not self:PlanNeedsReview(key) and (L("Mehr-/Minderkosten zum automatischen Vorschlag: ")..self:FormatCostMoney(c.cash-reference.cash)) or L("Preisvergleich unvollständig · Details prüfen"),
         footer=L("Empfehlung bleibt eine Schätzung, kein garantiertes globales Optimum."),color="gold"}
     end
+    for _,card in ipairs(self:RouteSupplyCards(reach and self:RouteSupply(key,reach) or supply)) do cards[#cards+1]=card end
+    cards[#cards+1]={sectionHeader=true,title=L("SCHRITTE UND HERKUNFT DES MATERIALS")}
     cards[#cards+1]={productionRows=rows,recipeKey=key}
     for _,card in ipairs(self:KeepCards(key)) do cards[#cards+1]=card end
     return cards
@@ -95,7 +113,11 @@ function CP:PlanPageCards(key,page)
     }}
   end
   if not c.cashComplete then cards[#cards+1]={title=L("Kalkulation unvollständig"),detail=L("Fehlende Preise oder Rezeptangaben unter Details prüfen."),color="gold"} end
-  if self.FarmCards and #missingRows>0 then
+  if self:BuyingOff() then
+    local farm={}
+    for _,m in ipairs(missingRows) do if m.kind=="farm" then farm[#farm+1]={id=m.id,n=m.missing} end end
+    for _,card in ipairs(self:FarmOnlyCards(farm)) do cards[#cards+1]=card end
+  elseif self.FarmCards and #missingRows>0 then
     local priced={}
     for _,m in ipairs(missingRows) do local p=self:PriceDetails(m.id).price;priced[#priced+1]={id=m.id,missing=m.missing,cost=p and p*m.missing} end
     for _,card in ipairs(self:FarmCards(priced)) do cards[#cards+1]=card end
@@ -118,6 +140,7 @@ function CP:DrawProductionTable(parent,rows,key,width)
       r.edit=CreateFrame("Button",nil,r,"BackdropTemplate");self:StyleActionButton(r.edit);r.edit:SetSize(68,24);r.edit:SetPoint("TOPRIGHT",r,"TOPRIGHT",-6,-6)
       r.learning=self:DisplayLabel(r,"GameFontDisableSmall",8,0,width-16,"")
       r.place=self:DisplayLabel(r,"GameFontDisableSmall",8,0,width-16,"")
+      r.supply=self:DisplayLabel(r,"GameFontHighlightSmall",8,0,width-16,"")
       r.placeAction=CreateFrame("Button",nil,r,"BackdropTemplate");self:StyleActionButton(r.placeAction);r.placeAction:SetSize(86,24);r.placeAction:SetText(L("Karte"))
       r.learnAction=CreateFrame("Button",nil,r,"BackdropTemplate");self:StyleActionButton(r.learnAction);r.learnAction:SetSize(86,24)
       parent.productionRows[i]=r
@@ -173,9 +196,16 @@ function CP:DrawProductionTable(parent,rows,key,width)
       end
       h=h+math.max(placeMap and 28 or 18,(r.place:GetStringHeight() or 16)+8)
     end
+    local sources,lines=self:SupplyText(row.supply)
+    r.supply:SetShown(sources~=nil)
+    if sources then
+      r.supply:ClearAllPoints();r.supply:SetPoint("TOPLEFT",r,"TOPLEFT",8,-h);r.supply:SetWidth(width-16);r.supply:SetText(sources)
+      if type(r.supply.SetSpacing)=="function" then r.supply:SetSpacing(3) end
+      h=h+(r.supply:GetStringHeight() or 15*lines)+10
+    end
     r:ClearAllPoints();r:SetPoint("TOPLEFT",parent,"TOPLEFT",0,-y);r:SetSize(width,h);r:Show()
     r:SetScript("OnClick",function() if native and native.learned then CP:OpenLearnedRecipe(recipeKey,record.id) else CP:OpenCostCalculation("recipe",recipeKey,record.id,record.quantity) end end)
-    r:SetScript("OnEnter",function() CP:ShowCraftTooltip(r,recipeKey,record.id) end);r:SetScript("OnLeave",function() if GameTooltip then GameTooltip:Hide() end end)
+    r:SetScript("OnEnter",function() CP:ShowCraftTooltip(r,recipeKey,record.id);CP:AddSupplyTooltip(record.supply) end);r:SetScript("OnLeave",function() if GameTooltip then GameTooltip:Hide() end end)
     r.edit:SetText(row.automatic and L("Ändern") or L("Entfernen"))
     r.edit:SetEnabled(not record.intermediate or record.materialID~=nil)
     r.edit:SetScript("OnClick",function() if record.automatic then CP:OpenRouteAlternatives(key,record.first,record.last,record.materialID,record.units) else CP:ClearPlanCraft(key,record.id);CP:Render() end end)
