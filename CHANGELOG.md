@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.2.1
+
+- Datenaktualisierung: Blacksmithing, Enchanting, Engineering, Leatherworking, Tailoring, Cooking, FirstAid.
+
 ## 2.2.0
 
 - **Material für die ganze Route:** Skillen > Route zeigt oben je Charakter alles, was du für die Route brauchst. Einmal einloggen, alles auf einmal schicken. „Weniger“ und „Mehr“ bestimmen, wie weit die Liste reicht.
