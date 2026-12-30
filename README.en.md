@@ -17,7 +17,7 @@ by your own auction house prices, with shopping, trainers, alts and crafting in 
 
 **Status:** 1.6.0 · WoW Forever 1.60.x (Interface 16001) · English, German and Spanish
 
-> **Questions, ideas and bugs:** in-game via "Report bug", on [Discord](https://discord.gg/DpsBkHtQS) or as a [GitHub issue](https://github.com/Necrite82/CraftPilot/issues).
+> **Questions, ideas and bugs:** in-game via "Report bug", on [Discord](https://discord.gg/39QMDEuZAk) or as a [GitHub issue](https://github.com/Necrite82/CraftPilot/issues).
 
 ## What CraftPilot does
 
@@ -122,7 +122,7 @@ Open the in-game help any time with the "?" at the top of the window or `/cpp he
 
 ## Contributing
 
-Bugs and ideas are welcome on [Discord](https://discord.gg/DpsBkHtQS) (no GitHub account needed) or as [issues](https://github.com/Necrite82/CraftPilot/issues). In-game, "Report bug" builds a ready-made report with version and Lua errors. Developer notes are in [CONTRIBUTING.md](CONTRIBUTING.md); automated tests run under Lua 5.1 and 5.4.
+Bugs and ideas are welcome on [Discord](https://discord.gg/39QMDEuZAk) (no GitHub account needed) or as [issues](https://github.com/Necrite82/CraftPilot/issues). In-game, "Report bug" builds a ready-made report with version and Lua errors. Developer notes are in [CONTRIBUTING.md](CONTRIBUTING.md); automated tests run under Lua 5.1 and 5.4.
 
 ## License and data
 
