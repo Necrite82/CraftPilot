@@ -29,7 +29,7 @@ Daraus entsteht eine klare Empfehlung: **was du jetzt herstellen, kaufen oder le
 
 ## Funktionen
 
-Seit 2.0 hat das Fenster vier Bereiche als Reiter unten: **Skillen** (Jetzt, Route, Details), **Ziele** (Projekte, Raid-Vorrat, Camping, Reihenfolge), **Korb** (eine Einkaufsliste für alles, ein Export an Auctionator) und **Rezepte** (Sammlung, Lehrer, Händler, Lerntour, Spezialisierung, Gold). Das klassische Layout mit Seitenleiste bleibt unter Einstellungen > Fensteraufbau wählbar.
+Seit 2.3 ist das Fenster ein Cockpit. Tasten unter dem Bildschirm öffnen die Bereiche: **Skillen** (Jetzt, Route, Details), **Ziele** (Projekte, Raid-Vorrat, Camping, Reihenfolge), **Korb** (eine Einkaufsliste für alles, ein Export an Auctionator) und **Rezepte** (Sammlung, Lehrer, Händler, Lerntour, Spezialisierung, Gold) und **Endgame**. Rechts stehen dein Skill und deine Berufe. Das Fenster mit Reitern und das klassische Layout mit Seitenleiste bleiben unter Einstellungen > Fensteraufbau wählbar.
 
 **Skillen**
 - Günstigster Weg nach AH-Preisen, wählbar: *günstigster Weg*, *sichere Farben bevorzugen*, *nur Orange und Gelb* oder *schnellster Weg*
