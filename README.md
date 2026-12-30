@@ -17,7 +17,7 @@ nach deinen eigenen Auktionshauspreisen, mit Einkauf, Lehrern, Twinks und Herste
 
 **Stand:** 1.6.0 · WoW Forever 1.60.x (Interface 16001) · Deutsch, Englisch und Spanisch
 
-> **Fragen, Ideen und Fehler:** im Spiel über „Fehler melden“, im [Discord](https://discord.gg/DpsBkHtQS) oder als [GitHub-Issue](https://github.com/Necrite82/CraftPilot/issues).
+> **Fragen, Ideen und Fehler:** im Spiel über „Fehler melden“, im [Discord](https://discord.gg/39QMDEuZAk) oder als [GitHub-Issue](https://github.com/Necrite82/CraftPilot/issues).
 
 ## Was CraftPilot macht
 
@@ -129,7 +129,7 @@ Die Hilfe im Spiel öffnest du jederzeit über das „?“ oben im Fenster oder 
 
 ## Mitmachen
 
-Fehler und Ideen gern im [Discord](https://discord.gg/DpsBkHtQS) (auch ohne GitHub-Konto) oder als [Issue](https://github.com/Necrite82/CraftPilot/issues). Im Spiel erstellt „Fehler melden“ einen fertigen Bericht mit Version und Lua-Fehlern. Hinweise für Entwickler stehen in [CONTRIBUTING.md](CONTRIBUTING.md); die automatisierten Tests laufen unter Lua 5.1 und 5.4.
+Fehler und Ideen gern im [Discord](https://discord.gg/39QMDEuZAk) (auch ohne GitHub-Konto) oder als [Issue](https://github.com/Necrite82/CraftPilot/issues). Im Spiel erstellt „Fehler melden“ einen fertigen Bericht mit Version und Lua-Fehlern. Hinweise für Entwickler stehen in [CONTRIBUTING.md](CONTRIBUTING.md); die automatisierten Tests laufen unter Lua 5.1 und 5.4.
 
 ## Lizenz und Daten
 

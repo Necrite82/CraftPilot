@@ -2,7 +2,7 @@
 
 **Level your professions the cheapest way – and keep using them after 300.** CraftPilot plans every skill point with your own auction house prices, includes the recipes you still have to learn, shows where to get them, builds the shopping list and tells you what is worth crafting once you are done.
 
-🇩🇪 Deutsche Beschreibung weiter unten · 💬 [Discord](https://discord.gg/DpsBkHtQS) · 📦 [GitHub](https://github.com/Necrite82/CraftPilot)
+🇩🇪 Deutsche Beschreibung weiter unten · 💬 [Discord](https://discord.gg/39QMDEuZAk) · 📦 [GitHub](https://github.com/Necrite82/CraftPilot)
 
 ### 🆕 New in 2.1 – Endgame
 A fifth tab **Endgame** with six pages: **epic recipes** with the whole material path, **craftable BiS items** for your class, **long cooldowns** of all your characters and your guild, **key materials**, your **guild** and the **wishlist**. Every material shows who makes it, its cooldown and how many you have; hover it for bags, bank and alts. The guild page lists every member with profession, specialization and skill – also members without CraftPilot.
@@ -13,7 +13,7 @@ A fifth tab **Endgame** with six pages: **epic recipes** with the whole material
 English · German · Spanish
 
 ### 💬 Feedback, bugs & ideas
-Our Discord **Pilot Addons** has a bug forum for every addon – no GitHub account needed. Or use **Report a bug** in the addon, or open an [issue on GitHub](https://github.com/Necrite82/CraftPilot/issues).
+Our Discord **Pilot Addons** has a help and bug forum, just pick the addon's tag – no GitHub account needed. Or use **Report a bug** in the addon, or open an [issue on GitHub](https://github.com/Necrite82/CraftPilot/issues).
 
 ## ✨ Features
 
@@ -118,7 +118,7 @@ Ein fünfter Reiter **Endgame** mit sechs Seiten: **epische Rezepte** mit dem ga
 Deutsch · Englisch · Spanisch
 
 ### 💬 Feedback, Fehler & Ideen
-Auf unserem Discord **Pilot Addons** hat jedes Addon ein eigenes Fehler-Forum – auch ohne GitHub-Konto. Oder über **Fehler melden** im Addon, oder als [Issue auf GitHub](https://github.com/Necrite82/CraftPilot/issues).
+Auf unserem Discord **Pilot Addons** gibt es ein Forum für Hilfe und Fehler, einfach den Tag des Addons wählen – auch ohne GitHub-Konto. Oder über **Fehler melden** im Addon, oder als [Issue auf GitHub](https://github.com/Necrite82/CraftPilot/issues).
 
 ## ✨ Funktionen
 
