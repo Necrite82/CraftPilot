@@ -6,7 +6,7 @@ local metadata=(C_AddOns and C_AddOns.GetAddOnMetadata) or GetAddOnMetadata
 local ok,tocVersion=pcall(function() return metadata and metadata(addonName,"Version") end)
 CP.version=ok and type(tocVersion)=="string" and tocVersion~="" and tocVersion or "2.2.1"
 CP.releaseURL="https://github.com/Necrite82/CraftPilot/releases"
-CP.discordURL="https://discord.gg/DpsBkHtQS"
+CP.discordURL="https://discord.gg/39QMDEuZAk"
 local PREFIX="CraftPilotVer"
 local channels={GUILD=true,PARTY=true,RAID=true,INSTANCE_CHAT=true}
 local function parse(version)
