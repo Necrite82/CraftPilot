@@ -201,9 +201,10 @@ function CP:ConfirmWindowReset()
     return false
   end
   self.pendingSettingsReset=nil
-  self.db.ui.width=750
-  self.db.ui.height=676
-  self.frame:SetSize(750,676)
+  local cockpit=self:CockpitLayout() and self.Cockpit
+  self.db.ui.width=cockpit and cockpit.WIDTH or 750
+  self.db.ui.height=cockpit and cockpit.HEIGHT or 676
+  self.frame:SetSize(self.db.ui.width,self.db.ui.height)
   self:ResetWindowPosition()
   self.db.ui.minimapAngle=225
   self.db.ui.hideMinimap=false
@@ -261,11 +262,11 @@ function CP:SettingsCards()
     check("learnRecipes",L("Rezepte zum Lernen einbeziehen"),L("Lehrer-, Händler- und AH-Rezepte zählen mit, wenn sie den Weg trotz Lernkosten billiger machen."),self:LearnRecipesEnabled(),"route"),
     check("countSales",L("Händlererlös gegenrechnen"),L("Was ein Händler sicher für hergestellte Dinge zahlt, senkt die Kosten eines Rezepts. Mögliche AH-Erlöse werden nur angezeigt, nie eingerechnet."),ui.countSales==true,"route","Interface\\Icons\\INV_Misc_Coin_01"),
     -- Display
-    choice(L("Fensteraufbau"),ui.layout=="classic" and L("Klassisch mit Seitenleiste") or L("Neu: vier Bereiche"),
-      L("Neu: Skillen, Ziele, Korb und Rezepte als Reiter im WoW-Rahmen. Klassisch: die Seitenleiste bis 1.7."),function()
-      ui.layout=ui.layout=="classic" and "wow" or "classic";CP:Render()
+    choice(L("Fensteraufbau"),({cockpit=L("Cockpit"),wow=L("Blizzard-Rahmen"),classic=L("Klassisch mit Seitenleiste")})[ui.layout],
+      L("Cockpit: die Seiten auf einem Bildschirm, Tasten für die Bereiche und deine Berufe daneben. Blizzard: Reiter unter dem Fenster. Klassisch: die Seitenleiste bis 1.7."),function()
+      CP:ChooseWindow(cycle({"cockpit","wow","classic"},ui.layout))
     end,"display"),
-    choice(L("Farben"),({dark=L("Dunkel"),classic=L("Klassisch")})[ui.skin] or ui.skin,L("Farben der Karten und Flächen. Das neue Fenster hat immer den Blizzard-Rahmen."),function()
+    choice(L("Farben"),({dark=L("Dunkel"),classic=L("Klassisch")})[ui.skin] or ui.skin,L("Farben der Karten und Flächen im klassischen Fenster."),function()
       ui.skin=ui.skin=="dark" and "classic" or "dark"
       CP:ApplyTheme();CP:Render()
     end,"display"),

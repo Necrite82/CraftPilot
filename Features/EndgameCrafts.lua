@@ -192,6 +192,7 @@ end
 
 -- Cards -------------------------------------------------------------------------------------------------------
 local QUALITY_COLORS={[2]="ff1eff00",[3]="ff0070dd",[4]="ffa335ee",[5]="ffff8000"}
+local GLASS_COLORS={[2]="ff4bf03a",[3]="ff55a8ff",[4]="ffc77dff",[5]="ffff8000"}
 
 -- Where a recipe comes from reads QuestieDB (drops, zones, quest chains); kept a few minutes per recipe.
 local sourceCache={}
@@ -241,7 +242,7 @@ local function recipeCard(self,key,id,recipe,extra,infoRows,opts)
     local wished=self:IsWished(key,id)
     buttons[#buttons+1]={label=wished and L("Von der Wunschliste") or L("Auf die Wunschliste"),action=function() CP:ToggleWish(key,id);CP:Render() end}
   end
-  local color=QUALITY_COLORS[recipe.quality or 0]
+  local color=(self.glass and GLASS_COLORS or QUALITY_COLORS)[recipe.quality or 0]
   local name=self:ItemName(recipe.makes)
   return {title=color and ("|c"..color..name.."|r") or name,detail=#lines>0 and table.concat(lines,"\n") or nil,
     infoRows=infoRows,reagents=mats,footer=foot,buttons=buttons,tooltipItem=recipe.makes,icon=D.professionIcons[key],showMarket=true}
@@ -322,7 +323,7 @@ function CP:EndgameKeyMaterialCards()
     local rows={}
     for i,e in ipairs(u.epics) do
       if i>5 then rows[#rows+1]={"",string.format(L("+%d weitere"),#u.epics-5),""};break end
-      local color=QUALITY_COLORS[e.quality or 0]
+      local color=(self.glass and GLASS_COLORS or QUALITY_COLORS)[e.quality or 0]
       local name=e.makes and self:ItemName(e.makes) or e.name
       rows[#rows+1]={"|cffa8a090"..professionName(e.key).."|r",color and ("|c"..color..name.."|r") or name,"|cffffd200"..e.count.."×|r"}
     end

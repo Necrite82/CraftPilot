@@ -15,7 +15,7 @@ local function hostFrame()
 end
 
 local function label(parent,font,width)
-  local t=parent:CreateFontString(nil,"OVERLAY",font)
+  local t=parent:CreateFontString(nil,"OVERLAY",CP:Font(font))
   t:SetJustifyH("LEFT");t:SetJustifyV("TOP");t:SetWidth(width);t:SetWordWrap(true)
   return t
 end

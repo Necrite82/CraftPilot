@@ -27,7 +27,7 @@ local PALETTE = {
 }
 
 local function text(parent, font, x, y, width, value)
-  local node = parent:CreateFontString(nil, "OVERLAY", font)
+  local node = parent:CreateFontString(nil, "OVERLAY", CP:Font(font))
   node:SetPoint("TOPLEFT", parent, "TOPLEFT", x, y)
   node:SetWidth(width)
   node:SetJustifyH("LEFT")
@@ -105,7 +105,7 @@ local function dot(texture,color)
 end
 
 local function place(c,x,y,w,h)
-  c:ClearAllPoints();c:SetPoint("TOPLEFT",U.frame,"TOPLEFT",x,-y)
+  c:ClearAllPoints();c:SetPoint("TOPLEFT",U.stage,"TOPLEFT",x,-y)
   if w then c:SetWidth(w) end
   if h then c:SetHeight(h) end
 end
@@ -169,21 +169,27 @@ if type(UISpecialFrames)=="table" then
   table.insert(UISpecialFrames, "CraftPilotProMainFrame")
 end
 
+-- The pages lie on the stage: the whole window, in the cockpit only its screen.
+local stage=CreateFrame("Frame",nil,frame)
+stage:SetAllPoints(frame)
+U.stage=stage;CP.stage=stage
+local function startMove() if type(frame.StartMoving)=="function" then frame:StartMoving() end end
+local function stopMove()
+  if type(frame.StopMovingOrSizing)=="function" then frame:StopMovingOrSizing() end
+  if CP.glass then CP.Cockpit.Settle(frame) end
+  if CP.SaveWindowPosition then CP:SaveWindowPosition() end
+end
+
 -- Header: logo, name, profession menu, skill bar, price status, settings, close ---------------------------------
-local header = CreateFrame("Frame", nil, frame, "BackdropTemplate")
+local header = CreateFrame("Frame", nil, stage, "BackdropTemplate")
 U.header=header
 header:SetHeight(54)
-header:SetPoint("TOPLEFT", frame, "TOPLEFT", 1, -1)
-header:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -1, -1)
+header:SetPoint("TOPLEFT", stage, "TOPLEFT", 1, -1)
+header:SetPoint("TOPRIGHT", stage, "TOPRIGHT", -1, -1)
 header:EnableMouse(true)
 header:RegisterForDrag("LeftButton")
-header:SetScript("OnDragStart", function()
-  if type(frame.StartMoving)=="function" then frame:StartMoving() end
-end)
-header:SetScript("OnDragStop", function()
-  if type(frame.StopMovingOrSizing)=="function" then frame:StopMovingOrSizing() end
-  if CP.SaveWindowPosition then CP:SaveWindowPosition() end
-end)
+header:SetScript("OnDragStart",startMove)
+header:SetScript("OnDragStop",stopMove)
 -- Keep artwork on its own child frame, apart from the header's regions.
 local brandFrame=CreateFrame("Frame","CraftPilotProBrandFrame",header)
 brandFrame:SetSize(30,30)
@@ -197,7 +203,7 @@ U.profButton=button(header,180,30,160,-12,"",function()
   U.profMenu:SetShown(not U.profMenu:IsShown());U.filterMenu:Hide()
   if U.profMenu:IsShown() then CP:RenderProfessionMenu() end
 end)
-U.profMenu=panel(frame,"raised")
+U.profMenu=panel(stage,"raised")
 U.profMenu:SetFrameStrata("DIALOG")
 U.profMenu:SetSize(230,40)
 U.profMenu:Hide()
@@ -286,7 +292,7 @@ tooltip(U.priceChip,L("Auktionshauspreise"),function() return {U.priceDetail or 
 
 U.gear=button(header,30,30,0,0,"|TInterface\\Icons\\INV_Misc_Gear_01:16:16|t",function() CP:ToggleSettings() end)
 tooltip(U.gear,L("Einstellungen"))
-U.help=button(header,30,30,0,0,"?",function() if CP.db.ui.tab=="help" then CP:OpenTab(CP.db.ui.lastMainTab or "now") else CP:OpenTab("help") end end)
+U.help=button(header,30,30,0,0,"?",function() CP:ToggleHelp() end)
 tooltip(U.help,L("Hilfe"))
 U.close = CreateFrame("Button", nil, frame, "UIPanelCloseButton")
 U.close:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -6, -12)
@@ -302,10 +308,7 @@ end
 resizeGrip:SetScript("OnMouseDown",function()
   if type(frame.StartSizing)=="function" then frame:StartSizing("BOTTOMRIGHT") end
 end)
-resizeGrip:SetScript("OnMouseUp",function()
-  if type(frame.StopMovingOrSizing)=="function" then frame:StopMovingOrSizing() end
-  if CP.SaveWindowPosition then CP:SaveWindowPosition() end
-end)
+resizeGrip:SetScript("OnMouseUp",stopMove)
 
 -- Tabs ------------------------------------------------------------------------------------------------------
 U.tabs={
@@ -342,11 +345,8 @@ U.sideBacking=U.sideBase:CreateTexture(nil,"BACKGROUND",nil,-8)
 U.sideBacking:SetAllPoints(U.sideBase)
 side:EnableMouse(true)
 if type(side.RegisterForDrag)=="function" then side:RegisterForDrag("LeftButton") end
-side:SetScript("OnDragStart",function() if type(frame.StartMoving)=="function" then frame:StartMoving() end end)
-side:SetScript("OnDragStop",function()
-  if type(frame.StopMovingOrSizing)=="function" then frame:StopMovingOrSizing() end
-  if CP.SaveWindowPosition then CP:SaveWindowPosition() end
-end)
+side:SetScript("OnDragStart",startMove)
+side:SetScript("OnDragStop",stopMove)
 -- The window stays on screen together with its sidebar.
 if type(frame.SetClampRectInsets)=="function" then frame:SetClampRectInsets(-SIDE,0,0,0) end
 U.sideBrand=CreateFrame("Frame",nil,side);U.sideBrand:SetSize(30,30);U.sideBrand:SetPoint("TOPLEFT",side,"TOPLEFT",14,-14)
@@ -367,11 +367,11 @@ local function navButton(key,caption,callback)
   b.selectionMarker:SetColorTexture(.902,.741,.412,1)
   b.icon=b:CreateTexture(nil,"ARTWORK");b.icon:SetSize(20,20);b.icon:SetPoint("LEFT",b,"LEFT",9,0)
   b.icon:SetTexture(U.tabIcons[key]);if type(b.icon.SetTexCoord)=="function" then b.icon:SetTexCoord(.08,.92,.08,.92) end
-  local label=b:CreateFontString(nil,"OVERLAY","GameFontNormal")
+  local label=b:CreateFontString(nil,"OVERLAY",CP:Font("GameFontNormal"))
   label:SetPoint("LEFT",b,"LEFT",36,0);label:SetPoint("RIGHT",b,"RIGHT",key=="endgame" and -25 or -5,0);label:SetJustifyH("LEFT")
   if type(b.SetFontString)=="function" then b:SetFontString(label) end
   b.label=label;b:SetText(caption)
-  b.badge=b:CreateFontString(nil,"OVERLAY","GameFontHighlightSmall");b.badge:SetPoint("RIGHT",b,"RIGHT",-8,0)
+  b.badge=b:CreateFontString(nil,"OVERLAY",CP:Font("GameFontHighlightSmall"));b.badge:SetPoint("RIGHT",b,"RIGHT",-8,0)
   b.badge:SetTextColor(.94,.82,.54)
   b:SetScript("OnClick",callback)
   return b
@@ -385,7 +385,7 @@ end
 U.sideSettings=navButton("settings",L("Einstellungen"),function() CP:ToggleSettings() end)
 U.sideSettings.craftNav="settings"
 U.sideSettings:SetPoint("BOTTOMLEFT",side,"BOTTOMLEFT",8,96)
-U.sideHelp=navButton("help",L("Hilfe"),function() if CP.db.ui.tab=="help" then CP:OpenTab(CP.db.ui.lastMainTab or "now") else CP:OpenTab("help") end end)
+U.sideHelp=navButton("help",L("Hilfe"),function() CP:ToggleHelp() end)
 U.sideHelp.craftNav="help"
 U.sideHelp:SetPoint("BOTTOMLEFT",side,"BOTTOMLEFT",8,60)
 U.sideLine=side:CreateTexture(nil,"ARTWORK");U.sideLine:SetHeight(1)
@@ -400,7 +400,7 @@ U.sideDiscord.label=text(U.sideDiscord,"GameFontHighlightSmall",0,0,SIDE-24,"|cf
 U.sideDiscord:SetScript("OnClick",function() CP:OpenDiscordLink() end)
 tooltip(U.sideDiscord,L("Discord-Community"),function() return {CP.discordURL,L("Anklicken: Link zum Kopieren")} end)
 -- Page title where the tabs used to be.
-U.tabLine=frame:CreateTexture(nil,"ARTWORK")
+U.tabLine=stage:CreateTexture(nil,"ARTWORK")
 U.tabLine:SetHeight(1)
 U.tabLine:SetColorTexture(PALETTE.border[1],PALETTE.border[2],PALETTE.border[3],1)
 -- On the header itself: text on the main frame would sit beneath the header's own background.
@@ -423,7 +423,11 @@ tooltip(U.reservedChip,L("Reservierte Gegenstände"),function() return {L("Marki
 -- 2.0: four areas as tabs on the bottom edge (Blizzard's panel tabs), their pages in the second header row.
 -- The classic sidebar layout stays available under Settings > Window layout.
 function CP:NewDesign()
-  return self.db~=nil and self.db.ui.layout=="wow"
+  return self.db~=nil and (self.db.ui.layout=="wow" or self:CockpitLayout())
+end
+-- The same areas and pages in the case of an instrument.
+function CP:CockpitLayout()
+  return self.db~=nil and self.db.ui.layout=="cockpit"
 end
 U.areas={
   {key="skill",label=L("Skillen"),pages={{"now",L("Jetzt")},{"crafts",L("Route")},{"details",L("Details")}}},
@@ -460,6 +464,7 @@ for _,b in ipairs(U.buying) do b:Hide() end
 CP.buyingSwitch=U.buying
 for i=1,6 do
   local b=segment(header,112,26,"",function(self) CP:OpenArea(CP.db.ui.area or "skill",self.pageKey) end)
+  b.craftPage=true
   b:Hide()
   U.areaPages[i]=b
 end
@@ -469,7 +474,7 @@ U.twinksButton:Hide()
 U.endgamePages={{key="profit",label=L("Gewinn")},{key="stock",label=L("Raid-Vorrat")},{key="wish",label=L("Wunschliste")},{key="favor",label=L("Merchant's Favor")}}
 U.endgameButtons={}
 for i,p in ipairs(U.endgamePages) do
-  local b=segment(frame,128,26,p.label,function() CP.db.ui.endgamePage=p.key;CP:Render() end)
+  local b=segment(stage,128,26,p.label,function() CP.db.ui.endgamePage=p.key;CP:Render() end)
   b:Hide()
   U.endgameButtons[i]=b
 end
@@ -477,11 +482,11 @@ end
 U.itemPages={{key="search",label=L("Suchen")},{key="build",label=L("Jetzt herstellbar")},{key="watch",label=L("Merkliste")}}
 U.itemButtons={}
 for i,p in ipairs(U.itemPages) do
-  local b=segment(frame,128,26,p.label,function() CP.db.ui.itemPage=p.key;CP:Render() end)
+  local b=segment(stage,128,26,p.label,function() CP.db.ui.itemPage=p.key;CP:Render() end)
   b:Hide()
   U.itemButtons[i]=b
 end
-U.itemSearch=CreateFrame("EditBox","CraftPilotProItemSearch",frame,"InputBoxTemplate")
+U.itemSearch=CP:StyleField(CreateFrame("EditBox","CraftPilotProItemSearch",stage,"InputBoxTemplate"))
 U.itemSearch:SetSize(260,24);U.itemSearch:SetAutoFocus(false);U.itemSearch:Hide()
 U.itemSearch:SetScript("OnTextChanged",function(self,user)
   if not user then return end
@@ -494,14 +499,14 @@ end)
 U.itemSearch:SetScript("OnEnterPressed",function(self) self:ClearFocus();CP:Render() end)
 U.itemSearch:SetScript("OnEscapePressed",function(self) self:ClearFocus() end)
 CP.itemSearchBox=U.itemSearch
-U.itemResults=segment(frame,150,26,L("Zu den Ergebnissen"),function() CP.db.ui.itemSelected=nil;CP:Render() end)
+U.itemResults=segment(stage,150,26,L("Zu den Ergebnissen"),function() CP.db.ui.itemSelected=nil;CP:Render() end)
 U.itemResults:Hide()
-U.recipeToolbar=CreateFrame("Frame",nil,frame)
-U.recipeToolbar:SetPoint("TOPLEFT",frame,"TOPLEFT",18,-104)
-U.recipeToolbar:SetPoint("TOPRIGHT",frame,"TOPRIGHT",-18,-104)
+U.recipeToolbar=CreateFrame("Frame",nil,stage)
+U.recipeToolbar:SetPoint("TOPLEFT",stage,"TOPLEFT",18,-104)
+U.recipeToolbar:SetPoint("TOPRIGHT",stage,"TOPRIGHT",-18,-104)
 U.recipeToolbar:SetHeight(66)
 U.recipeToolbar:Hide()
-U.collectionSearch=CreateFrame("EditBox","CraftPilotProRecipeSearch",U.recipeToolbar,"InputBoxTemplate")
+U.collectionSearch=CP:StyleField(CreateFrame("EditBox","CraftPilotProRecipeSearch",U.recipeToolbar,"InputBoxTemplate"))
 U.collectionSearch:SetSize(228,24)
 U.collectionSearch:SetPoint("LEFT",U.recipeToolbar,"TOPLEFT",8,-13)
 U.collectionSearch:SetAutoFocus(false)
@@ -544,10 +549,10 @@ end)
 U.collectionLocal:ClearAllPoints()
 U.collectionLocal:SetPoint("TOPRIGHT",U.recipeToolbar,"TOPRIGHT",0,-34)
 U.back=button(header,110,26,0,0,L("Zurück"),function() CP:OpenTab(CP.db.ui.lastMainTab or "now") end)
-U.section=text(frame,"GameFontNormal",18,-104,W-50,"")
+U.section=text(stage,"GameFontNormal",18,-104,W-50,"")
 
 -- Generic scroll area, used by every view except the recipe list --------------------------------------------
-U.contentPanel=CreateFrame("Frame",nil,frame)
+U.contentPanel=CreateFrame("Frame",nil,stage)
 U.scroll=CreateFrame("ScrollFrame","CraftPilotProScroll",U.contentPanel,"UIPanelScrollFrameTemplate")
 U.scroll:SetPoint("TOPLEFT",U.contentPanel,"TOPLEFT",0,0)
 U.scroll:SetPoint("BOTTOMRIGHT",U.contentPanel,"BOTTOMRIGHT",-24,0)
@@ -558,13 +563,13 @@ U.scroll:SetScrollChild(U.content)
 local content=U.content
 
 -- Recipe list (left) and detail (right) for the Jetzt tab --------------------------------------------------
-U.listPanel=panel(frame,"panel")
+U.listPanel=panel(stage,"panel")
 U.filterButton=button(U.listPanel,190,26,8,-8,"",function()
   U.filterMenu:SetShown(not U.filterMenu:IsShown());U.profMenu:Hide()
 end)
 U.countText=text(U.listPanel,"GameFontDisableSmall",0,-14,120,"")
 U.countText:SetJustifyH("RIGHT")
-U.filterMenu=panel(frame,"raised")
+U.filterMenu=panel(stage,"raised")
 U.filterMenu:SetFrameStrata("DIALOG")
 U.filterMenu:SetSize(240,128)
 U.filterMenu:Hide()
@@ -585,9 +590,11 @@ U.sortCols={}
 for i,col in ipairs({{key="name",label=L("Rezept")},{key="chance",label=L("Chance")},{key="cost",label=L("je Punkt")}}) do
   local b=CreateFrame("Button",nil,U.listPanel)
   b:SetHeight(18)
-  local label=b:CreateFontString(nil,"OVERLAY","GameFontDisableSmall")
+  local label=b:CreateFontString(nil,"OVERLAY",CP:Font("GameFontDisableSmall"))
   label:SetAllPoints(b);label:SetJustifyH(i==1 and "LEFT" or "RIGHT")
   if type(b.SetFontString)=="function" then b:SetFontString(label) end
+  -- without a font of its own the button puts the default of the game on its label
+  b:SetNormalFontObject(CP:Font("GameFontDisableSmall"))
   b.label=label;b.sortKey=col.key;b.baseLabel=col.label
   b:SetScript("OnClick",function() CP.db.ui.recipeSort=col.key;CP:Render() end)
   U.sortCols[i]=b
@@ -601,7 +608,7 @@ U.listContent:SetSize(300,200)
 U.listScroll:SetScrollChild(U.listContent)
 
 -- Recommendation banner above the list: the single next step, ready to act on.
-U.rec=panel(frame,"raised")
+U.rec=panel(stage,"raised")
 U.rec.stripe=U.rec:CreateTexture(nil,"OVERLAY");U.rec.stripe:SetWidth(3)
 U.rec.stripe:SetPoint("TOPLEFT",U.rec,"TOPLEFT",0,0);U.rec.stripe:SetPoint("BOTTOMLEFT",U.rec,"BOTTOMLEFT",0,0)
 U.rec.stripe:SetColorTexture(.902,.741,.412,1)
@@ -615,7 +622,7 @@ U.rec.map=button(U.rec,76,28,0,0,L("Karte"),function()
   if r and r.learningTarget and r.learningTarget.location then CP:ShowRecipeLearnMap(r.key,r.id,r.learningTarget)
   elseif r then CP:ShowStationMap(r.id) end
 end)
-U.rec.auction=button(U.rec,92,24,0,0,L("AH-Suche"),function() CP:SearchRecommendation() end)
+U.rec.auction=button(U.rec,92,28,0,0,L("AH-Suche"),function() CP:SearchRecommendation() end)
 U.rec.pick=button(U.rec,110,28,0,0,L("Auswählen"),function()
   local r=CP.currentRecommendation;if not r then return end
   CP.db.ui.selectedVendorRecipe=nil;CP.db.ui.selectedVendorKey=nil
@@ -638,17 +645,17 @@ end)
 U.rec.switch:Hide()
 U.rec:Hide()
 -- 1.1.0: the budget, visible on "Jetzt" right below the recommendation; a click opens the input.
-U.budget=CreateFrame("Button",nil,frame,"BackdropTemplate")
+U.budget=CreateFrame("Button",nil,stage,"BackdropTemplate")
 CP:Round(U.budget,true);U.budget:SetBackdropColor(CP:Warm(.098,.114,.137,1))
 U.budget.icon=U.budget:CreateTexture(nil,"ARTWORK");U.budget.icon:SetSize(16,16);U.budget.icon:SetPoint("LEFT",U.budget,"LEFT",12,0)
 if type(U.budget.icon.SetTexture)=="function" then U.budget.icon:SetTexture("Interface\\Icons\\INV_Misc_Coin_02") end
-U.budget.text=U.budget:CreateFontString(nil,"OVERLAY","GameFontHighlightSmall");U.budget.text:SetPoint("LEFT",U.budget,"LEFT",36,0);U.budget.text:SetJustifyH("LEFT");U.budget.text:SetWordWrap(false)
-U.budget.action=U.budget:CreateFontString(nil,"OVERLAY","GameFontNormalSmall");U.budget.action:SetPoint("RIGHT",U.budget,"RIGHT",-12,0);U.budget.action:SetJustifyH("RIGHT")
+U.budget.text=U.budget:CreateFontString(nil,"OVERLAY",CP:Font("GameFontHighlightSmall"));U.budget.text:SetPoint("LEFT",U.budget,"LEFT",36,0);U.budget.text:SetJustifyH("LEFT");U.budget.text:SetWordWrap(false)
+U.budget.action=U.budget:CreateFontString(nil,"OVERLAY",CP:Font("GameFontNormalSmall"));U.budget.action:SetPoint("RIGHT",U.budget,"RIGHT",-12,0);U.budget.action:SetJustifyH("RIGHT")
 U.budget:SetScript("OnClick",function() CP:OpenBudgetWindow() end)
 CP.budgetStrip=U.budget
 U.budget:Hide()
 
-U.detailPanel=panel(frame,"panel")
+U.detailPanel=panel(stage,"panel")
 U.detailScroll=CreateFrame("ScrollFrame","CraftPilotProDetailScroll",U.detailPanel,"UIPanelScrollFrameTemplate")
 U.detailContent=CreateFrame("Frame",nil,U.detailScroll)
 U.detailContent:SetSize(300,200)
@@ -658,14 +665,14 @@ CP.recBanner=U.rec
 
 -- Plan & Einkauf controls -------------------------------------------------------------------------------------
 U.plan={}
-U.plan.rangeLabel=text(frame,"GameFontHighlightSmall",18,0,36,L("Von"))
-U.plan.rangeStart=CreateFrame("EditBox",nil,frame,"InputBoxTemplate")
+U.plan.rangeLabel=text(stage,"GameFontHighlightSmall",18,0,36,L("Von"))
+U.plan.rangeStart=CP:StyleField(CreateFrame("EditBox",nil,stage,"InputBoxTemplate"))
 U.plan.rangeStart:SetSize(46,24)
-U.plan.targetLabel=text(frame,"GameFontHighlightSmall",0,0,28,L("bis"))
-U.plan.rangeEnd=CreateFrame("EditBox",nil,frame,"InputBoxTemplate")
+U.plan.targetLabel=text(stage,"GameFontHighlightSmall",0,0,28,L("bis"))
+U.plan.rangeEnd=CP:StyleField(CreateFrame("EditBox",nil,stage,"InputBoxTemplate"))
 U.plan.rangeEnd:SetSize(46,24)
-U.plan.quantityLabel=text(frame,"GameFontHighlightSmall",0,0,52,L("Menge"))
-U.plan.rangeQty=CreateFrame("EditBox",nil,frame,"InputBoxTemplate")
+U.plan.quantityLabel=text(stage,"GameFontHighlightSmall",0,0,52,L("Menge"))
+U.plan.rangeQty=CP:StyleField(CreateFrame("EditBox",nil,stage,"InputBoxTemplate"))
 U.plan.rangeQty:SetSize(46,24)
 for _,field in ipairs({U.plan.rangeStart,U.plan.rangeEnd,U.plan.rangeQty}) do
   if type(field.SetNumeric)=="function" then field:SetNumeric(true) end
@@ -677,7 +684,7 @@ local function fieldNumber(field,fallback)
   local value=type(field.GetText)=="function" and field:GetText() or nil
   return tonumber(value) or fallback
 end
-U.plan.build=primaryButton(frame,130,26,L("Plan erstellen"),function()
+U.plan.build=primaryButton(stage,130,26,L("Plan erstellen"),function()
   local key=CP.db.view
   local p=CP:PlanFor(key)
   if not CP:SetPlanRange(key,fieldNumber(U.plan.rangeStart,p.start),fieldNumber(U.plan.rangeEnd,p.target)) then
@@ -688,7 +695,7 @@ U.plan.build=primaryButton(frame,130,26,L("Plan erstellen"),function()
   if not ok then CP:Say(route or L("Keine Kandidaten.")) end
   CP:Render()
 end)
-U.plan.add=button(frame,200,26,0,0,L("Gewähltes Rezept hinzufügen"),function()
+U.plan.add=button(stage,200,26,0,0,L("Gewähltes Rezept hinzufügen"),function()
   local key=CP.db.view
   if CP.db.ui.selectedVendorKey==key and CP.db.ui.selectedVendorRecipe then CP:Say(L("Erst das Kaufrezept lernen und den Beruf neu einlesen."));return end
   local p=CP:PlanFor(key)
@@ -699,11 +706,11 @@ U.plan.add=button(frame,200,26,0,0,L("Gewähltes Rezept hinzufügen"),function()
   if CP:AddPlanCraft(key,chosen.id,fieldNumber(U.plan.rangeQty,1)) then CP:Render()
   else CP:Say(L("Rezept oder Menge ungültig.")) end
 end)
-U.plan.draft=button(frame,150,26,0,0,L("Schnellschritt +10"),function()
+U.plan.draft=button(stage,150,26,0,0,L("Schnellschritt +10"),function()
   if CP:DraftPlanStep(CP.db.view) then CP:Render() end
 end)
-U.plan.print=button(frame,130,30,0,0,L("Im Chat ausgeben"),function() CP:PrintPlanShopping(CP.db.view) end)
-U.plan.clear=button(frame,120,26,0,0,L("Plan leeren"),function()
+U.plan.print=button(stage,130,30,0,0,L("Im Chat ausgeben"),function() CP:PrintPlanShopping(CP.db.view) end)
+U.plan.clear=button(stage,120,26,0,0,L("Plan leeren"),function()
   if CP.pendingPlanClear~=CP.db.view then
     CP.pendingPlanClear=CP.db.view
   else
@@ -712,23 +719,23 @@ U.plan.clear=button(frame,120,26,0,0,L("Plan leeren"),function()
   end
   CP:Render()
 end)
-U.plan.export=primaryButton(frame,150,30,L("An Auctionator"),function()
+U.plan.export=primaryButton(stage,150,30,L("An Auctionator"),function()
   local p=CP:PlanFor(CP.db.view)
   if fieldNumber(U.plan.rangeStart,p.start)~=p.start or fieldNumber(U.plan.rangeEnd,p.target)~=p.target then CP:Say(L("Bereich geändert · zuerst Plan erstellen."));return end
   CP:ExportToAuctionator(CP.db.view);CP:Render()
 end)
-U.plan.manual=button(frame,150,30,0,0,L("Eigene Liste bearbeiten"),function() CP:OpenPersonalShopping() end)
-U.plan.totalLabel=text(frame,"GameFontDisableSmall",0,0,200,L("Zukauf gesamt"))
-U.plan.total=text(frame,"GameFontNormalLarge",0,0,220,"")
-U.plan.footerLine=frame:CreateTexture(nil,"ARTWORK")
+U.plan.manual=button(stage,150,30,0,0,L("Eigene Liste bearbeiten"),function() CP:OpenPersonalShopping() end)
+U.plan.totalLabel=text(stage,"GameFontDisableSmall",0,0,200,L("Zukauf gesamt"))
+U.plan.total=text(stage,"GameFontNormalLarge",0,0,220,"")
+U.plan.footerLine=stage:CreateTexture(nil,"ARTWORK")
 U.plan.footerLine:SetHeight(1)
 U.plan.footerLine:SetColorTexture(PALETTE.border[1],PALETTE.border[2],PALETTE.border[3],1)
-U.plan.flowPanel=panel(frame,"panel")
+U.plan.flowPanel=panel(stage,"panel")
 U.plan.workflow=text(U.plan.flowPanel,"GameFontNormalSmall",10,-8,400,"")
 U.plan.workflow:SetWordWrap(true)
 U.plan.pages={}
 for i,page in ipairs({{key="shopping",label=L("Einkaufen")},{key="crafts",label=L("Herstellen")},{key="leftovers",label=L("Verwerten")},{key="details",label=L("Details")},{key="projects",label=L("Projekte")}}) do
-  U.plan.pages[i]=segment(frame,96,24,page.label,function() CP.db.ui.planPage=page.key;CP:Render() end)
+  U.plan.pages[i]=segment(stage,96,24,page.label,function() CP.db.ui.planPage=page.key;CP:Render() end)
   U.plan.pages[i].pageKey=page.key
 end
 U.plan.controls={U.plan.rangeLabel,U.plan.rangeStart,U.plan.targetLabel,U.plan.rangeEnd,U.plan.quantityLabel,U.plan.rangeQty,
@@ -751,46 +758,46 @@ end
 U.trainer={}
 U.trainer.pages={}
 for i,page in ipairs({{key="trainers",label=L("Lehrer")},{key="merchants",label=L("Händlerrezepte")},{key="tour",label=L("Lerntour")},{key="spec",label=L("Spezialisierung")}}) do
-  U.trainer.pages[i]=segment(frame,130,24,page.label,function()
+  U.trainer.pages[i]=segment(stage,130,24,page.label,function()
     CP.db.ui.vendorBrowser=page.key=="merchants";CP.db.ui.trainerPage=page.key;CP:Render()
   end)
   U.trainer.pages[i].pageKey=page.key
 end
-U.trainer.info=text(frame,"GameFontHighlightSmall",0,0,300,"")
-U.trainer.recommend=primaryButton(frame,190,26,L("Empfohlenen markieren"),function() CP:TrainerWaypoint() end)
-U.trainer.nearest=button(frame,150,26,0,0,L("Nächsten markieren"),function() CP:TrainerWaypoint("nearest") end)
+U.trainer.info=text(stage,"GameFontHighlightSmall",0,0,300,"")
+U.trainer.recommend=primaryButton(stage,190,26,L("Empfohlenen markieren"),function() CP:TrainerWaypoint() end)
+U.trainer.nearest=button(stage,150,26,0,0,L("Nächsten markieren"),function() CP:TrainerWaypoint("nearest") end)
 U.merchant={}
-U.merchant.searchLabel=text(frame,"GameFontDisableSmall",0,0,50,L("Suche"))
-U.merchant.search=CreateFrame("EditBox",nil,frame,"InputBoxTemplate");U.merchant.search:SetAutoFocus(false);U.merchant.search:SetSize(220,24)
+U.merchant.searchLabel=text(stage,"GameFontDisableSmall",0,0,50,L("Suche"))
+U.merchant.search=CP:StyleField(CreateFrame("EditBox",nil,stage,"InputBoxTemplate"));U.merchant.search:SetAutoFocus(false);U.merchant.search:SetSize(220,24)
 U.merchant.search:SetScript("OnTextChanged",function(box) if not box.craftSync and CP.db then CP.db.ui.vendorQuery=box:GetText();CP:Render() end end)
 U.merchant.search:SetScript("OnEscapePressed",function(box) box:ClearFocus() end)
 U.merchant.search:SetScript("OnEnterPressed",function(box) box:ClearFocus() end)
-U.merchant.clear=button(frame,70,26,0,0,L("Leeren"),function() CP.db.ui.vendorQuery="";CP:Render() end)
-U.merchant.bySkill=button(frame,100,26,0,0,L("Nach Skill"),function() CP.db.ui.vendorSort="skill";CP:Render() end)
-U.merchant.byName=button(frame,100,26,0,0,L("Nach Name"),function() CP.db.ui.vendorSort="name";CP:Render() end)
-U.merchant.map=button(frame,90,26,0,0,L("Karte"),function() CP:ShowTrainerMap(CP.db.view) end)
+U.merchant.clear=button(stage,70,26,0,0,L("Leeren"),function() CP.db.ui.vendorQuery="";CP:Render() end)
+U.merchant.bySkill=button(stage,100,26,0,0,L("Nach Skill"),function() CP.db.ui.vendorSort="skill";CP:Render() end)
+U.merchant.byName=button(stage,100,26,0,0,L("Nach Name"),function() CP.db.ui.vendorSort="name";CP:Render() end)
+U.merchant.map=button(stage,90,26,0,0,L("Karte"),function() CP:ShowTrainerMap(CP.db.view) end)
 U.merchant.controls={U.merchant.searchLabel,U.merchant.search,U.merchant.clear,U.merchant.bySkill,U.merchant.byName,U.merchant.map}
 -- 1.4.0: trainers, rank books and recipe vendors on the map.
-U.trainer.map=button(frame,90,26,0,0,L("Karte"),function() CP:ShowTrainerMap(CP.db.view) end)
+U.trainer.map=button(stage,90,26,0,0,L("Karte"),function() CP:ShowTrainerMap(CP.db.view) end)
 U.trainer.controls={U.trainer.map,U.trainer.info,U.trainer.recommend,U.trainer.nearest,U.trainer.pages[1],U.trainer.pages[2],U.trainer.pages[3],U.trainer.pages[4]}
 
 -- Camping controls --------------------------------------------------------------------------------------------
 U.camp={}
 for i,page in ipairs({{key="fires",label=L("Lagerfeuer")},{key="buffs",label=L("Buffs")},{key="objects",label=L("Objekte")},{key="shopping",label=L("Einkauf")}}) do
-  U.camp[i]=segment(frame,110,24,page.label,function()
+  U.camp[i]=segment(stage,110,24,page.label,function()
     CP.db.ui.campingPage=page.key;CP:Render()
   end)
   U.camp[i].pageKey=page.key
 end
-U.campFilter=button(frame,170,26,0,0,L("Nur gewählter Beruf"),function()
+U.campFilter=button(stage,170,26,0,0,L("Nur gewählter Beruf"),function()
   CP.db.ui.campingAll=CP.db.ui.campingAll==false
   CP:Render()
 end)
 
 U.segBg={}
 for _,name in ipairs({"plan","trainer","camp","items","endgame"}) do
-  local bg=panel(frame,"raised")
-  bg:SetFrameLevel(math.max(0,(frame:GetFrameLevel() or 1)))
+  local bg=panel(stage,"raised")
+  bg:SetFrameLevel(math.max(0,(stage:GetFrameLevel() or 1)))
   bg:Hide()
   U.segBg[name]=bg
 end
@@ -801,7 +808,7 @@ local function segmentGroup(name,buttons)
   local x2=select(4,last:GetPoint(1))
   if type(x1)~="number" or type(x2)~="number" or type(y1)~="number" then return end
   local w=(x2-x1)+(last:GetWidth() or 0)
-  bg:ClearAllPoints();bg:SetPoint("TOPLEFT",frame,"TOPLEFT",x1-3,y1+3);bg:SetSize(w+6,(first:GetHeight() or 24)+6)
+  bg:ClearAllPoints();bg:SetPoint("TOPLEFT",stage,"TOPLEFT",x1-3,y1+3);bg:SetSize(w+6,(first:GetHeight() or 24)+6)
   bg:Show()
   for _,b in ipairs(buttons) do if type(b.SetFrameLevel)=="function" then b:SetFrameLevel((bg:GetFrameLevel() or 0)+2) end end
 end
@@ -814,9 +821,9 @@ U.settingsDone:SetPoint("TOPRIGHT",header,"TOPRIGHT",-45,-55)
 U.settingsDone:Hide()
 
 -- Footer --------------------------------------------------------------------------------------------------------
-U.footer=text(frame,"GameFontDisableSmall",19,0,W-200,"")
-U.report=button(frame,110,22,0,0,L("Fehler melden"),function() CP:OpenDiagnosticReport() end)
-U.footerLine=frame:CreateTexture(nil,"ARTWORK")
+U.footer=text(stage,"GameFontDisableSmall",19,0,W-200,"")
+U.report=button(stage,110,22,0,0,L("Fehler melden"),function() CP:OpenDiagnosticReport() end)
+U.footerLine=stage:CreateTexture(nil,"ARTWORK")
 U.footerLine:SetHeight(1)
 U.footerLine:SetColorTexture(PALETTE.border[1],PALETTE.border[2],PALETTE.border[3],1)
 
@@ -824,7 +831,18 @@ U.footerLine:SetColorTexture(PALETTE.border[1],PALETTE.border[2],PALETTE.border[
 local resetContentScroll=true
 local lastContentContext
 local function gold(value) return CP:FormatMoney(value) end
-local function width() return (type(frame.GetWidth)=="function" and frame:GetWidth()) or W end
+-- Room for the pages, from the edge of the stage.
+local function width()
+  local w=(type(frame.GetWidth)=="function" and frame:GetWidth()) or W
+  if CP.glass then w=w-CP.Cockpit.LEFT-CP.Cockpit.RIGHT end
+  return w
+end
+local function tall()
+  local h=type(frame.GetHeight)=="function" and frame:GetHeight() or H
+  if type(h)~="number" then h=H end
+  if CP.glass then h=h-CP.Cockpit.TOP+CP.Cockpit.LIFT-CP.Cockpit.BOTTOM end
+  return h
+end
 
 local function clearRows()
   for _,r in ipairs(U.rows) do r:Hide() end
@@ -846,7 +864,7 @@ local function setRows(lines)
   for i,entry in ipairs(lines) do
     local row=U.rows[i]
     if not row then
-      row=content:CreateFontString(nil,"OVERLAY","GameFontHighlightSmall")
+      row=content:CreateFontString(nil,"OVERLAY",CP:Font("GameFontHighlightSmall"))
       row:SetJustifyV("TOP")
       row:SetJustifyH("LEFT")
       row:SetWordWrap(true)
@@ -941,7 +959,7 @@ local function setTrainerRows(choices,recommended,nearest,selected,offers,key)
     offset=80
   end
   if offers and #offers>0 then
-    local label=U.rows.learnTitle or content:CreateFontString(nil,"OVERLAY","GameFontNormal")
+    local label=U.rows.learnTitle or content:CreateFontString(nil,"OVERLAY",CP:Font("GameFontNormal"))
     U.rows.learnTitle=label
     label:ClearAllPoints();label:SetPoint("TOPLEFT",content,"TOPLEFT",6,-(offset+12));label:SetText(L("Rezepte zum Lernen"));label:Show()
     offset=offset+38
@@ -1023,7 +1041,7 @@ function CP:CardControls(b,entry,cardWidth,height)
   if st and not rawget(b,"stepMinus") then
     b.stepMinus=button(b,26,24,0,0,"-",function() local s=b.stepSpec;if s then s.apply(math.max(s.min,s.value-(s.step or 1))) end end)
     b.stepPlus=button(b,26,24,0,0,"+",function() local s=b.stepSpec;if s then s.apply(math.min(s.max,s.value+(s.step or 1))) end end)
-    b.stepValue=b:CreateFontString(nil,"OVERLAY","GameFontNormal");b.stepValue:SetWidth(30);b.stepValue:SetJustifyH("CENTER")
+    b.stepValue=b:CreateFontString(nil,"OVERLAY",CP:Font("GameFontNormal"));b.stepValue:SetWidth(30);b.stepValue:SetJustifyH("CENTER")
   end
   if rawget(b,"stepMinus") then
     b.stepSpec=st
@@ -1149,7 +1167,7 @@ local function setVisualCards(entries)
       if b.settingSlider then b.settingSlider:Hide() end
       CP:CardControls(b,{},0,0)
       b:SetScript("OnEnter",nil);b:SetScript("OnLeave",nil)
-      b.titleLabel:Show();b.titleLabel:SetFontObject(entry.action and "GameFontNormal" or "GameFontDisableSmall")
+      b.titleLabel:Show();b.titleLabel:SetFontObject(CP:Font(entry.action and "GameFontNormal" or "GameFontDisableSmall"))
       b.titleLabel:ClearAllPoints();b.titleLabel:SetPoint("LEFT",b,"LEFT",4,0)
       b.titleLabel:SetWidth((content:GetWidth() or W-95)-30-92*#(entry.buttons or {}))
       b.titleLabel:SetText(entry.title or "")
@@ -1240,7 +1258,7 @@ local function setVisualCards(entries)
     end
     b.titleLabel:SetText(entry.title or "")
     b.detailLabel:SetText(entry.detail or "")
-    b.titleLabel:SetFontObject(entry.emphasis and "GameFontNormalLarge" or "GameFontNormal")
+    b.titleLabel:SetFontObject(CP:Font(entry.emphasis and "GameFontNormalLarge" or "GameFontNormal"))
     b.footLabel:SetText(entry.footer or "")
     b.marketLabel:SetWidth((type(b.GetWidth)=="function" and b:GetWidth() or W-110)-70)
     b.marketLabel:SetText(market or "");b.marketLabel:SetShown(market~=nil)
@@ -1423,7 +1441,7 @@ end
 -- Recipe detail (right pane) ----------------------------------------------------------------------------------------
 local function detailLabel(name,font)
   local d=U.detail
-  if not d[name] then d[name]=U.detailContent:CreateFontString(nil,"OVERLAY",font or "GameFontHighlightSmall");d[name]:SetJustifyH("LEFT");d[name]:SetJustifyV("TOP") end
+  if not d[name] then d[name]=U.detailContent:CreateFontString(nil,"OVERLAY",CP:Font(font or "GameFontHighlightSmall"));d[name]:SetJustifyH("LEFT");d[name]:SetJustifyV("TOP") end
   return d[name]
 end
 local function detailButton(name,w,h,caption,fn,isPrimary)
@@ -1569,7 +1587,7 @@ local function renderDetail(key,entry)
     and string.format(L("Vorschlag: ca. %d× bis Skill %d"),advice.count,advice.target) or L("Menge frei wählen")))
   local qtyInput=d.qtyInput
   if not qtyInput then
-    qtyInput=CreateFrame("EditBox",nil,qtyBox,"InputBoxTemplate");qtyInput:SetSize(46,22);qtyInput:SetAutoFocus(false);qtyInput:SetNumeric(true)
+    qtyInput=CP:StyleField(CreateFrame("EditBox",nil,qtyBox,"InputBoxTemplate"));qtyInput:SetSize(46,22);qtyInput:SetAutoFocus(false);qtyInput:SetNumeric(true)
     qtyInput:SetScript("OnEditFocusLost",function(box)
       if CP.redrawing then return end -- only hidden for a moment, still being typed
       local n=tonumber(box:GetText());local k,r=box.recipeKey,box.recipeID
@@ -1622,7 +1640,7 @@ local function renderDetail(key,entry)
   d.matHeaders=d.matHeaders or {}
   local x=12
   for i,c in ipairs(cols) do
-    local h=d.matHeaders[i] or U.detailContent:CreateFontString(nil,"OVERLAY","GameFontDisableSmall");d.matHeaders[i]=h
+    local h=d.matHeaders[i] or U.detailContent:CreateFontString(nil,"OVERLAY",CP:Font("GameFontDisableSmall"));d.matHeaders[i]=h
     h:ClearAllPoints();h:SetPoint("TOPLEFT",U.detailContent,"TOPLEFT",x,-y);h:SetWidth(inner*c[2]-6);h:SetJustifyH(c[3]);h:SetText(c[1]);h:Show()
     x=x+inner*c[2]
   end
@@ -1634,7 +1652,7 @@ local function renderDetail(key,entry)
       row=CreateFrame("Button",nil,U.detailContent);row:SetHeight(22);row.cells={}
       row.line=row:CreateTexture(nil,"ARTWORK");row.line:SetHeight(1);row.line:SetPoint("TOPLEFT",row,"TOPLEFT",0,0);row.line:SetPoint("TOPRIGHT",row,"TOPRIGHT",0,0)
       row.line:SetColorTexture(PALETTE.border[1],PALETTE.border[2],PALETTE.border[3],1)
-      for j=1,4 do row.cells[j]=row:CreateFontString(nil,"OVERLAY","GameFontHighlightSmall") end
+      for j=1,4 do row.cells[j]=row:CreateFontString(nil,"OVERLAY",CP:Font("GameFontHighlightSmall")) end
       row:SetScript("OnEnter",function() if row.itemID and GameTooltip then GameTooltip:SetOwner(row,"ANCHOR_RIGHT");if type(GameTooltip.SetItemByID)=="function" then pcall(GameTooltip.SetItemByID,GameTooltip,row.itemID) end;GameTooltip:Show() end end)
       row:SetScript("OnLeave",function() if GameTooltip then GameTooltip:Hide() end end)
       d.matRows[i]=row
@@ -1712,8 +1730,8 @@ local function renderDetail(key,entry)
       local line=d.costRows[i]
       if not line then
         line=CreateFrame("Frame",nil,U.detailContent);line:SetHeight(22)
-        line.label=line:CreateFontString(nil,"OVERLAY","GameFontHighlightSmall");line.label:SetPoint("LEFT",line,"LEFT",0,0);line.label:SetJustifyH("LEFT")
-        line.value=line:CreateFontString(nil,"OVERLAY","GameFontHighlight");line.value:SetPoint("RIGHT",line,"RIGHT",0,0);line.value:SetJustifyH("RIGHT")
+        line.label=line:CreateFontString(nil,"OVERLAY",CP:Font("GameFontHighlightSmall"));line.label:SetPoint("LEFT",line,"LEFT",0,0);line.label:SetJustifyH("LEFT")
+        line.value=line:CreateFontString(nil,"OVERLAY",CP:Font("GameFontHighlight"));line.value:SetPoint("RIGHT",line,"RIGHT",0,0);line.value:SetJustifyH("RIGHT")
         line.sep=line:CreateTexture(nil,"ARTWORK");line.sep:SetHeight(1);line.sep:SetPoint("BOTTOMLEFT",line,"BOTTOMLEFT",0,0);line.sep:SetPoint("BOTTOMRIGHT",line,"BOTTOMRIGHT",0,0)
         line.sep:SetColorTexture(PALETTE.border[1],PALETTE.border[2],PALETTE.border[3],1)
         d.costRows[i]=line
@@ -1781,7 +1799,7 @@ local function setWowSkin(on)
     U.metal:ClearAllPoints();U.metal:SetPoint("TOPLEFT",frame,"TOPLEFT",0,22);U.metal:SetPoint("BOTTOMRIGHT",frame,"BOTTOMRIGHT",0,0)
     U.rock:ClearAllPoints();U.rock:SetPoint("TOPLEFT",frame,"TOPLEFT",2,20);U.rock:SetPoint("BOTTOMRIGHT",frame,"BOTTOMRIGHT",-2,2)
     if not U.wowTitle then
-      U.wowTitle=U.metal:CreateFontString(nil,"OVERLAY","GameFontNormal")
+      U.wowTitle=U.metal:CreateFontString(nil,"OVERLAY",CP:Font("GameFontNormal"))
       U.wowTitle:SetPoint("TOP",U.metal,"TOP",0,-5)
       U.wowTitle:SetText("CraftPilot")
     end
@@ -1793,6 +1811,59 @@ local function setWowSkin(on)
     U.close:ClearAllPoints();U.close:SetPoint("TOPRIGHT",frame,"TOPRIGHT",-6,-12)
   end
   if U.wowTitle then U.wowTitle:SetShown(on) end
+end
+
+-- The cockpit: the case around the pages, and what lies on the window itself moves onto the screen.
+local AREA_ICON="Interface\\Icons\\INV_Misc_QuestionMark"
+local function setCockpit(on)
+  local cockpit=CP.Cockpit
+  if on then
+    cockpit.Build(frame,U.areas,{
+      open=function(area) CP:OpenArea(area) end,
+      settings=function() CP:ToggleSettings() end,
+      help=function() CP:ToggleHelp() end,
+      close=function() frame:Hide() end,
+      twinks=function() if CP.db.ui.tab=="twinks" then CP:OpenTab(CP.db.ui.lastMainTab or "now") else CP:OpenTab("twinks") end end,
+      companion=function() CP:ToggleSetting("companion") end,
+      pick=function(key) CP:ChangeView(key,false) end,
+      move=startMove,drop=stopMove})
+  end
+  cockpit.Show(on)
+  if (CP.glass or false)==on then return end
+  frame.craftHollow=on or nil
+  cockpit.Dress(on)
+  stage:ClearAllPoints()
+  if on then
+    stage:SetPoint("TOPLEFT",frame,"TOPLEFT",cockpit.LEFT,cockpit.LIFT-cockpit.TOP)
+    stage:SetPoint("BOTTOMRIGHT",frame,"BOTTOMRIGHT",-cockpit.RIGHT,cockpit.BOTTOM)
+  else
+    stage:SetAllPoints(frame)
+  end
+  local line=on and cockpit.C.line or PALETTE.border
+  for _,t in ipairs({U.tabLine,U.footerLine,U.listLine,U.plan.footerLine}) do t:SetColorTexture(line[1],line[2],line[3],1) end
+  U.profButton:SetParent(on and cockpit.side or header)
+  for _,b in ipairs(U.areaTabs) do b:Hide() end
+end
+local function gaugeState(self)
+  local ui,key=self.db.ui,self.db.view
+  local record=self.db.professions[key]
+  local own={}
+  for _,k in ipairs(D.order) do
+    if self:OwnsProfession(k) then
+      local r=self.db.professions[k]
+      own[#own+1]={key=k,name=D.professions[k].name,icon=D.professionIcons[k] or AREA_ICON,skill=r and r.skill,cap=r and r.cap,
+        due=r and r.cap and r.cap<300 and r.skill>=r.cap or false}
+    end
+  end
+  local count=self:BasketCount()
+  return {width=(type(frame.GetWidth)=="function" and frame:GetWidth()) or W,tab=ui.tab,area=ui.area or "skill",view=key,
+    basket=L("Korb")..(count>0 and " ("..count..")" or ""),skill=record and record.skill,cap=record and record.cap,
+    companion=ui.companion~=false,professions=own}
+end
+-- The window grows to what the layout needs; the cockpit has its instruments beside the pages.
+local function bounds()
+  if CP:CockpitLayout() then return CP.Cockpit.WIDTH,CP.Cockpit.HEIGHT-40,1400,1000 end
+  return 750,570,1100,930
 end
 
 function CP:ApplyTheme()
@@ -1807,11 +1878,16 @@ function CP:ApplyTheme()
   else
     PALETTE.window={.082,.094,.114};PALETTE.panel={.102,.122,.153};PALETTE.raised={.137,.165,.200};PALETTE.border={.188,.216,.255}
   end
-  local wowSkin=self:NewDesign()
+  local glass=self:CockpitLayout()
+  local wowSkin=self:NewDesign() and not glass
   if self.SetWowButtons and (self.wowButtons or false)~=wowSkin then self:SetWowButtons(wowSkin) end
   if wowSkin then
     PALETTE.window={.06,.045,.03};PALETTE.panel={.10,.075,.045};PALETTE.raised={.15,.11,.065};PALETTE.border={.42,.32,.17}
   end
+  if glass then
+    PALETTE.window={.082,.094,.114};PALETTE.panel={.102,.122,.153};PALETTE.raised={.137,.165,.200};PALETTE.border=self.Cockpit.C.line
+  end
+  setCockpit(glass)
   local sideColor=pref=="classic" and {.128,.092,.056} or PALETTE.sidebar
   paint(U.rangeChip,PALETTE.raised)
   paint(U.rec,PALETTE.raised)
@@ -1828,10 +1904,18 @@ function CP:ApplyTheme()
   paint(U.profMenu,PALETTE.raised)
   paint(U.filterMenu,PALETTE.raised)
   setWowSkin(wowSkin)
+  U.close:SetShown(not glass)
   if wowSkin and type(frame.SetBackdropColor)=="function" then
     frame:SetBackdropColor(0,0,0,0);frame:SetBackdropBorderColor(0,0,0,0)
     paint(U.listPanel,{0,0,0},.45);paint(U.detailPanel,{0,0,0},.45)
   end
+end
+
+function CP:FitWindow(w,h)
+  local minW,minH,maxW,maxH=bounds()
+  if type(frame.SetResizeBounds)=="function" then frame:SetResizeBounds(minW,minH,maxW,maxH) end
+  if self:CockpitLayout() and (w<minW or h<minH) then h=math.max(h,self.Cockpit.HEIGHT) end
+  frame:SetSize(math.max(minW,math.min(maxW,w)),math.max(minH,math.min(maxH,h)))
 end
 
 -- Window position ---------------------------------------------------------------------------------------------------
@@ -1839,9 +1923,7 @@ local restored=false
 function CP:RestoreWindowPosition()
   if restored or not self.db then return end
   restored=true
-  local w=math.max(750,math.min(1100,self.db.ui.width or W))
-  local h=math.max(570,math.min(930,self.db.ui.height or H))
-  frame:SetSize(w,h)
+  self:FitWindow(self.db.ui.width or W,self.db.ui.height or H)
   local pos=self.db.ui.position
   if type(pos)=="table" and type(pos.point)=="string"
      and type(pos.relPoint)=="string" and type(pos.x)=="number"
@@ -1855,8 +1937,9 @@ function CP:SaveWindowPosition()
   if not self.db then return end
   local w=type(frame.GetWidth)=="function" and frame:GetWidth()
   local h=type(frame.GetHeight)=="function" and frame:GetHeight()
-  if type(w)=="number" then self.db.ui.width=math.max(750,math.min(1100,w)) end
-  if type(h)=="number" then self.db.ui.height=math.max(570,math.min(930,h)) end
+  local minW,minH,maxW,maxH=bounds()
+  if type(w)=="number" then self.db.ui.width=math.max(minW,math.min(maxW,w)) end
+  if type(h)=="number" then self.db.ui.height=math.max(minH,math.min(maxH,h)) end
   local point,_,relPoint,x,y=frame:GetPoint(1)
   if type(point)=="string" and type(relPoint)=="string" and
      type(x)=="number" and type(y)=="number" then
@@ -1875,8 +1958,6 @@ end
 -- Static layout (depends on window size only) -----------------------------------------------------------------------
 local function layout()
   local w=width()
-  local h=type(frame.GetHeight)=="function" and frame:GetHeight() or H
-  if type(h)~="number" then h=H end
   local inner=w-36
   U.title:ClearAllPoints();U.title:SetPoint("LEFT",header,"LEFT",50,0)
   U.profButton:ClearAllPoints();U.profButton:SetPoint("LEFT",header,"LEFT",14,0)
@@ -1919,20 +2000,39 @@ local function layout()
     U.skillHover:ClearAllPoints();U.skillHover:SetPoint("TOPLEFT",U.skillBar,"TOPLEFT",0,0);U.skillHover:SetPoint("BOTTOMRIGHT",U.skillBar,"BOTTOMRIGHT",0,0)
     U.reservedChip:ClearAllPoints();U.reservedChip:Hide()
     U.itemSearch:ClearAllPoints();U.itemSearch:SetPoint("TOPRIGHT",header,"TOPRIGHT",-20,-62);U.itemSearch:SetSize(200,24)
-    U.back:ClearAllPoints();U.back:SetPoint("TOPRIGHT",frame,"TOPRIGHT",-230,-62)
+    U.back:ClearAllPoints();U.back:SetPoint("TOPRIGHT",stage,"TOPRIGHT",-230,-62)
     U.section:SetWidth(inner)
     content:SetWidth(inner-26)
     for _,r in ipairs(U.rows) do if type(r.SetWidth)=="function" then r:SetWidth(inner-36) end end
-    U.footerLine:ClearAllPoints();U.footerLine:SetPoint("BOTTOMLEFT",frame,"BOTTOMLEFT",1,32);U.footerLine:SetPoint("BOTTOMRIGHT",frame,"BOTTOMRIGHT",-1,32)
-    U.footer:ClearAllPoints();U.footer:SetPoint("BOTTOMLEFT",frame,"BOTTOMLEFT",18,12);U.footer:SetWidth(inner-140)
+    U.footerLine:ClearAllPoints();U.footerLine:SetPoint("BOTTOMLEFT",stage,"BOTTOMLEFT",1,32);U.footerLine:SetPoint("BOTTOMRIGHT",stage,"BOTTOMRIGHT",-1,32)
+    U.footer:ClearAllPoints();U.footer:SetPoint("BOTTOMLEFT",stage,"BOTTOMLEFT",18,12);U.footer:SetWidth(inner-140)
     U.report:ClearAllPoints();U.report:SetPoint("LEFT",U.footer,"RIGHT",10,0)
-    for i,b in ipairs(U.endgameButtons) do b:ClearAllPoints();b:SetPoint("TOPLEFT",frame,"TOPLEFT",18+(i-1)*134,-104) end
-    for i,b in ipairs(U.itemButtons) do b:ClearAllPoints();b:SetPoint("TOPLEFT",frame,"TOPLEFT",18+(i-1)*134,-104) end
-    U.itemResults:ClearAllPoints();U.itemResults:SetPoint("TOPLEFT",frame,"TOPLEFT",432,-104)
+    for i,b in ipairs(U.endgameButtons) do b:ClearAllPoints();b:SetPoint("TOPLEFT",stage,"TOPLEFT",18+(i-1)*134,-104) end
+    for i,b in ipairs(U.itemButtons) do b:ClearAllPoints();b:SetPoint("TOPLEFT",stage,"TOPLEFT",18+(i-1)*134,-104) end
+    U.itemResults:ClearAllPoints();U.itemResults:SetPoint("TOPLEFT",stage,"TOPLEFT",432,-104)
+    if CP.glass then
+      -- profession and skill stand among the instruments, the state of the prices beside the help
+      local side,cockpit=CP.Cockpit.side,CP.Cockpit
+      brandFrame:Hide()
+      U.skillBar:Hide()
+      U.report:ClearAllPoints();U.report:SetPoint("BOTTOMRIGHT",stage,"BOTTOMRIGHT",-20,6)
+      U.settingsDone:ClearAllPoints();U.settingsDone:SetPoint("TOPRIGHT",stage,"TOPRIGHT",-20,-61)
+      U.profButton:ClearAllPoints();U.profButton:SetPoint("TOP",side,"TOP",0,-17);U.profButton:SetSize(cockpit.RIGHT-28,26)
+      U.profMenu:ClearAllPoints();U.profMenu:SetPoint("TOPRIGHT",U.profButton,"TOPLEFT",-10,0)
+      U.skillHover:SetParent(side)
+      U.skillHover:ClearAllPoints();U.skillHover:SetPoint("TOPLEFT",side.dial,"TOPLEFT",0,0);U.skillHover:SetPoint("BOTTOMRIGHT",side.dial,"BOTTOMRIGHT",0,0)
+      U.priceChip:SetParent(cockpit.frame)
+      U.priceChip:ClearAllPoints();U.priceChip:SetPoint("TOPRIGHT",cockpit.frame,"TOPRIGHT",-108,-16)
+    else
+      U.skillBar:Show();U.skillHover:SetParent(header);U.priceChip:SetParent(header)
+      U.settingsDone:ClearAllPoints();U.settingsDone:SetPoint("TOPRIGHT",header,"TOPRIGHT",-45,-55)
+    end
     return
   end
   -- 0.2.3: brand, profession and skill in the sidebar; page title and status fields in the header.
   if U.skillBorder then U.skillBorder:Hide() end
+  U.skillBar:Show();U.skillHover:SetParent(header);U.priceChip:SetParent(header)
+  U.settingsDone:ClearAllPoints();U.settingsDone:SetPoint("TOPRIGHT",header,"TOPRIGHT",-45,-55)
   if type(U.skillText.SetParent)=="function" then U.skillText:SetParent(header) end
   U.skillText:SetJustifyH("RIGHT")
   U.skillBar:SetHeight(6)
@@ -1951,13 +2051,13 @@ local function layout()
   U.skillHover:ClearAllPoints();U.skillHover:SetPoint("TOPLEFT",U.skillBar,"TOPLEFT",0,6);U.skillHover:SetPoint("BOTTOMRIGHT",U.skillText,"BOTTOMRIGHT",0,-2)
   U.reservedChip:ClearAllPoints();U.reservedChip:SetPoint("RIGHT",U.priceChip,"LEFT",-8,0)
   U.pageTitle:SetWidth(inner-290)
-  for i,b in ipairs(U.endgameButtons) do b:ClearAllPoints();b:SetPoint("TOPLEFT",frame,"TOPLEFT",18+(i-1)*134,-104) end
-  for i,b in ipairs(U.itemButtons) do b:ClearAllPoints();b:SetPoint("TOPLEFT",frame,"TOPLEFT",18+(i-1)*134,-104) end
-  U.itemSearch:ClearAllPoints();U.itemSearch:SetPoint("TOPLEFT",frame,"TOPLEFT",432,-105)
-  U.itemResults:ClearAllPoints();U.itemResults:SetPoint("TOPLEFT",frame,"TOPLEFT",704,-104)
-  U.back:ClearAllPoints();U.back:SetPoint("TOPRIGHT",frame,"TOPRIGHT",-18,-62)
-  U.footerLine:ClearAllPoints();U.footerLine:SetPoint("BOTTOMLEFT",frame,"BOTTOMLEFT",1,32);U.footerLine:SetPoint("BOTTOMRIGHT",frame,"BOTTOMRIGHT",-1,32)
-  U.footer:ClearAllPoints();U.footer:SetPoint("BOTTOMLEFT",frame,"BOTTOMLEFT",18,12);U.footer:SetWidth(inner-140)
+  for i,b in ipairs(U.endgameButtons) do b:ClearAllPoints();b:SetPoint("TOPLEFT",stage,"TOPLEFT",18+(i-1)*134,-104) end
+  for i,b in ipairs(U.itemButtons) do b:ClearAllPoints();b:SetPoint("TOPLEFT",stage,"TOPLEFT",18+(i-1)*134,-104) end
+  U.itemSearch:ClearAllPoints();U.itemSearch:SetPoint("TOPLEFT",stage,"TOPLEFT",432,-105)
+  U.itemResults:ClearAllPoints();U.itemResults:SetPoint("TOPLEFT",stage,"TOPLEFT",704,-104)
+  U.back:ClearAllPoints();U.back:SetPoint("TOPRIGHT",stage,"TOPRIGHT",-18,-62)
+  U.footerLine:ClearAllPoints();U.footerLine:SetPoint("BOTTOMLEFT",stage,"BOTTOMLEFT",1,32);U.footerLine:SetPoint("BOTTOMRIGHT",stage,"BOTTOMRIGHT",-1,32)
+  U.footer:ClearAllPoints();U.footer:SetPoint("BOTTOMLEFT",stage,"BOTTOMLEFT",18,12);U.footer:SetWidth(inner-140)
   U.report:ClearAllPoints();U.report:SetPoint("LEFT",U.footer,"RIGHT",10,0)
   U.section:SetWidth(inner)
   content:SetWidth(inner-26)
@@ -2051,6 +2151,10 @@ function CP:ToggleSettings()
   if self.db.ui.tab=="settings" then self:OpenTab(self.db.ui.lastMainTab or "now") else self:OpenTab("settings") end
 end
 
+function CP:ToggleHelp()
+  if self.db.ui.tab=="help" then self:OpenTab(self.db.ui.lastMainTab or "now") else self:OpenTab("help") end
+end
+
 function CP:RenderProfessionMenu()
   local key=self.db.view
   local own,others={},{}
@@ -2111,8 +2215,8 @@ end
 
 local function showContent(top,bottom)
   U.contentPanel:ClearAllPoints()
-  U.contentPanel:SetPoint("TOPLEFT",frame,"TOPLEFT",18,-top)
-  U.contentPanel:SetPoint("BOTTOMRIGHT",frame,"BOTTOMRIGHT",-12,bottom or 42)
+  U.contentPanel:SetPoint("TOPLEFT",stage,"TOPLEFT",18,-top)
+  U.contentPanel:SetPoint("BOTTOMRIGHT",stage,"BOTTOMRIGHT",-12,bottom or 42)
   U.contentPanel:Show()
 end
 
@@ -2121,6 +2225,7 @@ local function renderHeader(self,key,prof,record)
   local cap=record and record.cap or 0
   local owned=self:OwnsProfession(key)
   U.profButton:SetText((owned and "|TInterface\\RaidFrame\\ReadyCheck-Ready:12|t " or "").."|T"..D.professionIcons[key]..":16|t "..prof.name.."  "..ARROW_DOWN)
+  if CP.glass then U.profButton:SetText(prof.name) end
   if type(U.skillBar.SetMinMaxValues)=="function" then U.skillBar:SetMinMaxValues(0,math.max(75,cap>0 and cap or 300)) end
   if type(U.skillBar.SetValue)=="function" then U.skillBar:SetValue(math.max(0,skill)) end
   U.skillText:SetText(record and (skill.." / "..cap) or L("nicht eingelesen"))
@@ -2188,8 +2293,8 @@ local function renderTabs(self,tab,prof,inner)
   U.pageTop=headerHeight+11
   header:SetHeight(headerHeight-1)
   U.tabLine:ClearAllPoints()
-  U.tabLine:SetPoint("TOPLEFT",frame,"TOPLEFT",1,-headerHeight)
-  U.tabLine:SetPoint("TOPRIGHT",frame,"TOPRIGHT",-1,-headerHeight)
+  U.tabLine:SetPoint("TOPLEFT",stage,"TOPLEFT",1,-headerHeight)
+  U.tabLine:SetPoint("TOPRIGHT",stage,"TOPRIGHT",-1,-headerHeight)
   U.pageTitle:ClearAllPoints();U.pageTitle:SetPoint("TOPLEFT",header,"TOPLEFT",18,compact and -13 or -25)
   U.pageSub:ClearAllPoints();U.pageSub:SetPoint("TOPLEFT",header,"TOPLEFT",18,compact and -39 or -49)
   U.pageSub:SetWidth(compact and inner-300 or inner-60)
@@ -2233,8 +2338,8 @@ local function renderAreaChrome(self,tab,inner)
   header:SetHeight(93)
   U.pageTop=105
   U.tabLine:ClearAllPoints()
-  U.tabLine:SetPoint("TOPLEFT",frame,"TOPLEFT",1,-94)
-  U.tabLine:SetPoint("TOPRIGHT",frame,"TOPRIGHT",-1,-94)
+  U.tabLine:SetPoint("TOPLEFT",stage,"TOPLEFT",1,-94)
+  U.tabLine:SetPoint("TOPRIGHT",stage,"TOPRIGHT",-1,-94)
   U.side:Hide();U.sideBase:Hide();U.rangeChip:Hide();U.pageSub:Hide()
   for _,b in ipairs(U.endgameButtons) do b:Hide() end
   for _,b in ipairs(U.itemButtons) do b:Hide() end
@@ -2245,9 +2350,11 @@ local function renderAreaChrome(self,tab,inner)
   if self.ShowGuildSearch then self:ShowGuildSearch(false) end
   -- The item search belongs to the areas and the item pages, not to settings, help or the alts.
   -- Six pages of Endgame leave no room for it in a narrow window.
-  local room=area~="endgame" or (type(frame.GetWidth)=="function" and (frame:GetWidth() or W) or W)>=870
+  local room=area~="endgame" or width()>=870
   -- the switch for purchases takes a part of the row
   U.itemSearch:SetWidth(area=="skill" and 145 or 200)
+  -- the way back stands at the edge, unless the search is there
+  if CP.glass then U.back:ClearAllPoints();U.back:SetPoint("TOPRIGHT",stage,"TOPRIGHT",tab=="items" and -230 or -20,-62) end
   U.itemSearch:SetShown((area~=nil and area~="book" and room) or tab=="items")
   if not (type(U.itemSearch.HasFocus)=="function" and U.itemSearch:HasFocus()) then U.itemSearch:SetText(self.db.ui.itemQuery or "") end
   local count=self:BasketCount()
@@ -2258,9 +2365,9 @@ local function renderAreaChrome(self,tab,inner)
     if not b.fallbackTab and type(PanelTemplates_TabResize)=="function" then pcall(PanelTemplates_TabResize,b,0) end
     if def.key==area then selected=i end
     if b.fallbackTab then b.selectionMarker:SetShown(def.key==area) end
-    b:Show()
+    b:SetShown(not CP.glass)
   end
-  if not U.areaTabs[1].fallbackTab and type(PanelTemplates_SetNumTabs)=="function" then
+  if not CP.glass and not U.areaTabs[1].fallbackTab and type(PanelTemplates_SetNumTabs)=="function" then
     pcall(PanelTemplates_SetNumTabs,frame,#U.areaTabs)
     pcall(PanelTemplates_SetTab,frame,selected)
   end
@@ -2278,7 +2385,7 @@ local function renderAreaChrome(self,tab,inner)
   end
   U.pageTitle:ClearAllPoints();U.pageTitle:SetPoint("TOPLEFT",header,"TOPLEFT",18,-64)
   U.pageTitle:SetText(AREA_TITLES[tab] or "");U.pageTitle:SetShown(area==nil)
-  U.twinksButton:Show();U.gear:Show();U.help:Show()
+  for _,b in ipairs({U.twinksButton,U.gear,U.help}) do b:SetShown(not CP.glass) end
   U.sideFoot:SetText("CraftPilot "..tostring(self.version or ""))
 end
 
@@ -2288,7 +2395,7 @@ local function showBuying(self,prof)
   local off=self:BuyingOff()
   for i,b in ipairs(U.buying) do
     b:ClearAllPoints()
-    if area then b:SetPoint("TOPLEFT",header,"TOPLEFT",372+(i-1)*98,-61) else b:SetPoint("TOPRIGHT",frame,"TOPRIGHT",-18-(2-i)*98,-62) end
+    if area then b:SetPoint("TOPLEFT",header,"TOPLEFT",372+(i-1)*98,-61) else b:SetPoint("TOPRIGHT",stage,"TOPRIGHT",-18-(2-i)*98,-62) end
     b.selectionMarker:SetShown((i==2)==off);b:Show()
   end
 end
@@ -2336,7 +2443,7 @@ local function renderNow(self,key,prof,record,inner)
         icon="Interface\\Icons\\INV_Misc_Map_01",color="blue"}})
     return
   end
-  local h=type(frame.GetHeight)=="function" and frame:GetHeight() or H
+  local h=tall()
   local leftW=math.floor((inner-12)*.53)
   local rightW=inner-12-leftW
   local top=U.pageTop
@@ -2356,13 +2463,13 @@ local function renderNow(self,key,prof,record,inner)
   end
   local budgetLine=CP:BudgetLine(key,CP.currentRecommendation)
   if budgetLine then
-    U.budget:ClearAllPoints();U.budget:SetPoint("TOPLEFT",frame,"TOPLEFT",18,-top);U.budget:SetSize(inner,28);U.budget:Show()
+    U.budget:ClearAllPoints();U.budget:SetPoint("TOPLEFT",stage,"TOPLEFT",18,-top);U.budget:SetSize(inner,28);U.budget:Show()
     U.budget.text:SetWidth(inner-180);U.budget.text:SetText(budgetLine.text)
     U.budget.action:SetText(budgetLine.action)
     top=top+36
   else U.budget:Hide() end
-  U.listPanel:ClearAllPoints();U.listPanel:SetPoint("TOPLEFT",frame,"TOPLEFT",18,-top);U.listPanel:SetSize(leftW,h-top-44);U.listPanel:Show()
-  U.detailPanel:ClearAllPoints();U.detailPanel:SetPoint("TOPLEFT",frame,"TOPLEFT",30+leftW,-top);U.detailPanel:SetSize(rightW,h-top-44);U.detailPanel:Show()
+  U.listPanel:ClearAllPoints();U.listPanel:SetPoint("TOPLEFT",stage,"TOPLEFT",18,-top);U.listPanel:SetSize(leftW,h-top-44);U.listPanel:Show()
+  U.detailPanel:ClearAllPoints();U.detailPanel:SetPoint("TOPLEFT",stage,"TOPLEFT",30+leftW,-top);U.detailPanel:SetSize(rightW,h-top-44);U.detailPanel:Show()
   U.countText:ClearAllPoints();U.countText:SetPoint("TOPRIGHT",U.listPanel,"TOPRIGHT",-12,-15)
   U.filterMenu:ClearAllPoints();U.filterMenu:SetPoint("TOPLEFT",U.filterButton,"BOTTOMLEFT",0,-4)
   -- Header columns line up with the row labels: rows sit 4 px into the panel and are leftW-30 wide.
@@ -2419,13 +2526,13 @@ local function renderPlan(self,key,prof,record,inner)
     for i,segment in ipairs(stages) do
       local b=U.stageButtons[i]
       if not b then
-        b=button(frame,60,26,0,0,"",function() end)
+        b=button(stage,60,26,0,0,"",function() end)
         U.stageButtons[i]=b
       end
       local first,last,description=segment[1],segment[2],segment[3]
       local done=skill>=last
       local active=skill>=first and skill<last
-      b:ClearAllPoints();b:SetPoint("TOPLEFT",frame,"TOPLEFT",18+(i-1)*(bw+3),-y);b:SetSize(bw,26)
+      b:ClearAllPoints();b:SetPoint("TOPLEFT",stage,"TOPLEFT",18+(i-1)*(bw+3),-y);b:SetSize(bw,26)
       b:SetText((done and "|cff7fc898" or (active and "|cfff0d08a" or "|cff9aa3ad"))..first.."–"..last..RESET)
       local p=self:PlanFor(key)
       b.selectionMarker:SetShown(p.start<last and p.target>first and not gatheringOnly)
@@ -2524,8 +2631,8 @@ local function renderPlan(self,key,prof,record,inner)
   end
   setVisualCards(cards)
   if bottomBar then
-    local h=type(frame.GetHeight)=="function" and frame:GetHeight() or H
-    U.plan.footerLine:ClearAllPoints();U.plan.footerLine:SetPoint("TOPLEFT",frame,"TOPLEFT",18,-(h-86));U.plan.footerLine:SetPoint("TOPRIGHT",frame,"TOPRIGHT",-18,-(h-86));U.plan.footerLine:Show()
+    local h=tall()
+    U.plan.footerLine:ClearAllPoints();U.plan.footerLine:SetPoint("TOPLEFT",stage,"TOPLEFT",18,-(h-86));U.plan.footerLine:SetPoint("TOPRIGHT",stage,"TOPRIGHT",-18,-(h-86));U.plan.footerLine:Show()
     local c=self:CostCalculation("plan",key)
     place(U.plan.totalLabel,18,h-80);U.plan.totalLabel:Show()
     place(U.plan.total,18,h-66,260);U.plan.total:Show()
@@ -2565,7 +2672,7 @@ local function renderTrainers(self,key,prof,inner)
     y=y+36
     showContent(y+22)
     local rows=self:VendorRecipeBrowseOptions(key,ui.vendorQuery,ui.vendorSort)
-    U.section:ClearAllPoints();U.section:SetPoint("TOPLEFT",frame,"TOPLEFT",19,-y);U.section:Show()
+    U.section:ClearAllPoints();U.section:SetPoint("TOPLEFT",stage,"TOPLEFT",19,-y);U.section:Show()
     U.section:SetText(string.format(L("Händlerrezepte · %d Treffer · alle Skillstufen"),#rows))
     if #rows>0 then setRecipeRows(key,rows,nil) else setRows({L("Keine hinterlegten Händlerrezepte für diese Suche."),L("Suche leeren oder einen anderen Beruf wählen. Der Datenbestand ist nicht vollständig live bestätigt.")}) end
     return
@@ -2628,7 +2735,7 @@ function CP:RenderRecommendation(key,inner)
   local rec=self:Recommendation(key)
   self.currentRecommendation=rec
   if not rec then U.rec:Hide();return false end
-  U.rec:ClearAllPoints();U.rec:SetPoint("TOPLEFT",frame,"TOPLEFT",18,-(U.pageTop or 83));U.rec:SetWidth(inner);U.rec:Show()
+  U.rec:ClearAllPoints();U.rec:SetPoint("TOPLEFT",stage,"TOPLEFT",18,-(U.pageTop or 83));U.rec:SetWidth(inner);U.rec:Show()
   if type(U.rec.icon.SetTexture)=="function" then U.rec.icon:SetTexture(self:RecipeIcon(key,rec.id)) end
   local w=inner-54-U.rec.search:GetWidth()-28
   U.rec.kicker:SetWidth(w);U.rec.title:SetWidth(w);U.rec.detail:SetWidth(w)
@@ -2801,13 +2908,17 @@ function CP:Redraw()
   local inner=width()-36
 
   local design=self:NewDesign()
-  if U.newDesign~=design then
+  if U.layoutName~=ui.layout then
+    local first=U.layoutName==nil
+    U.layoutName=ui.layout
     U.newDesign=design
+    if not first then self:FitWindow(ui.width or W,ui.height or H) end
+    inner=width()-36
     for _,b in ipairs(U.areaTabs) do b:Hide() end
     for _,b in ipairs(U.areaPages) do b:Hide() end
     U.twinksButton:Hide()
     if type(frame.SetClampRectInsets)=="function" then
-      if design then frame:SetClampRectInsets(0,0,22,-30) else frame:SetClampRectInsets(-SIDE,0,0,0) end
+      if CP.glass then frame:SetClampRectInsets(0,0,0,0) elseif design then frame:SetClampRectInsets(0,0,22,-30) else frame:SetClampRectInsets(-SIDE,0,0,0) end
     end
     layout()
   end
@@ -2820,6 +2931,10 @@ function CP:Redraw()
   if not design and tab=="area" then tab="now";ui.tab="now" end
 
   renderHeader(self,key,prof,record)
+  if CP.glass then
+    self.Cockpit.Update(gaugeState(self))
+    self.Cockpit.Hint(ui.cockpitHint==true,function() CP:ChooseWindow("wow") end,function() CP:ChooseWindow("cockpit") end)
+  end
   if design then renderAreaChrome(self,tab,inner) else renderTabs(self,tab,prof,inner) end
   hideAll()
   clearRows()
@@ -2836,13 +2951,13 @@ function CP:Redraw()
     setVisualCards(settingsList(self))
   elseif tab=="help" then
     U.back:Show()
-    U.section:ClearAllPoints();U.section:SetPoint("TOPLEFT",frame,"TOPLEFT",19,-106);U.section:SetText(L("Hilfe · so funktioniert CraftPilot"));U.section:Show()
+    U.section:ClearAllPoints();U.section:SetPoint("TOPLEFT",stage,"TOPLEFT",19,-106);U.section:SetText(L("Hilfe · so funktioniert CraftPilot"));U.section:Show()
     showContent(132)
     setVisualCards(self:HelpCards())
   elseif tab=="economy" or tab=="audit" or tab=="reservations" then
     U.back:Show()
     local titles={economy=L("Clever skillen · verkaufen, behalten oder anders skillen"),audit=L("Berufsdaten · Farbgrenzen und Clientabgleich"),reservations=L("Gemeinsame Vorratsreservierung")}
-    U.section:ClearAllPoints();U.section:SetPoint("TOPLEFT",frame,"TOPLEFT",19,-106);U.section:SetText(titles[tab]);U.section:Show()
+    U.section:ClearAllPoints();U.section:SetPoint("TOPLEFT",stage,"TOPLEFT",19,-106);U.section:SetText(titles[tab]);U.section:Show()
     showContent(132)
     if tab=="economy" then setVisualCards(self:EconomyCards(key))
     elseif tab=="audit" then setVisualCards(self:ProfessionAuditCards())
@@ -2959,6 +3074,14 @@ function CP:RenderArea(key,prof,record,inner)
     if page~="merchants" then ui.trainerPage=page end
     renderTrainers(self,key,prof,inner)
   end
+end
+
+-- The choice holds for characters that have not opened the new window yet, too.
+function CP:ChooseWindow(name)
+  local ui=self.db.ui
+  ui.layout,ui.cockpitHint=name,false
+  if self.account then self.account.window=name end
+  self:Render()
 end
 
 function CP:ToggleWindow()

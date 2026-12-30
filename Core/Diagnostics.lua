@@ -97,7 +97,7 @@ function CP:OpenDiagnosticReport()
     frame:SetBackdrop({bgFile="Interface\\Buttons\\WHITE8X8",edgeFile="Interface\\Buttons\\WHITE8X8",edgeSize=1})
     frame:SetBackdropColor(CP:Warm(.045,.06,.075,.99));frame:SetBackdropBorderColor(.75,.57,.25,1)
     local function label(y,text)
-      local fs=frame:CreateFontString(nil,"OVERLAY","GameFontHighlight")
+      local fs=frame:CreateFontString(nil,"OVERLAY",CP:Font("GameFontHighlight"))
       fs:SetPoint("TOPLEFT",22,y);fs:SetWidth(600);fs:SetJustifyH("LEFT");fs:SetText(text);return fs
     end
     label(-22,L("Fehler melden"))
@@ -121,7 +121,7 @@ function CP:OpenDiagnosticReport()
     end)
     scroll:SetScrollChild(report);frame.report=report
     label(-435,L("Der Link enthält den Bericht. Beim Öffnen wird er an GitHub übertragen. Bitte vorab prüfen; keine Chat- oder Inventardaten werden gesammelt."))
-    local link=CreateFrame("EditBox",nil,frame,"InputBoxTemplate")
+    local link=CP:StyleField(CreateFrame("EditBox",nil,frame,"InputBoxTemplate"))
     link:SetSize(600,26);link:SetPoint("BOTTOMLEFT",24,72);link:SetAutoFocus(false)
     link:SetScript("OnEscapePressed",function(box) box:ClearFocus() end);frame.link=link
     local function button(x,width,text,action)

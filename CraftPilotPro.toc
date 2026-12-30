@@ -43,6 +43,7 @@ Core\Catalog.lua
 Core\PriceHistory.lua
 Core\PriceScan.lua
 Planning\Route.lua
+UI\Cockpit.lua
 UI\Presentation.lua
 Features\Collection.lua
 UI\UI.lua

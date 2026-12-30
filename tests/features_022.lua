@@ -63,7 +63,7 @@ print("PASS: 0.2.3 round corners, grid cards with value bars, no stale bars unde
 -- 0.2.3: the header doesn't swallow clicks on its chips and buttons; a fresh scan isn't reported as missing prices.
 local backs,onFrame=0,0
 for _,f in ipairs(createdFrames) do
-  if rawget(f,"displayText")=="Zurück" then backs=backs+1;if f.parent==CP.frame then onFrame=onFrame+1 end end
+  if rawget(f,"displayText")=="Zurück" then backs=backs+1;if f.parent==CP.stage then onFrame=onFrame+1 end end
 end
 assert(backs>0 and onFrame==0,"No back button sits beneath the header")
 local savedApi2,savedRecipes=Auctionator.API.v1,CP.db.recipes.engineering

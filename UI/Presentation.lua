@@ -20,12 +20,20 @@ function CP:Round(f,hover)
     f.SetBackdropColor=function(self,r,g,b,a)
       self.craftBase={r,g,b,a or 1}
       -- A Blizzard red button draws its own textures; the round backdrop stays out of sight.
-      if rawget(self,"craftWow") then setColor(self,0,0,0,0);setBorder(self,0,0,0,0);return end
+      if rawget(self,"craftWow") or rawget(self,"craftHollow") then setColor(self,0,0,0,0);setBorder(self,0,0,0,0);return end
+      if rawget(self,"craftFace") then CP.Cockpit.PaintFace(self);return end
+      if CP.glass then
+        r,g,b=CP.Cockpit.Tone(r,g,b)
+        if self.craftHover then r,g,b=r+.02,g+.06,b+.08 end
+        setColor(self,r,g,b,a or 1);setBorder(self,r,g,b,a or 1)
+        return
+      end
       r,g,b=CP:Warm(r,g,b)
       if self.craftHover then r,g,b=math.min(1,r+.06),math.min(1,g+.06),math.min(1,b+.07) end
       setColor(self,r,g,b,a or 1);setBorder(self,r,g,b,a or 1)
     end
     f.SetBackdropBorderColor=function() end
+    f.craftSetColor,f.craftSetBorder=setColor,setBorder
     if hover and type(f.HookScript)=="function" then
       f:HookScript("OnEnter",function(self) self.craftHover=true;local c=self.craftBase;if c then self:SetBackdropColor(c[1],c[2],c[3],c[4]) end end)
       f:HookScript("OnLeave",function(self) self.craftHover=nil;local c=self.craftBase;if c then self:SetBackdropColor(c[1],c[2],c[3],c[4]) end end)
@@ -76,16 +84,29 @@ function CP:SetWowButtons(on)
 end
 function CP:StyleActionButton(b)
   self:Round(b,true);b:SetBackdropColor(CP:Warm(.114,.133,.165,1))
-  local label=b:CreateFontString(nil,"OVERLAY","GameFontNormalSmall");label:SetAllPoints(b);label:SetJustifyH("CENTER");label:SetWordWrap(false);b:SetFontString(label);b:SetNormalFontObject("GameFontNormalSmall");b:SetHighlightFontObject("GameFontHighlightSmall");b:SetDisabledFontObject("GameFontDisableSmall")
+  local label=b:CreateFontString(nil,"OVERLAY",CP:Font("GameFontNormalSmall"));label:SetAllPoints(b);label:SetJustifyH("CENTER");label:SetWordWrap(false);b:SetFontString(label);b:SetNormalFontObject(CP:Font("GameFontNormalSmall"));b:SetHighlightFontObject(CP:Font("GameFontHighlightSmall"));b:SetDisabledFontObject(CP:Font("GameFontDisableSmall"))
   self.actionButtons[#self.actionButtons+1]=b
-  if self.wowButtons then self:SetWowButton(b,true) end
+  if self.wowButtons then self:SetWowButton(b,true) elseif self.glass then self.Cockpit.Face(b,"plain") end
+end
+-- A button for the small windows beside bank, mailbox and merchant.
+function CP:PanelButton(parent)
+  local b=CreateFrame("Button",nil,parent,"BackdropTemplate")
+  self:StyleActionButton(b)
+  return b
 end
 local primaryFont
+-- Names of rare and epic pieces; the game's own blue and purple are too dark for the glass.
+function CP:QualityCode(quality)
+  if (quality or 0)>=4 then return self.glass and "|cffc77dff" or "|cffa335ee" end
+  return quality==3 and (self.glass and "|cff55a8ff" or "|cff0070dd") or ""
+end
+
 function CP:StylePrimaryButton(b)
+  if self.glass then b.craftPrimary=true;self.Cockpit.Face(b,"open");return end
   if rawget(b,"craftWow") then
     -- Red button: white label, as on Blizzard's own main actions.
     b.craftPressed=nil;self:SetWowButton(b,true,false)
-    b:SetNormalFontObject("GameFontHighlightSmall");b:SetHighlightFontObject("GameFontHighlightSmall")
+    b:SetNormalFontObject(CP:Font("GameFontHighlightSmall"));b:SetHighlightFontObject(CP:Font("GameFontHighlightSmall"))
     local label=b:GetFontString();if label and type(label.SetTextColor)=="function" then label:SetTextColor(1,1,1) end
     if label and type(label.SetShadowOffset)=="function" then label:SetShadowOffset(1,-1) end
     if label and type(label.SetShadowColor)=="function" then label:SetShadowColor(0,0,0,1) end
@@ -115,11 +136,12 @@ function CP:StylePrimaryButton(b)
 end
 -- One option of a segmented control: gold when selected, otherwise a quiet label on the group surface.
 function CP:StyleSegment(b,on)
+  if self.glass then self.Cockpit.Face(b,rawget(b,"craftPage") and (on and "open" or "plain") or on and "on" or "quiet");return end
   if rawget(b,"craftWow") then
     -- Selected: the pressed red button with a white label; the others gold on the raised button.
     b.craftPressed=on or nil
     self:SetWowButton(b,true,on)
-    b:SetNormalFontObject(on and "GameFontHighlightSmall" or "GameFontNormalSmall");b:SetHighlightFontObject("GameFontHighlightSmall")
+    b:SetNormalFontObject(CP:Font(on and "GameFontHighlightSmall" or "GameFontNormalSmall"));b:SetHighlightFontObject(CP:Font("GameFontHighlightSmall"))
     local label=b:GetFontString()
     if label and type(label.SetTextColor)=="function" then if on then label:SetTextColor(1,1,1) else label:SetTextColor(1,.82,0) end end
     if label and type(label.SetShadowOffset)=="function" then label:SetShadowOffset(1,-1) end
@@ -130,7 +152,7 @@ function CP:StyleSegment(b,on)
     self:StylePrimaryButton(b)
   else
     b:SetBackdropColor(0,0,0,0);b:SetBackdropBorderColor(0,0,0,0)
-    b:SetNormalFontObject("GameFontHighlightSmall");b:SetHighlightFontObject("GameFontHighlightSmall")
+    b:SetNormalFontObject(CP:Font("GameFontHighlightSmall"));b:SetHighlightFontObject(CP:Font("GameFontHighlightSmall"))
     local label=b:GetFontString();if label and type(label.SetTextColor)=="function" then label:SetTextColor(.80,.79,.75) end
     -- Back from gold: light text gets its normal shadow again.
     if label and type(label.SetShadowOffset)=="function" then label:SetShadowOffset(1,-1) end
@@ -155,7 +177,7 @@ function CP:CreateFlatAction(parent,width,height,action)
   b:SetScript("OnClick",action);return b
 end
 function CP:DisplayLabel(parent,font,x,y,w,value,align)
-  local t=parent:CreateFontString(nil,"OVERLAY",font or "GameFontHighlightSmall")
+  local t=parent:CreateFontString(nil,"OVERLAY",self:Font(font or "GameFontHighlightSmall"))
   t:SetPoint("TOPLEFT",parent,"TOPLEFT",x,-y);t:SetWidth(w);t:SetJustifyH(align or "LEFT");t:SetText(value or "")
   return t
 end
@@ -236,7 +258,7 @@ function CP:MetricStrip(parent,values,x,y,width)
     p:ClearAllPoints();p:SetPoint("TOPLEFT",parent,"TOPLEFT",x+(i-1)*(w+8),-y);p:SetSize(w,48)
     p.label:SetWidth(w-20);p.value:SetWidth(w-20)
     p.label:SetText(values[i].label);p.value:SetText(values[i].value)
-    p.value:SetFontObject(values[i].emphasis and "GameFontNormalLarge" or "GameFontNormal")
+    p.value:SetFontObject(CP:Font(values[i].emphasis and "GameFontNormalLarge" or "GameFontNormal"))
     p.value:SetTextColor((unpack or table.unpack)(values[i].color or {1,.84,.46}));p:Show()
   end
 end
