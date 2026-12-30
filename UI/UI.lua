@@ -12,7 +12,8 @@ local SKILL_COLORS = {orange={1,.5,.25},yellow={1,.82,0},green={.25,.75,.25},gre
 -- The game font has no arrow glyphs; use client textures instead.
 local ARROW_DOWN = "|TInterface\\Buttons\\Arrow-Down-Up:12:12:0:-3|t"
 local ARROW_UP = "|TInterface\\Buttons\\Arrow-Up-Up:12:12:0:3|t"
-local ARROW_RIGHT = "|TInterface\\Buttons\\UI-SpellbookIcon-NextPage-Up:12:12:0:0|t"
+-- the arrow of the spell book is a small stone button and does not suit the glass
+local function arrowRight() return CP.glass and ">" or "|TInterface\\Buttons\\UI-SpellbookIcon-NextPage-Up:12:12:0:0|t" end
 local EXPAND = "|TInterface\\Buttons\\UI-PlusButton-Up:12:12:0:0|t "
 local COLLAPSE = "|TInterface\\Buttons\\UI-MinusButton-Up:12:12:0:0|t "
 local DOT = "Interface\\CharacterFrame\\TempPortraitAlphaMask"
@@ -488,7 +489,9 @@ for i,p in ipairs(U.itemPages) do
 end
 U.itemSearch=CP:StyleField(CreateFrame("EditBox","CraftPilotProItemSearch",stage,"InputBoxTemplate"))
 U.itemSearch:SetSize(260,24);U.itemSearch:SetAutoFocus(false);U.itemSearch:Hide()
+U.itemPlaceholder=text(U.itemSearch,"GameFontDisableSmall",3,-6,130,L("Gegenstand suchen"))
 U.itemSearch:SetScript("OnTextChanged",function(self,user)
+  U.itemPlaceholder:SetShown((self:GetText() or "")=="")
   if not user then return end
   CP.db.ui.itemQuery=self:GetText();CP.db.ui.itemSelected=nil
   CP.db.ui.itemPage="search" -- typing searches, whatever item page is open
@@ -1293,7 +1296,7 @@ local function setVisualCards(entries)
     if entry.remove then
       local x=rawget(b,"removeButton")
       if not x then
-        x=CreateFrame("Button",nil,b,"UIPanelCloseButton");b.removeButton=x
+        x=CP:StyleClose(CreateFrame("Button",nil,b,"UIPanelCloseButton"));b.removeButton=x
         x:SetSize(24,24);x:SetPoint("TOPRIGHT",b,"TOPRIGHT",-2,-2)
         x:SetScript("OnEnter",function()
           if GameTooltip and x.tip then GameTooltip:SetOwner(x,"ANCHOR_RIGHT");GameTooltip:SetText(x.tip,1,1,1,1,true);GameTooltip:Show() end
@@ -2302,7 +2305,7 @@ local function renderTabs(self,tab,prof,inner)
   local planRange=tab=="plan" and not (prof.gathering and not prof.crafting)
   if planRange then
     local plan=self:PlanFor(self.db.view)
-    U.rangeChip.label:SetText(string.format(L("Skill %d %s %d"),plan.start,ARROW_RIGHT,plan.target))
+    U.rangeChip.label:SetText(string.format(L("Skill %d %s %d"),plan.start,arrowRight(),plan.target))
   end
   U.rangeChip:SetShown(planRange)
   local mainTab=MAIN[tab] and tab or nil
@@ -2456,7 +2459,7 @@ local function renderNow(self,key,prof,record,inner)
     if not target or target<=skill then
       target=math.min(tonumber(record.cap) or 300,skill+25)
     end
-    U.rangeChip.label:SetText(target>skill and string.format(L("Skill %d %s %d"),skill,ARROW_RIGHT,target)
+    U.rangeChip.label:SetText(target>skill and string.format(L("Skill %d %s %d"),skill,arrowRight(),target)
       or string.format(L("Skill %d"),skill))
     -- The new header has no room for it; Skillen > Route shows the range.
     U.rangeChip:SetShown(not U.newDesign)
@@ -2574,7 +2577,7 @@ local function renderPlan(self,key,prof,record,inner)
   y=tabsY+38
   local plan=self:PlanFor(key)
   local route=self:AutoRouteShopping(key)
-  local workflow=string.format((self:BuyingOff() and L("Bereich planen %s Material holen oder farmen %s Herstellen") or L("Bereich planen %s Material holen oder kaufen %s Herstellen")),ARROW_RIGHT,ARROW_RIGHT)
+  local workflow=string.format((self:BuyingOff() and L("Bereich planen %s Material holen oder farmen %s Herstellen") or L("Bereich planen %s Material holen oder kaufen %s Herstellen")),arrowRight(),arrowRight())
   if route then
     local seen, learn={},0
     for _,steps in ipairs({route.steps or {},route.intermediates or {}}) do
@@ -2585,10 +2588,10 @@ local function renderPlan(self,key,prof,record,inner)
         end
       end
     end
-    workflow=learn>0 and string.format((self:BuyingOff() and L("%d Rezepte lernen %s Material holen oder farmen %s Herstellen") or L("%d Rezepte lernen %s Material holen oder kaufen %s Herstellen")),learn,ARROW_RIGHT,ARROW_RIGHT)
-      or string.format((self:BuyingOff() and L("Material holen oder farmen %s Herstellen %s Neu bewerten") or L("Material holen oder kaufen %s Herstellen %s Neu bewerten")),ARROW_RIGHT,ARROW_RIGHT)
+    workflow=learn>0 and string.format((self:BuyingOff() and L("%d Rezepte lernen %s Material holen oder farmen %s Herstellen") or L("%d Rezepte lernen %s Material holen oder kaufen %s Herstellen")),learn,arrowRight(),arrowRight())
+      or string.format((self:BuyingOff() and L("Material holen oder farmen %s Herstellen %s Neu bewerten") or L("Material holen oder kaufen %s Herstellen %s Neu bewerten")),arrowRight(),arrowRight())
   elseif next(plan.crafts) then
-    workflow=string.format((self:BuyingOff() and L("Material holen oder farmen %s Herstellen %s Neu bewerten") or L("Material holen oder kaufen %s Herstellen %s Neu bewerten")),ARROW_RIGHT,ARROW_RIGHT)
+    workflow=string.format((self:BuyingOff() and L("Material holen oder farmen %s Herstellen %s Neu bewerten") or L("Material holen oder kaufen %s Herstellen %s Neu bewerten")),arrowRight(),arrowRight())
   end
   U.plan.workflow:SetWidth(inner-20)
   U.plan.workflow:SetText(workflow)

@@ -270,7 +270,7 @@ end
 local function build()
   frame=CreateFrame("Frame","CraftPilotProMap",UIParent,"BackdropTemplate")
   CP:Round(frame)
-  if type(frame.SetBackdropColor)=="function" then frame:SetBackdropColor(CP:Warm(.078,.090,.110,1));frame:SetBackdropBorderColor(.88,.69,.31,.9) end
+  if type(frame.SetBackdropColor)=="function" then frame:SetBackdropColor(CP:Warm(.078,.090,.110,1));CP:StyleWindow(frame,.88,.69,.31,.9) end
   frame:SetSize(W,H);frame:SetPoint("CENTER");frame:SetFrameStrata("DIALOG");frame:SetToplevel(true)
   frame:SetClampedToScreen(true);frame:SetMovable(true);frame:SetResizable(true);frame:EnableMouse(true)
   if frame.SetResizeBounds then frame:SetResizeBounds(420,340,1400,1000) end

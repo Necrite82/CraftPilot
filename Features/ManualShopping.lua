@@ -118,7 +118,7 @@ function CP:RefreshPersonalShopping()
   for _,b in ipairs(f.removeButtons) do b:Hide() end
   for i,row in ipairs(rows) do
     local b=f.removeButtons[i]
-    if not b then b=CreateFrame("Button",nil,f.list,"UIPanelCloseButton");f.removeButtons[i]=b
+    if not b then b=CP:StyleClose(CreateFrame("Button",nil,f.list,"UIPanelCloseButton"));f.removeButtons[i]=b
       b:SetScript("OnEnter",function() if GameTooltip then GameTooltip:SetOwner(b,"ANCHOR_RIGHT");GameTooltip:SetText(L("Aus deiner Liste löschen"));GameTooltip:Show() end end)
       b:SetScript("OnLeave",function() if GameTooltip then GameTooltip:Hide() end end)
     end
@@ -143,7 +143,7 @@ function CP:OpenPersonalShopping()
     local f=CreateFrame("Frame","CraftPilotProPersonalShopping",UIParent,"BackdropTemplate")
     f:SetSize(800,620);f:SetPoint("CENTER");f:SetFrameStrata("DIALOG");f:SetClampedToScreen(true);f:EnableMouse(true);f:SetMovable(true);f:RegisterForDrag("LeftButton")
     f:SetScript("OnDragStart",f.StartMoving);f:SetScript("OnDragStop",f.StopMovingOrSizing)
-    f:SetBackdrop({bgFile="Interface\\Buttons\\WHITE8X8",edgeFile="Interface\\Buttons\\WHITE8X8",edgeSize=1});f:SetBackdropColor(CP:Warm(.035,.055,.075,.99));f:SetBackdropBorderColor(CP:Warm(.4,.5,.57,1))
+    f:SetBackdrop({bgFile="Interface\\Buttons\\WHITE8X8",edgeFile="Interface\\Buttons\\WHITE8X8",edgeSize=1});f:SetBackdropColor(CP:Warm(.035,.055,.075,.99));CP:StyleWindow(f,CP:Warm(.4,.5,.57,1))
     self:DisplayLabel(f,"GameFontNormalLarge",22,20,480,L("Manuelle Einkaufsliste"))
     f.total=self:DisplayLabel(f,"GameFontNormalLarge",510,20,265,"","RIGHT")
     self:DisplayLabel(f,"GameFontDisableSmall",22,53,750,L("Explizite Kaufmengen · keine erneute Bestandsabziehung · Position anklicken zum Ändern"))
@@ -169,8 +169,9 @@ function CP:OpenPersonalShopping()
     f.bought=CreateFrame("Button",nil,f,"BackdropTemplate");CP:StyleActionButton(f.bought);f.bought:SetSize(200,28);f.bought:SetPoint("RIGHT",f.clear,"LEFT",-8,0)
     f.bought:SetText(L("Gekauftes entfernen"));f.bought:SetScript("OnClick",function() CP:RemoveBoughtItems() end)
     local hint=self:DisplayLabel(f,"GameFontDisableSmall",22,0,750,L("Rezept-Zugänge addieren aktuelle Fehlmengen. Kaufmengen bleiben bis zur manuellen Änderung erhalten."));hint:ClearAllPoints();hint:SetPoint("BOTTOMLEFT",f,"BOTTOMLEFT",22,63)
-    local close=CreateFrame("Button",nil,f,"UIPanelCloseButton");close:SetPoint("TOPRIGHT",-5,-5);close:SetScript("OnClick",function() f:Hide() end)
+    local close=CP:StyleClose(CreateFrame("Button",nil,f,"UIPanelCloseButton"));close:SetPoint("TOPRIGHT",-5,-5);close:SetScript("OnClick",function() f:Hide() end)
     UISpecialFrames[#UISpecialFrames+1]="CraftPilotProPersonalShopping";self.personalShoppingWindow=f
   end
   self.personalShoppingWindow:Show();self:RefreshPersonalShopping()
+  if type(self.personalShoppingWindow.Raise)=="function" then self.personalShoppingWindow:Raise() end
 end

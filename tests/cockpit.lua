@@ -39,6 +39,50 @@ local function card() for _,c in ipairs(CP:SettingsCards()) do if (c.title or ""
 card().action();assert(ui.layout=="classic" and named("CraftPilotProSidebar"):IsShown())
 card().action();assert(ui.layout=="cockpit" and case:IsShown() and not hint:IsShown())
 
+-- Small windows: the one opened last comes to the front, frame and cross follow the look.
+do
+  local border,front={},0
+  local f=CreateFrame("Frame",nil,UIParent,"BackdropTemplate")
+  f.SetBackdropBorderColor=function(_,red,green,blue) border={red,green,blue} end
+  f.Raise=function() front=front+1 end
+  f.HookScript=function(_,event,call) if event=="OnShow" then f.opened=call end end
+  CP:StyleWindow(f,.88,.69,.31,1)
+  assert(border[1]<border[3],"The frame takes the line of the glass")
+  assert(front==1,"A new window lies on top");f.opened();assert(front==2,"An opened window lies on top")
+  local seen={}
+  local x=CreateFrame("Button",nil,f)
+  x.GetNormalTexture=function() return {SetAlpha=function(_,alpha) seen[#seen+1]=alpha end} end
+  assert(CP:StyleClose(x)==x and seen[1]==0,"The red cross makes way for a key")
+  CP.Cockpit.Dress(false);assert(border[1]==.88 and seen[#seen]==1,"The old look comes back")
+  CP.Cockpit.Dress(true);assert(border[1]<border[3] and seen[#seen]==0)
+end
+
+-- Every small window can be built while the glass is on, not only change into it.
+do
+  local kept={}
+  for _,name in ipairs({"budgetWindow","shareWindow","personalShoppingWindow","diagnosticWindow","skillLogWindow","routeChooser","RoundPanel","BuybackHelper","releaseLinkFrame","companion","projectDialog","costWindow"}) do
+    kept[name]=rawget(CP,name) or false;CP[name]=nil
+  end
+  local function built(name)
+    local f=CP[name];assert(f,name.." is missing")
+    if type(f.Hide)=="function" then f:Hide() end
+  end
+  assert(CP.glass)
+  -- the frames of the test answer every call, the game does not
+  local paintFace=CP.Cockpit.PaintFace
+  CP.Cockpit.PaintFace=function(b) assert(rawget(b,"craftSetColor"),"A button needs its shape before its colour");return paintFace(b) end
+  CP:OpenBudgetWindow();built("budgetWindow")
+  assert(CP.budgetWindow.apply.craftFace=="open","The main button is filled")
+  CP:OpenShareWindow("engineering","export");built("shareWindow")
+  CP:OpenPersonalShopping();built("personalShoppingWindow")
+  CP:OpenDiagnosticReport();built("diagnosticWindow")
+  CP:OpenRouteAlternatives("engineering",50,55);built("routeChooser")
+  CP:OpenCopyLink("Discord","https://example.org");built("releaseLinkFrame")
+  CP.costWindow=CP:CreateCostDashboard();built("costWindow")
+  CP.Cockpit.PaintFace=paintFace
+  for name,f in pairs(kept) do CP[name]=f or nil end
+end
+
 -- Surfaces: grey becomes dark blue, a hue stays.
 local r,g,b=CP.Cockpit.Tone(.12,.14,.17);assert(r<g and g<b and b<.17)
 r,g,b=CP.Cockpit.Tone(.4,.1,.1);assert(r>g and r<.4)

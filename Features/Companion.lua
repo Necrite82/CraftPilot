@@ -30,7 +30,7 @@ function CP:CompanionFrame()
   if self.companion then return self.companion end
   local f=CreateFrame("Frame","CraftPilotProCompanion",UIParent,"BackdropTemplate")
   f:SetSize(250,180);f:SetBackdrop(flat)
-  f:SetBackdropColor(CP:Warm(.078,.090,.110,.97));f:SetBackdropBorderColor(CP:Warm(.17,.196,.227,1))
+  f:SetBackdropColor(CP:Warm(.078,.090,.110,.97));CP:StyleWindow(f,CP:Warm(.17,.196,.227,1))
   if type(f.SetFrameStrata)=="function" then f:SetFrameStrata("HIGH") end
   if type(f.SetClampedToScreen)=="function" then f:SetClampedToScreen(true) end
   f:EnableMouse(true)
@@ -58,7 +58,7 @@ function CP:CompanionFrame()
   f.minimize:SetNormalTexture("Interface\\Buttons\\UI-MinusButton-Up")
   f.minimize:SetHighlightTexture("Interface\\Buttons\\UI-PlusButton-Hilight")
   f.minimize:SetScript("OnClick",function() CP.db.ui.companionCollapsed=not CP.db.ui.companionCollapsed;CP:UpdateCompanion() end)
-  f.close=CreateFrame("Button",nil,f,"UIPanelCloseButton")
+  f.close=CP:StyleClose(CreateFrame("Button",nil,f,"UIPanelCloseButton"))
   f.close:SetSize(22,22);f.close:SetPoint("TOPRIGHT",f,"TOPRIGHT",-3,-4)
   f.close:SetScript("OnClick",function() CP.companionClosed=true;f:Hide() end)
   f.title=label(f,"GameFontHighlight",226)

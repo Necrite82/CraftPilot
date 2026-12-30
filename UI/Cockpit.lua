@@ -152,6 +152,64 @@ function CP:StyleField(box)
   return box
 end
 
+-- Small windows beside the main one: their frame takes the line of the glass, their red cross the look of a key.
+-- They share one layer, so the one opened last has to come to the front, or their texts run into each other.
+local windows,crosses={},{}
+local function dressWindow(entry)
+  local f,c=entry.frame,entry.border
+  if rawget(f,"craftRound") then
+    -- a surface with round corners has no line of its own and would melt into the window behind it
+    if CP.glass and not entry.rim then
+      entry.rim=CreateFrame("Frame",nil,f,"BackdropTemplate")
+      entry.rim:SetAllPoints(f);entry.rim:SetBackdrop({edgeFile=WHITE,edgeSize=1})
+      entry.rim:SetBackdropBorderColor(C.line[1]*1.6,C.line[2]*1.6,C.line[3]*1.6,1)
+    end
+    if entry.rim then entry.rim:SetShown(CP.glass and true or false) end
+    return
+  end
+  if CP.glass then c={C.line[1]*1.6,C.line[2]*1.6,C.line[3]*1.6,1} end
+  f:SetBackdropBorderColor(c[1],c[2],c[3],c[4])
+end
+function CP:StyleWindow(f,r,g,b,a)
+  local entry={frame=f,border={r,g,b,a or 1}}
+  windows[#windows+1]=entry
+  dressWindow(entry)
+  if type(f.SetToplevel)=="function" then f:SetToplevel(true) end
+  if type(f.Raise)=="function" then
+    -- a new frame is already shown, so the first time there is no OnShow
+    f:Raise()
+    if type(f.HookScript)=="function" then f:HookScript("OnShow",function() f:Raise() end) end
+  end
+end
+local CROSS_PARTS={"GetNormalTexture","GetPushedTexture","GetHighlightTexture","GetDisabledTexture"}
+local function dressCross(entry)
+  local b,glass=entry.button,CP.glass and true or false
+  for _,name in ipairs(CROSS_PARTS) do
+    local part=type(b[name])=="function" and b[name](b)
+    if type(part)=="table" and type(part.SetAlpha)=="function" then part:SetAlpha(glass and 0 or 1) end
+  end
+  if glass and not entry.key then
+    local key=CreateFrame("Frame",nil,b,"BackdropTemplate")
+    key:SetSize(20,20);key:SetPoint("CENTER",b,"CENTER",entry.shift,entry.shift)
+    key:SetBackdrop(FLAT)
+    key:SetBackdropColor(C.cyan[1],C.cyan[2],C.cyan[3],.07);key:SetBackdropBorderColor(C.line[1],C.line[2],C.line[3],1)
+    local sign=key:CreateFontString(nil,"OVERLAY",CP:Font("GameFontNormalSmall","cyan"))
+    sign:SetPoint("CENTER",key,"CENTER",0,1);sign:SetText("x")
+    local light=b:CreateTexture(nil,"HIGHLIGHT")
+    light:SetTexture(WHITE);light:SetVertexColor(C.cyan[1],C.cyan[2],C.cyan[3],.15)
+    light:SetPoint("TOPLEFT",key,"TOPLEFT");light:SetPoint("BOTTOMRIGHT",key,"BOTTOMRIGHT")
+    entry.key,entry.light=key,light
+  end
+  if entry.key then entry.key:SetShown(glass);entry.light:SetShown(glass) end
+end
+-- shift: moves the key inwards where the cross hangs over the corner of its window
+function CP:StyleClose(b,shift)
+  local entry={button=b,shift=shift or 0}
+  crosses[#crosses+1]=entry
+  if self.glass then dressCross(entry) end
+  return b
+end
+
 -- Everything that already exists changes its clothes; what is made later asks CP.glass itself.
 function Cockpit.Dress(on)
   on=on and true or false
@@ -159,6 +217,8 @@ function Cockpit.Dress(on)
   CP.glass=on
   for _,entry in ipairs(fontList) do dress(entry) end
   for _,box in ipairs(fields) do dressField(box) end
+  for _,entry in ipairs(windows) do dressWindow(entry) end
+  for _,entry in ipairs(crosses) do dressCross(entry) end
   for _,b in ipairs(CP.actionButtons) do
     if on then
       Cockpit.Face(b,rawget(b,"craftPrimary") and "open" or "plain")
