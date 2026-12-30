@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.2.2
+
+- **Discord:** Die alte Einladung war abgelaufen, das Addon zeigt jetzt die neue. Geteilte Skilldaten kommen ins Forum „hilfe-und-fehler“ (Tag CraftPilot).
+
 ## 2.2.1
 
 - Datenaktualisierung: Blacksmithing, Enchanting, Engineering, Leatherworking, Tailoring, Cooking, FirstAid.

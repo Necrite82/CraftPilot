@@ -148,7 +148,7 @@ function CP:OpenSkillLogWindow()
     end
     f.title=f:CreateFontString(nil,"OVERLAY","GameFontNormal");f.title:SetPoint("TOPLEFT",f,"TOPLEFT",12,-10);f.title:SetText(L("Skilldaten teilen"))
     f.hint=f:CreateFontString(nil,"OVERLAY","GameFontDisableSmall");f.hint:SetPoint("TOPLEFT",f,"TOPLEFT",12,-30);f.hint:SetWidth(436);f.hint:SetJustifyH("LEFT")
-    f.hint:SetText(L("Code kopieren (Strg+C) und im CraftPilot-Discord im Kanal für Skilldaten posten. Enthalten sind nur Beruf, Rezept, Skill und Anzahl – keine Namen."))
+    f.hint:SetText(L("Code kopieren (Strg+C) und im Discord Pilot Addons unter hilfe-und-fehler posten (Tag CraftPilot). Enthalten sind nur Beruf, Rezept, Skill und Anzahl – keine Namen."))
     f.box=CreateFrame("EditBox",nil,f,"InputBoxTemplate");f.box:SetSize(430,26);f.box:SetPoint("TOPLEFT",f,"TOPLEFT",16,-86);f.box:SetAutoFocus(false)
     if type(f.box.SetMaxLetters)=="function" then f.box:SetMaxLetters(0) end
     f.box:SetScript("OnEscapePressed",function() f:Hide() end)

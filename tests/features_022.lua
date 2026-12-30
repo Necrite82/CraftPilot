@@ -121,7 +121,7 @@ CP.BankPickups=savedPickups;CP.db.ui.helperDismissed=nil;CP.BankHelper:Hide()
 print("PASS: 0.2.3 bank hint movable, closable per list and switchable")
 
 -- 0.2.3: the Discord link is one click away and ready to copy.
-assert(CP.discordURL=="https://discord.gg/DpsBkHtQS")
+assert(CP.discordURL=="https://discord.gg/39QMDEuZAk")
 CP:OpenDiscordLink()
 local shownText=rawget(CP.releaseLinkEdit,"displayText") or CP.releaseLinkEdit:GetText()
 assert(CP.releaseLinkFrame:IsShown() and shownText==CP.discordURL,"Discord link ready to copy")
