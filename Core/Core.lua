@@ -33,8 +33,14 @@ function CP:Initialize()
   if db.mode ~= "cash" and db.mode ~= "value" then db.mode = "cash" end
   if type(db.includeBank) ~= "boolean" then db.includeBank = true end
   if type(db.ui) ~= "table" then db.ui = {} end
-  -- 2.0: the new window is the default; the classic sidebar layout stays selectable in the settings.
-  if db.ui.layout ~= "classic" then db.ui.layout = "wow" end
+  -- 2.3: the cockpit is the window now; Blizzard's frame and the classic sidebar stay selectable in the settings.
+  -- Whoever knows the old window is told once how to get it back, not again on every character.
+  if db.ui.cockpitHint == nil then
+    local chosen = type(CraftPilotProAccountDB) == "table" and CraftPilotProAccountDB.window
+    db.ui.cockpitHint = db.ui.layout == "wow" and chosen == nil
+    if db.ui.layout ~= "classic" then db.ui.layout = chosen or "cockpit" end
+  end
+  if db.ui.layout ~= "classic" and db.ui.layout ~= "wow" then db.ui.layout = "cockpit" end
   -- 2.0: no EllesmereUI skin any more; "auto" becomes the dark colours.
   if db.ui.skin ~= "dark" and db.ui.skin ~= "classic" then
     db.ui.skin = "dark"

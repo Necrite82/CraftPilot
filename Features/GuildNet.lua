@@ -769,7 +769,7 @@ function CP:GuildCards()
       for _,c in ipairs(crafters) do names[#names+1]=classColored(c.name,c.class)..(c.skill and (" ("..c.skill..")") or "") end
       local own=(self.db.recipes[row.key] or {})[row.id]
       if own and own.learned then table.insert(names,1,L("du")) end
-      local color=(row.recipe.quality or 0)>=4 and "|cffa335ee" or (row.recipe.quality or 0)==3 and "|cff0070dd" or ""
+      local color=self:QualityCode(row.recipe.quality)
       cards[#cards+1]={title=color..(row.recipe.makes and self:ItemName(row.recipe.makes) or row.recipe.name)..(color~="" and "|r" or ""),
         detail=#names>0 and table.concat(names,", ") or (not self:GuildAskable(row.key,row.id) and L("Unbekannt: der Server meldet dieses Rezept nicht")
           or asked and L("Niemand in deiner Gilde") or L("Frage die Gilde …")),
@@ -871,11 +871,11 @@ end
 function CP:ShowGuildSearch(show)
   local box=self.guildSearchBox
   if not box and show then
-    local parent=_G.CraftPilotProMainFrame or UIParent
-    box=CreateFrame("EditBox","CraftPilotProGuildSearch",parent,"InputBoxTemplate")
+    local parent=CP.stage or UIParent
+    box=CP:StyleField(CreateFrame("EditBox","CraftPilotProGuildSearch",parent,"InputBoxTemplate"))
     box:SetSize(280,24);box:SetAutoFocus(false)
     box:SetPoint("TOPLEFT",parent,"TOPLEFT",24,-110)
-    box.hint=box:CreateFontString(nil,"OVERLAY","GameFontDisableSmall")
+    box.hint=box:CreateFontString(nil,"OVERLAY",CP:Font("GameFontDisableSmall"))
     box.hint:SetPoint("LEFT",box,"LEFT",4,0)
     box.hint:SetText(L("Wer kann …? Rezept oder Gegenstand"))
     box:SetScript("OnTextChanged",function(field,user)

@@ -144,18 +144,18 @@ function CP:OpenSkillLogWindow()
     f:SetSize(460,190);f:SetPoint("CENTER");f:SetFrameStrata("DIALOG");f:SetClampedToScreen(true);f:EnableMouse(true)
     if type(f.SetBackdrop)=="function" then
       f:SetBackdrop({bgFile="Interface\\Buttons\\WHITE8X8",edgeFile="Interface\\Buttons\\WHITE8X8",edgeSize=1})
-      f:SetBackdropColor(CP:Warm(.07,.08,.10,.97));f:SetBackdropBorderColor(.88,.69,.31,.9)
+      f:SetBackdropColor(CP:Warm(.07,.08,.10,.97));CP:StyleWindow(f,.88,.69,.31,.9)
     end
-    f.title=f:CreateFontString(nil,"OVERLAY","GameFontNormal");f.title:SetPoint("TOPLEFT",f,"TOPLEFT",12,-10);f.title:SetText(L("Skilldaten teilen"))
-    f.hint=f:CreateFontString(nil,"OVERLAY","GameFontDisableSmall");f.hint:SetPoint("TOPLEFT",f,"TOPLEFT",12,-30);f.hint:SetWidth(436);f.hint:SetJustifyH("LEFT")
+    f.title=f:CreateFontString(nil,"OVERLAY",CP:Font("GameFontNormal"));f.title:SetPoint("TOPLEFT",f,"TOPLEFT",12,-10);f.title:SetText(L("Skilldaten teilen"))
+    f.hint=f:CreateFontString(nil,"OVERLAY",CP:Font("GameFontDisableSmall"));f.hint:SetPoint("TOPLEFT",f,"TOPLEFT",12,-30);f.hint:SetWidth(436);f.hint:SetJustifyH("LEFT")
     f.hint:SetText(L("Code kopieren (Strg+C) und im Discord Pilot Addons unter hilfe-und-fehler posten (Tag CraftPilot). Enthalten sind nur Beruf, Rezept, Skill und Anzahl – keine Namen."))
-    f.box=CreateFrame("EditBox",nil,f,"InputBoxTemplate");f.box:SetSize(430,26);f.box:SetPoint("TOPLEFT",f,"TOPLEFT",16,-86);f.box:SetAutoFocus(false)
+    f.box=CP:StyleField(CreateFrame("EditBox",nil,f,"InputBoxTemplate"));f.box:SetSize(430,26);f.box:SetPoint("TOPLEFT",f,"TOPLEFT",16,-86);f.box:SetAutoFocus(false)
     if type(f.box.SetMaxLetters)=="function" then f.box:SetMaxLetters(0) end
     f.box:SetScript("OnEscapePressed",function() f:Hide() end)
-    f.done=CreateFrame("Button",nil,f,"UIPanelButtonTemplate");f.done:SetSize(200,24);f.done:SetPoint("BOTTOMLEFT",f,"BOTTOMLEFT",12,12)
+    f.done=CP:PanelButton(f);f.done:SetSize(200,24);f.done:SetPoint("BOTTOMLEFT",f,"BOTTOMLEFT",12,12)
     f.done:SetText(L("Geteilt – als gesendet merken"))
     f.done:SetScript("OnClick",function() CP:SkillLogExport(true);f:Hide();CP:Say(L("Danke! Neue Daten kommen beim nächsten Mal dazu."));if CP.Render then CP:Render() end end)
-    f.close=CreateFrame("Button",nil,f,"UIPanelButtonTemplate");f.close:SetSize(100,24);f.close:SetPoint("BOTTOMRIGHT",f,"BOTTOMRIGHT",-12,12)
+    f.close=CP:PanelButton(f);f.close:SetSize(100,24);f.close:SetPoint("BOTTOMRIGHT",f,"BOTTOMRIGHT",-12,12)
     f.close:SetText(L("Schließen"));f.close:SetScript("OnClick",function() f:Hide() end)
     self.skillLogWindow=f
   end

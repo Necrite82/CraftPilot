@@ -19,7 +19,7 @@ function CP:CostQuantityControls(f,context)
       local b=CreateFrame("Button",nil,f,"BackdropTemplate");CP:StyleActionButton(b);b:SetSize(w,24);b:SetPoint("TOPLEFT",f,"TOPLEFT",x,-16);b:SetText(label);b:SetScript("OnClick",action);return b
     end
     f.quantityMinus=button(532,24,"-",function() change(math.max(1,(CP.costContext.quantity or 1)-1)) end)
-    f.quantityEdit=CreateFrame("EditBox",nil,f,"InputBoxTemplate");f.quantityEdit:SetSize(60,24);f.quantityEdit:SetPoint("TOPLEFT",f,"TOPLEFT",567,-16);f.quantityEdit:SetAutoFocus(false);f.quantityEdit:SetNumeric(true)
+    f.quantityEdit=CP:StyleField(CreateFrame("EditBox",nil,f,"InputBoxTemplate"));f.quantityEdit:SetSize(60,24);f.quantityEdit:SetPoint("TOPLEFT",f,"TOPLEFT",567,-16);f.quantityEdit:SetAutoFocus(false);f.quantityEdit:SetNumeric(true)
     f.quantityEdit:SetScript("OnEnterPressed",function(box) box:ClearFocus() end)
     f.quantityEdit:SetScript("OnEscapePressed",function(box) box:ClearFocus() end)
     f.quantityEdit:SetScript("OnEditFocusLost",function(box)
@@ -133,7 +133,7 @@ end
 function CP:QuantityControl(b,key,id,active,y,width)
   if not rawget(b,"quantityLabel") then
     b.quantityLabel=self:DisplayLabel(b,"GameFontDisableSmall",48,0,380,"")
-    b.quantityInput=CreateFrame("EditBox",nil,b,"InputBoxTemplate");b.quantityInput:SetSize(62,22);b.quantityInput:SetAutoFocus(false);b.quantityInput:SetNumeric(true)
+    b.quantityInput=CP:StyleField(CreateFrame("EditBox",nil,b,"InputBoxTemplate"));b.quantityInput:SetSize(62,22);b.quantityInput:SetAutoFocus(false);b.quantityInput:SetNumeric(true)
     b.quantityInput:SetScript("OnEditFocusLost",function(box)
       local n=tonumber(box:GetText());local k,r=box.recipeKey,box.recipeID
       if n and n==CP:RecipeQuantityOverride(k,r) then return end

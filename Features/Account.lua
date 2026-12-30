@@ -404,10 +404,10 @@ local function helperPanel(self,name,host)
     end)
     if type(f.SetBackdrop)=="function" then
       f:SetBackdrop({bgFile="Interface\\Buttons\\WHITE8X8",edgeFile="Interface\\Buttons\\WHITE8X8",edgeSize=1})
-      f:SetBackdropColor(CP:Warm(.07,.08,.10,.96));f:SetBackdropBorderColor(.88,.69,.31,.8)
+      f:SetBackdropColor(CP:Warm(.07,.08,.10,.96));CP:StyleWindow(f,.88,.69,.31,.8)
     end
-    f.title=f:CreateFontString(nil,"OVERLAY","GameFontNormal");f.title:SetPoint("TOPLEFT",f,"TOPLEFT",10,-8);f.title:SetWidth(240);f.title:SetJustifyH("LEFT")
-    f.close=CreateFrame("Button",nil,f,"UIPanelCloseButton");f.close:SetPoint("TOPRIGHT",f,"TOPRIGHT",2,2)
+    f.title=f:CreateFontString(nil,"OVERLAY",CP:Font("GameFontNormal"));f.title:SetPoint("TOPLEFT",f,"TOPLEFT",10,-8);f.title:SetWidth(240);f.title:SetJustifyH("LEFT")
+    f.close=CP:StyleClose(CreateFrame("Button",nil,f,"UIPanelCloseButton"),-5);f.close:SetPoint("TOPRIGHT",f,"TOPRIGHT",2,2)
     f.close:SetScript("OnClick",function()
       if CP.db and f.signature then CP.db.ui.helperDismissed=CP.db.ui.helperDismissed or {};CP.db.ui.helperDismissed[name]=f.signature end
       f:Hide()
@@ -433,12 +433,12 @@ local function fillPanel(f,title,rows)
   local y=30
   for i,row in ipairs(rows) do
     local line=f.lines[i]
-    if not line then line=f:CreateFontString(nil,"OVERLAY","GameFontHighlightSmall");line:SetJustifyH("LEFT");line:SetWidth(258);f.lines[i]=line end
+    if not line then line=f:CreateFontString(nil,"OVERLAY",CP:Font("GameFontHighlightSmall"));line:SetJustifyH("LEFT");line:SetWidth(258);f.lines[i]=line end
     line:ClearAllPoints();line:SetPoint("TOPLEFT",f,"TOPLEFT",10,-y);line:SetText(row.text);line:Show()
     local h=line:GetStringHeight();y=y+(type(h)=="number" and h>0 and h or 14)+4
     local b=f.buttons[i]
     if row.action then
-      if not b then b=CreateFrame("Button",nil,f,"UIPanelButtonTemplate");b:SetSize(258,22);f.buttons[i]=b end
+      if not b then b=CP:PanelButton(f);b:SetSize(258,22);f.buttons[i]=b end
       b:ClearAllPoints();b:SetPoint("TOPLEFT",f,"TOPLEFT",10,-y);b:SetText(row.caption or "");b:SetScript("OnClick",row.action);b:Show()
       y=y+26
     elseif b then b:Hide() end
@@ -585,21 +585,21 @@ function CP:OpenShareWindow(key,mode)
     f:SetSize(460,200);f:SetPoint("CENTER");f:SetFrameStrata("DIALOG");f:SetClampedToScreen(true);f:EnableMouse(true)
     if type(f.SetBackdrop)=="function" then
       f:SetBackdrop({bgFile="Interface\\Buttons\\WHITE8X8",edgeFile="Interface\\Buttons\\WHITE8X8",edgeSize=1})
-      f:SetBackdropColor(CP:Warm(.07,.08,.10,.97));f:SetBackdropBorderColor(.88,.69,.31,.9)
+      f:SetBackdropColor(CP:Warm(.07,.08,.10,.97));CP:StyleWindow(f,.88,.69,.31,.9)
     end
-    f.title=f:CreateFontString(nil,"OVERLAY","GameFontNormal");f.title:SetPoint("TOPLEFT",f,"TOPLEFT",12,-10)
-    f.hint=f:CreateFontString(nil,"OVERLAY","GameFontDisableSmall");f.hint:SetPoint("TOPLEFT",f,"TOPLEFT",12,-30);f.hint:SetWidth(430);f.hint:SetJustifyH("LEFT")
-    f.box=CreateFrame("EditBox",nil,f,"InputBoxTemplate");f.box:SetSize(430,26);f.box:SetPoint("TOPLEFT",f,"TOPLEFT",16,-78);f.box:SetAutoFocus(false)
+    f.title=f:CreateFontString(nil,"OVERLAY",CP:Font("GameFontNormal"));f.title:SetPoint("TOPLEFT",f,"TOPLEFT",12,-10)
+    f.hint=f:CreateFontString(nil,"OVERLAY",CP:Font("GameFontDisableSmall"));f.hint:SetPoint("TOPLEFT",f,"TOPLEFT",12,-30);f.hint:SetWidth(430);f.hint:SetJustifyH("LEFT")
+    f.box=CP:StyleField(CreateFrame("EditBox",nil,f,"InputBoxTemplate"));f.box:SetSize(430,26);f.box:SetPoint("TOPLEFT",f,"TOPLEFT",16,-78);f.box:SetAutoFocus(false)
     if type(f.box.SetMaxLetters)=="function" then f.box:SetMaxLetters(4000) end
     f.box:SetScript("OnEscapePressed",function() f:Hide() end)
-    f.apply=CreateFrame("Button",nil,f,"UIPanelButtonTemplate");f.apply:SetSize(160,24);f.apply:SetPoint("BOTTOMLEFT",f,"BOTTOMLEFT",12,12)
+    f.apply=CP:PanelButton(f);f.apply:SetSize(160,24);f.apply:SetPoint("BOTTOMLEFT",f,"BOTTOMLEFT",12,12)
     f.apply:SetText(L("Plan übernehmen"))
     f.apply:SetScript("OnClick",function()
       local ok,result,n=CP:ImportPlan(f.box:GetText())
       if ok then CP:Say(string.format(L("Plan mit %d Rezepten übernommen."),n));f:Hide();CP.db.ui.tab="plan";CP:Refresh(false)
       else CP:Say(result) end
     end)
-    f.close=CreateFrame("Button",nil,f,"UIPanelButtonTemplate");f.close:SetSize(100,24);f.close:SetPoint("BOTTOMRIGHT",f,"BOTTOMRIGHT",-12,12)
+    f.close=CP:PanelButton(f);f.close:SetSize(100,24);f.close:SetPoint("BOTTOMRIGHT",f,"BOTTOMRIGHT",-12,12)
     f.close:SetText(L("Schließen"));f.close:SetScript("OnClick",function() f:Hide() end)
     self.shareWindow=f
   end

@@ -253,26 +253,27 @@ function CP:OpenBudgetWindow()
   if not f then
     -- CraftPilot look: rounded dark panel, flat buttons, gold primary action.
     f=CreateFrame("Frame","CraftPilotProBudgetWindow",UIParent,"BackdropTemplate")
-    f:SetSize(380,132);f:SetFrameStrata("DIALOG");f:SetClampedToScreen(true);f:EnableMouse(true)
+    f:SetSize(380,142);f:SetFrameStrata("DIALOG");f:SetClampedToScreen(true);f:EnableMouse(true)
     self:Round(f)
-    if type(f.SetBackdropColor)=="function" then f:SetBackdropColor(CP:Warm(.078,.090,.110,1));f:SetBackdropBorderColor(.88,.69,.31,.9) end
-    f.title=f:CreateFontString(nil,"OVERLAY","GameFontNormal");f.title:SetPoint("TOPLEFT",f,"TOPLEFT",14,-12);f.title:SetText(L("Budget"))
-    f.hint=f:CreateFontString(nil,"OVERLAY","GameFontDisableSmall");f.hint:SetPoint("TOPLEFT",f,"TOPLEFT",14,-32);f.hint:SetWidth(352);f.hint:SetJustifyH("LEFT")
+    if type(f.SetBackdropColor)=="function" then f:SetBackdropColor(CP:Warm(.078,.090,.110,1));CP:StyleWindow(f,.88,.69,.31,.9) end
+    f.title=f:CreateFontString(nil,"OVERLAY",CP:Font("GameFontNormal"));f.title:SetPoint("TOPLEFT",f,"TOPLEFT",14,-12);f.title:SetText(L("Budget"))
+    f.hint=f:CreateFontString(nil,"OVERLAY",CP:Font("GameFontDisableSmall"));f.hint:SetPoint("TOPLEFT",f,"TOPLEFT",14,-32);f.hint:SetWidth(352);f.hint:SetJustifyH("LEFT")
     f.hint:SetText(L("Wie viel Gold willst du fürs Skillen ausgeben? 0 schaltet das Budget aus."))
     local function flat(w,caption,fn,primary)
       local b=CreateFrame("Button",nil,f,"BackdropTemplate")
       b:SetSize(w,24)
-      if primary then CP:StylePrimaryButton(b) else CP:StyleActionButton(b) end
+      CP:StyleActionButton(b)
+      if primary then CP:StylePrimaryButton(b) end
       b:SetText(caption);b:SetScript("OnClick",fn)
       return b
     end
-    f.box=CreateFrame("EditBox",nil,f,"InputBoxTemplate");f.box:SetSize(64,22);f.box:SetPoint("TOPLEFT",f,"TOPLEFT",120,-60);f.box:SetAutoFocus(false)
+    f.box=CP:StyleField(CreateFrame("EditBox",nil,f,"InputBoxTemplate"));f.box:SetSize(64,22);f.box:SetPoint("TOPLEFT",f,"TOPLEFT",120,-70);f.box:SetAutoFocus(false)
     if type(f.box.SetNumeric)=="function" then f.box:SetNumeric(true) end
     if type(f.box.SetMaxLetters)=="function" then f.box:SetMaxLetters(6) end
-    f.unit=f:CreateFontString(nil,"OVERLAY","GameFontHighlightSmall");f.unit:SetPoint("LEFT",f.box,"RIGHT",6,0);f.unit:SetText(L("Gold"))
+    f.unit=f:CreateFontString(nil,"OVERLAY",CP:Font("GameFontHighlightSmall"));f.unit:SetPoint("LEFT",f.box,"RIGHT",6,0);f.unit:SetText(L("Gold"))
     local function step(d,x)
       local b=flat(38,(d>0 and "+" or "-")..math.abs(d),function() f.box:SetText(tostring(math.max(0,(tonumber(f.box:GetText()) or 0)+d))) end)
-      b:SetPoint("TOPLEFT",f,"TOPLEFT",x,-59)
+      b:SetPoint("TOPLEFT",f,"TOPLEFT",x,-69)
     end
     step(-5,14);step(-1,58);step(1,232);step(5,276)
     local function apply() CP:SetBudget(f.box:GetText());f:Hide() end
@@ -447,13 +448,13 @@ function CP:ShowMerchantHelper()
     f:SetSize(280,80);f:SetFrameStrata("HIGH");f:SetClampedToScreen(true)
     if type(f.SetBackdrop)=="function" then
       f:SetBackdrop({bgFile="Interface\\Buttons\\WHITE8X8",edgeFile="Interface\\Buttons\\WHITE8X8",edgeSize=1})
-      f:SetBackdropColor(CP:Warm(.07,.08,.10,.96));f:SetBackdropBorderColor(.88,.69,.31,.8)
+      f:SetBackdropColor(CP:Warm(.07,.08,.10,.96));CP:StyleWindow(f,.88,.69,.31,.8)
     end
-    f.title=f:CreateFontString(nil,"OVERLAY","GameFontNormal");f.title:SetPoint("TOPLEFT",f,"TOPLEFT",10,-8)
+    f.title=f:CreateFontString(nil,"OVERLAY",CP:Font("GameFontNormal"));f.title:SetPoint("TOPLEFT",f,"TOPLEFT",10,-8)
     f.title:SetText(L("CraftPilot · fehlt für deinen Plan"))
-    f.close=CreateFrame("Button",nil,f,"UIPanelCloseButton");f.close:SetPoint("TOPRIGHT",f,"TOPRIGHT",2,2)
+    f.close=CP:StyleClose(CreateFrame("Button",nil,f,"UIPanelCloseButton"),-5);f.close:SetPoint("TOPRIGHT",f,"TOPRIGHT",2,2)
     f.buttons={}
-    f.all=CreateFrame("Button",nil,f,"UIPanelButtonTemplate");f.all:SetSize(258,24)
+    f.all=CP:PanelButton(f);f.all:SetSize(258,24)
     self.MerchantHelper=f
   end
   f:ClearAllPoints()
@@ -464,7 +465,7 @@ function CP:ShowMerchantHelper()
   local total=0
   for i,o in ipairs(offers) do
     local b=f.buttons[i]
-    if not b then b=CreateFrame("Button",nil,f,"UIPanelButtonTemplate");b:SetSize(258,22);f.buttons[i]=b end
+    if not b then b=CP:PanelButton(f);b:SetSize(258,22);f.buttons[i]=b end
     b:ClearAllPoints();b:SetPoint("TOPLEFT",f,"TOPLEFT",10,-y)
     b:SetText(string.format(L("Kaufen: %d× %s"),o.count,o.name).." ("..self:FormatCostMoney(o.cost)..")")
     b:SetScript("OnClick",function() CP:BuyMerchantOffer(o);if C_Timer and C_Timer.After then C_Timer.After(.5,function() CP:ShowMerchantHelper() end) end end)

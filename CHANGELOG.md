@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.3.0
+
+- **Neues Fenster:** CraftPilot sieht jetzt aus wie ein Cockpit, passend zu GearPilot und HunterPilot. Große Tasten führen in die Bereiche, rechts siehst du deinen Skill und wechselst mit einem Klick zwischen deinen Berufen.
+- **Besser lesbar:** eine klare Schrift im ganzen Addon, auch auf der Karte und in den kleinen Fenstern.
+- **Du hast die Wahl:** Beim ersten Öffnen fragt CraftPilot einmal, ob das Cockpit bleiben soll. Später wechselst du unter Einstellungen > Fensteraufbau. Die Wahl gilt für alle deine Charaktere.
+- **Behoben:** Kostenkalkulation und eigene Einkaufsliste lagen ineinander. Das zuletzt geöffnete Fenster liegt jetzt vorne.
+- **Wichtig:** Dieses Update bringt neue Dateien mit. Bitte WoW danach einmal ganz neu starten, `/reload` reicht nicht.
+
 ## 2.2.2
 
 - **Discord:** Die alte Einladung war abgelaufen, das Addon zeigt jetzt die neue. Geteilte Skilldaten kommen ins Forum „hilfe-und-fehler“ (Tag CraftPilot).

@@ -70,7 +70,7 @@ function CP:CheckRound()
 end
 
 local function button(parent,w,caption,fn)
-  local b=CreateFrame("Button",nil,parent,"UIPanelButtonTemplate");b:SetSize(w,22);b:SetText(caption);b:SetScript("OnClick",fn)
+  local b=CP:PanelButton(parent);b:SetSize(w,22);b:SetText(caption);b:SetScript("OnClick",fn)
   return b
 end
 
@@ -82,12 +82,12 @@ function CP:ShowRoundPanel()
     f:SetSize(290,120);f:SetFrameStrata("HIGH");f:SetClampedToScreen(true)
     if type(f.SetBackdrop)=="function" then
       f:SetBackdrop({bgFile="Interface\\Buttons\\WHITE8X8",edgeFile="Interface\\Buttons\\WHITE8X8",edgeSize=1})
-      f:SetBackdropColor(CP:Warm(.07,.08,.10,.96));f:SetBackdropBorderColor(.88,.69,.31,.8)
+      f:SetBackdropColor(CP:Warm(.07,.08,.10,.96));CP:StyleWindow(f,.88,.69,.31,.8)
     end
-    f.title=f:CreateFontString(nil,"OVERLAY","GameFontNormal");f.title:SetPoint("TOPLEFT",f,"TOPLEFT",10,-8);f.title:SetWidth(250);f.title:SetJustifyH("LEFT")
-    f.item=f:CreateFontString(nil,"OVERLAY","GameFontHighlight");f.item:SetPoint("TOPLEFT",f,"TOPLEFT",10,-30);f.item:SetWidth(270);f.item:SetJustifyH("LEFT")
-    f.info=f:CreateFontString(nil,"OVERLAY","GameFontHighlightSmall");f.info:SetPoint("TOPLEFT",f,"TOPLEFT",10,-50);f.info:SetWidth(270);f.info:SetJustifyH("LEFT")
-    f.close=CreateFrame("Button",nil,f,"UIPanelCloseButton");f.close:SetPoint("TOPRIGHT",f,"TOPRIGHT",2,2)
+    f.title=f:CreateFontString(nil,"OVERLAY",CP:Font("GameFontNormal"));f.title:SetPoint("TOPLEFT",f,"TOPLEFT",10,-8);f.title:SetWidth(250);f.title:SetJustifyH("LEFT")
+    f.item=f:CreateFontString(nil,"OVERLAY",CP:Font("GameFontHighlight"));f.item:SetPoint("TOPLEFT",f,"TOPLEFT",10,-30);f.item:SetWidth(270);f.item:SetJustifyH("LEFT")
+    f.info=f:CreateFontString(nil,"OVERLAY",CP:Font("GameFontHighlightSmall"));f.info:SetPoint("TOPLEFT",f,"TOPLEFT",10,-50);f.info:SetWidth(270);f.info:SetJustifyH("LEFT")
+    f.close=CP:StyleClose(CreateFrame("Button",nil,f,"UIPanelCloseButton"),-5);f.close:SetPoint("TOPRIGHT",f,"TOPRIGHT",2,2)
     -- stays away until the auction house is opened again or a new round starts
     f.close:SetScript("OnClick",function() CP.roundHidden=true;f:Hide() end)
     f.start=button(f,270,L("Einkaufsrunde starten"),function() CP:StartShoppingRound() end)

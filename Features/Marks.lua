@@ -249,10 +249,10 @@ function CP:ShowBuybackHelper(item,text)
       f:SetBackdrop({bgFile="Interface\\Buttons\\WHITE8X8",edgeFile="Interface\\Buttons\\WHITE8X8",edgeSize=1})
       f:SetBackdropColor(.10,.05,.05,.97);f:SetBackdropBorderColor(.93,.42,.36,1)
     end
-    f.text=f:CreateFontString(nil,"OVERLAY","GameFontHighlight");f.text:SetPoint("TOPLEFT",f,"TOPLEFT",10,-10);f.text:SetWidth(280);f.text:SetJustifyH("LEFT")
-    f.buy=CreateFrame("Button",nil,f,"UIPanelButtonTemplate");f.buy:SetSize(160,24);f.buy:SetPoint("BOTTOMLEFT",f,"BOTTOMLEFT",10,10)
+    f.text=f:CreateFontString(nil,"OVERLAY",CP:Font("GameFontHighlight"));f.text:SetPoint("TOPLEFT",f,"TOPLEFT",10,-10);f.text:SetWidth(280);f.text:SetJustifyH("LEFT")
+    f.buy=CP:PanelButton(f);f.buy:SetSize(160,24);f.buy:SetPoint("BOTTOMLEFT",f,"BOTTOMLEFT",10,10)
     f.buy:SetText(L("Zurückkaufen"))
-    f.close=CreateFrame("Button",nil,f,"UIPanelButtonTemplate");f.close:SetSize(100,24);f.close:SetPoint("BOTTOMRIGHT",f,"BOTTOMRIGHT",-10,10)
+    f.close=CP:PanelButton(f);f.close:SetSize(100,24);f.close:SetPoint("BOTTOMRIGHT",f,"BOTTOMRIGHT",-10,10)
     f.close:SetText(L("Schließen"));f.close:SetScript("OnClick",function() f:Hide() end)
     self.BuybackHelper=f
   end

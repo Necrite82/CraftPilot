@@ -4,7 +4,7 @@ local L=CP.L
 -- The TOC is the only place to bump the version. The fallback is for the offline tests and must match it.
 local metadata=(C_AddOns and C_AddOns.GetAddOnMetadata) or GetAddOnMetadata
 local ok,tocVersion=pcall(function() return metadata and metadata(addonName,"Version") end)
-CP.version=ok and type(tocVersion)=="string" and tocVersion~="" and tocVersion or "2.2.2"
+CP.version=ok and type(tocVersion)=="string" and tocVersion~="" and tocVersion or "2.3.0"
 CP.releaseURL="https://github.com/Necrite82/CraftPilot/releases"
 CP.discordURL="https://discord.gg/39QMDEuZAk"
 local PREFIX="CraftPilotVer"
@@ -74,15 +74,15 @@ function CP:OpenCopyLink(caption,url)
     local frame=CreateFrame("Frame",nil,UIParent,"BackdropTemplate")
     frame:SetSize(520,130);frame:SetPoint("CENTER");frame:SetFrameStrata("DIALOG")
     frame:EnableMouse(true);frame:SetClampedToScreen(true)
-    frame:SetBackdrop({bgFile="Interface\\Buttons\\WHITE8X8",edgeFile="Interface\\Tooltips\\UI-Tooltip-Border",edgeSize=16})
-    frame:SetBackdropColor(CP:Warm(.06,.08,.10,1))
-    local title=frame:CreateFontString(nil,"OVERLAY","GameFontNormal")
+    frame:SetBackdrop({bgFile="Interface\\Buttons\\WHITE8X8",edgeFile="Interface\\Buttons\\WHITE8X8",edgeSize=1})
+    frame:SetBackdropColor(CP:Warm(.06,.08,.10,1));CP:StyleWindow(frame,.75,.57,.25,1)
+    local title=frame:CreateFontString(nil,"OVERLAY",CP:Font("GameFontNormal"))
     title:SetPoint("TOPLEFT",20,-20);title:SetWidth(470);title:SetJustifyH("LEFT")
-    local edit=CreateFrame("EditBox",nil,frame,"InputBoxTemplate")
+    local edit=CP:StyleField(CreateFrame("EditBox",nil,frame,"InputBoxTemplate"))
     edit:SetSize(470,30);edit:SetPoint("TOPLEFT",25,-55);edit:SetAutoFocus(false)
     edit:SetScript("OnEscapePressed",function() frame:Hide() end)
     edit:SetScript("OnEnterPressed",function() frame:Hide() end)
-    local close=CreateFrame("Button",nil,frame,"UIPanelCloseButton")
+    local close=CP:StyleClose(CreateFrame("Button",nil,frame,"UIPanelCloseButton"))
     close:SetPoint("TOPRIGHT",-3,-3);close:SetScript("OnClick",function() frame:Hide() end)
     self.releaseLinkFrame=frame;self.releaseLinkEdit=edit;self.releaseLinkTitle=title
   end

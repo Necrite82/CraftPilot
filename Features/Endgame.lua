@@ -123,7 +123,7 @@ function CP:EndgameCards(key,page)
   if not page or page=="favor" then
     local favor=crafting and self:FavorCards(key) or {}
     if #favor==0 and page=="favor" then
-      cards[#cards+1]={title=L("Keine Favor-Rezepte für diesen Beruf"),detail=L("Merchant's Favor gibt es für Rezepte einiger Berufe. Oben links einen anderen Beruf wählen."),color="blue"}
+      cards[#cards+1]={title=L("Keine Favor-Rezepte für diesen Beruf"),detail=L("Merchant's Favor gibt es für Rezepte einiger Berufe. Wähle einen anderen Beruf."),color="blue"}
     end
     append(favor)
   end

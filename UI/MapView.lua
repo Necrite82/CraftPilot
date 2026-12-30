@@ -80,7 +80,7 @@ local function pin(i)
   p=CreateFrame("Button",nil,canvas)
   p:SetSize(22,22)
   p.icon=p:CreateTexture(nil,"ARTWORK");p.icon:SetAllPoints()
-  p.label=p:CreateFontString(nil,"OVERLAY","GameFontHighlightSmall");p.label:SetPoint("TOPLEFT",p,"BOTTOMRIGHT",-8,8)
+  p.label=p:CreateFontString(nil,"OVERLAY",CP:Font("GameFontHighlightSmall"));p.label:SetPoint("TOPLEFT",p,"BOTTOMRIGHT",-8,8)
   p:SetScript("OnEnter",function(self)
     local point=self.point;if not point or not GameTooltip then return end
     GameTooltip:SetOwner(self,"ANCHOR_RIGHT")
@@ -270,7 +270,7 @@ end
 local function build()
   frame=CreateFrame("Frame","CraftPilotProMap",UIParent,"BackdropTemplate")
   CP:Round(frame)
-  if type(frame.SetBackdropColor)=="function" then frame:SetBackdropColor(CP:Warm(.078,.090,.110,1));frame:SetBackdropBorderColor(.88,.69,.31,.9) end
+  if type(frame.SetBackdropColor)=="function" then frame:SetBackdropColor(CP:Warm(.078,.090,.110,1));CP:StyleWindow(frame,.88,.69,.31,.9) end
   frame:SetSize(W,H);frame:SetPoint("CENTER");frame:SetFrameStrata("DIALOG");frame:SetToplevel(true)
   frame:SetClampedToScreen(true);frame:SetMovable(true);frame:SetResizable(true);frame:EnableMouse(true)
   if frame.SetResizeBounds then frame:SetResizeBounds(420,340,1400,1000) end
@@ -286,7 +286,7 @@ local function build()
   header:EnableMouse(true);header:RegisterForDrag("LeftButton")
   header:SetScript("OnDragStart",function() frame:StartMoving() end)
   header:SetScript("OnDragStop",function() frame:StopMovingOrSizing();save() end)
-  title=frame:CreateFontString(nil,"OVERLAY","GameFontNormal");title:SetPoint("TOPLEFT",frame,"TOPLEFT",14,-14);title:SetJustifyH("LEFT");title:SetWordWrap(false)
+  title=frame:CreateFontString(nil,"OVERLAY",CP:Font("GameFontNormal"));title:SetPoint("TOPLEFT",frame,"TOPLEFT",14,-14);title:SetJustifyH("LEFT");title:SetWordWrap(false)
   -- 1.4.1: buttons in the top row are children of the drag strip, otherwise the strip lies over them and takes
   -- their clicks (close, zoom, whole map did nothing).
   local function flat(w,caption,fn,parent)
@@ -308,7 +308,7 @@ local function build()
   end
   nextZone=flat(26,">",function() stepZone(1) end);nextZone:SetPoint("TOPRIGHT",frame,"TOPRIGHT",-12,-44)
   prevZone=flat(26,"<",function() stepZone(-1) end)
-  zoneLabel=frame:CreateFontString(nil,"OVERLAY","GameFontHighlight");zoneLabel:SetJustifyH("CENTER");zoneLabel:SetWordWrap(false)
+  zoneLabel=frame:CreateFontString(nil,"OVERLAY",CP:Font("GameFontHighlight"));zoneLabel:SetJustifyH("CENTER");zoneLabel:SetWordWrap(false)
   zoneLabel:SetPoint("RIGHT",nextZone,"LEFT",-6,0);zoneLabel:SetWidth(220)
   prevZone:SetPoint("RIGHT",zoneLabel,"LEFT",-6,0)
   view=CreateFrame("Frame",nil,frame,"BackdropTemplate")
@@ -318,7 +318,7 @@ local function build()
   if view.SetClipsChildren then view:SetClipsChildren(true) end
   view:EnableMouse(true);view:EnableMouseWheel(true)
   canvas=CreateFrame("Frame",nil,view);canvas:SetPoint("TOPLEFT",view,"TOPLEFT",0,0)
-  message=view:CreateFontString(nil,"OVERLAY","GameFontHighlightSmall");message:SetPoint("TOPLEFT",view,"TOPLEFT",20,-20);message:SetJustifyH("LEFT");message:Hide()
+  message=view:CreateFontString(nil,"OVERLAY",CP:Font("GameFontHighlightSmall"));message:SetPoint("TOPLEFT",view,"TOPLEFT",20,-20);message:SetJustifyH("LEFT");message:Hide()
   fallback=flat(270,"",function(self) if self.point then CP:SetWaypoint(self.point.location) end end,view)
   fallback:SetPoint("TOP",view,"TOP",0,-64)
   previousPoint=flat(26,"<",function() state.fallbackIndex=state.fallbackIndex-1;Map.Layout() end,view)

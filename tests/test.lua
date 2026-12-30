@@ -521,7 +521,7 @@ assert(CP.db.ui.tab=="recipes" and recipeSearch and recipeSearch.parent:IsShown(
 settingsEntry:GetScript("OnClick")(settingsEntry)
 local done
 for _,b in ipairs(createdFrames) do if b.displayText=="Fertig" and b:IsShown() then done=b;break end end
-assert(done and done.parent~=CP.frame and done.parent.parent==CP.frame,"Done lives above the draggable header")
+assert(done and done.parent~=CP.frame and done.parent.parent==CP.stage,"Done lives above the draggable header")
 assert(done.point[2]==done.parent and done.point[5]==-55,"Done is placed below the price status")
 done:GetScript("OnClick")(done)
 assert(CP.db.ui.tab=="recipes" and not done:IsShown(),"Done returns to the previous page")
@@ -1146,6 +1146,7 @@ assert(loadfile("tests/features_020.lua"))(CP,createdFrames)
 assert(loadfile("tests/features_021.lua"))(CP,createdFrames)
 assert(loadfile("tests/features_022.lua"))(CP,createdFrames)
 assert(loadfile("tests/design_20.lua"))(CP,createdFrames)
+assert(loadfile("tests/cockpit.lua"))(CP,createdFrames)
 assert(loadfile("tests/endgame_21.lua"))(CP,createdFrames)
 
 -- Version gossip is bounded, sanitized and does not confuse lexical version ordering.
