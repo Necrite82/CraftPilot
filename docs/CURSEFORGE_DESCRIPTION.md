@@ -4,10 +4,13 @@
 
 🇩🇪 Deutsche Beschreibung weiter unten · 💬 [Discord](https://discord.gg/39QMDEuZAk) · 📦 [GitHub](https://github.com/Necrite82/CraftPilot)
 
-### 🆕 New in 2.1 – Endgame
-A fifth tab **Endgame** with six pages: **epic recipes** with the whole material path, **craftable BiS items** for your class, **long cooldowns** of all your characters and your guild, **key materials**, your **guild** and the **wishlist**. Every material shows who makes it, its cooldown and how many you have; hover it for bags, bank and alts. The guild page lists every member with profession, specialization and skill – also members without CraftPilot.
+### 🆕 New in 2.3 – the cockpit
+CraftPilot opens as a **cockpit**, matching GearPilot and HunterPilot: **large keys** lead to the areas, on the right you see your **skill** and switch between your professions with one click. One clear font makes everything easier to read, on the map and in the small windows as well. When you first open it, CraftPilot asks once whether the cockpit should stay; you can change it any time under Settings > Window layout.
 
-2.0 brought the new window with tabs, the Basket as one shopping list and the reagents of 221 recipes from Blizzard's December hotfixes.
+### New in 2.1 – Endgame
+The **Endgame** area with six pages: **epic recipes** with the whole material path, **craftable BiS items** for your class, **long cooldowns** of all your characters and your guild, **key materials**, your **guild** and the **wishlist**. Every material shows who makes it, its cooldown and how many you have; hover it for bags, bank and alts. The guild page lists every member with profession, specialization and skill – also members without CraftPilot.
+
+2.0 brought the Basket as one shopping list and the reagents of 221 recipes from Blizzard's December hotfixes.
 
 ### 🌍 Languages
 English · German · Spanish
@@ -109,10 +112,13 @@ Recipe data built from the WoW Forever client's tables, QuestieDB, CMaNGOS and [
 
 **Berufe am günstigsten skillen – und danach weiter nutzen.** CraftPilot plant jeden Skillpunkt mit deinen eigenen Auktionshauspreisen, bezieht noch zu lernende Rezepte mit ein, zeigt, wo du sie bekommst, erstellt die Einkaufsliste und sagt dir nach dem Skillen, was sich zu bauen lohnt.
 
-### 🆕 Neu in 2.1 – Endgame
-Ein fünfter Reiter **Endgame** mit sechs Seiten: **epische Rezepte** mit dem ganzen Materialweg, **herstellbare BiS-Teile** für deine Klasse, **lange Cooldowns** aller deiner Charaktere und deiner Gilde, **Schlüsselmaterialien**, deine **Gilde** und die **Wunschliste**. Jedes Material zeigt, wer es herstellt, die Abklingzeit und wie viel du hast; beim Drüberfahren Taschen, Bank und Twinks. Die Gildenseite zeigt alle Mitglieder mit Beruf, Spezialisierung und Skill – auch die ohne CraftPilot.
+### 🆕 Neu in 2.3 – das Cockpit
+CraftPilot öffnet sich als **Cockpit**, passend zu GearPilot und HunterPilot: **Große Tasten** führen in die Bereiche, rechts siehst du deinen **Skill** und wechselst mit einem Klick zwischen deinen Berufen. Eine klare Schrift macht alles besser lesbar, auch auf der Karte und in den kleinen Fenstern. Beim ersten Öffnen fragt CraftPilot einmal, ob das Cockpit bleiben soll; später wechselst du jederzeit unter Einstellungen > Fensteraufbau.
 
-2.0 brachte das neue Fenster mit Reitern, den Korb als eine Einkaufsliste und die Materialien von 221 Rezepten aus Blizzards Dezember-Hotfixes.
+### Neu in 2.1 – Endgame
+Der Bereich **Endgame** mit sechs Seiten: **epische Rezepte** mit dem ganzen Materialweg, **herstellbare BiS-Teile** für deine Klasse, **lange Cooldowns** aller deiner Charaktere und deiner Gilde, **Schlüsselmaterialien**, deine **Gilde** und die **Wunschliste**. Jedes Material zeigt, wer es herstellt, die Abklingzeit und wie viel du hast; beim Drüberfahren Taschen, Bank und Twinks. Die Gildenseite zeigt alle Mitglieder mit Beruf, Spezialisierung und Skill – auch die ohne CraftPilot.
+
+2.0 brachte den Korb als eine Einkaufsliste und die Materialien von 221 Rezepten aus Blizzards Dezember-Hotfixes.
 
 ### 🌍 Sprachen
 Deutsch · Englisch · Spanisch
