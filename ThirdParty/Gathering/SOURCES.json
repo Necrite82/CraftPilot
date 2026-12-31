@@ -1,8 +1,8 @@
 {
   "questiedb": {
     "source": "https://github.com/Questie/QuestieDB",
-    "tag": "v1.1.18",
-    "commit": "b300c29c62c069a65cb48708e72c2c3d031d1991",
+    "tag": "v1.1.20",
+    "commit": "b43d842c7adbf9606f2766fe617cb17db5ea7d07",
     "files": {
       "data/Forever/foreverItemDB.lua": {
         "sha256": "987d037b6df94d5b0b1dc326a1670581e3abb952736a4ae055fd9f161328b71c"

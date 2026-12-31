@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.3.1
+
+- Datenaktualisierung: Alchemy, Blacksmithing, Enchanting, Engineering, Leatherworking, Tailoring, Cooking.
+
 ## 2.3.0
 
 - **Neues Fenster:** CraftPilot sieht jetzt aus wie ein Cockpit, passend zu GearPilot und HunterPilot. Große Tasten führen in die Bereiche, rechts siehst du deinen Skill und wechselst mit einem Klick zwischen deinen Berufen.
