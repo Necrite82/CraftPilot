@@ -1,8 +1,8 @@
 {
   "allthethings": {
-    "commit": "7315c8f1c73b358ca69ce5aa766572c6533b29ca",
+    "commit": "11f20c396f6e0ab89cba6f7d452a990895fe4485",
     "files": 192,
-    "sha256": "c544d07612c78ac891f9c5d5193a08fc0aeeee163a03e159fe65f2f7d6efb85f"
+    "sha256": "69f7319d849d34be929e233c4641158775d8a9f04ceec1ab55babb27206d65f5"
   },
   "classicdb": {
     "sha256": "4f92db520868ab4e566726f68b5b2e380ae781209beaf22237b4f7f04600d0c0",
@@ -44,12 +44,12 @@
     }
   },
   "questiedb": {
-    "asset": "QuestieDB-1.1.18-Forever.zip",
+    "asset": "QuestieDB-1.1.20-Forever.zip",
     "files": {
       "questiedb-Forever.toc.gz": {
-        "bytes": 18400079,
+        "bytes": 18411972,
         "from": "QuestieDB/QuestieDB_Forever.toc",
-        "sha256": "141199dfcd847824c53776c12421fb5520079bf7f865780e830e95ec2d750243"
+        "sha256": "d3eb8c2e49d91a6403527bb30bbd32c04d24c6898586f7efe430531effe195f7"
       },
       "questiedb-areaIdToUiMapId.lua.gz": {
         "bytes": 59485,
@@ -57,8 +57,8 @@
         "sha256": "805544d9e6234876c6cc1047fc0fbde1c034a46bb418d5f5b19384b8f615206b"
       }
     },
-    "sha256": "5e21366260f4af57780915783a4b4390a550723bc0459433c3536e9380f9644b",
-    "tag": "v1.1.18"
+    "sha256": "15d69c0aef1ce843097877adbce349ad6cdcd91543ce39e9495a065a02c368e1",
+    "tag": "v1.1.20"
   },
   "summary": {
     "alchemy": {
@@ -113,7 +113,7 @@
       "skipped": 20,
       "sources": {
         "drop": 86,
-        "quest": 23,
+        "quest": 25,
         "start": 3,
         "trainer": 72,
         "trainer?": 18,
